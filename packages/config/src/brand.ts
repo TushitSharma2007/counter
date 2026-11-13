@@ -1,3 +1,6 @@
+/** Who café owners contact about their subscription. Shown when it is ending or locked. */
+const support: { name: string; phone: string } = { name: 'Counter support', phone: '' };
+
 /** Product and domain names. Rename products here only. */
 export const brand = {
   pos: { name: 'Counter' },
@@ -8,4 +11,5 @@ export const brand = {
    * Placeholder until the short domain is bought (`.invalid` can never resolve).
    */
   stampLinkOrigin: 'https://stamp.invalid',
+  support,
 } as const;

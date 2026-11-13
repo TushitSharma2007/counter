@@ -1,0 +1,174 @@
+// Requests and responses of Counter HQ, the seller's console. Shared by the HQ page (browser) and
+// the HQ server on the seller's PC, so this file imports nothing but zod and config.
+import { MODULES } from '@repo/config';
+import { z } from 'zod';
+
+const isoDate = z.iso.date('Pick a date');
+const optionalText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .transform((v) => (v === '' ? undefined : v))
+    .optional();
+
+export const PAYMENT_METHODS = ['upi', 'bank', 'cash', 'card', 'cheque', 'other'] as const;
+export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
+
+export const OutletDraft = z.object({
+  name: z.string().trim().min(1, 'Name the outlet').max(120),
+  code: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^[A-Z0-9]{2,6}$/, 'Codes are 2–6 letters or digits, e.g. ARC'),
+  city: optionalText(80),
+  upiVpa: z
+    .string()
+    .trim()
+    .regex(/^[A-Za-z0-9._-]{2,255}@[A-Za-z]{2,64}$/, 'That doesn’t look like a UPI ID')
+    .optional()
+    .or(z.literal('').transform(() => undefined)),
+});
+export type OutletDraft = z.input<typeof OutletDraft>;
+
+export const PeriodInput = z
+  .object({
+    id: z.uuid().optional(),
+    startsOn: isoDate,
+    endsOn: isoDate,
+    amountPaise: z.number().int().min(0).max(10_000_000_00),
+    paidOn: isoDate.nullable(),
+    method: z.enum(PAYMENT_METHODS).nullable(),
+    reference: optionalText(120),
+    note: optionalText(500),
+  })
+  .refine((p) => p.endsOn >= p.startsOn, { message: 'Ends before it starts', path: ['endsOn'] })
+  .refine((p) => (p.paidOn === null) === (p.method === null), {
+    message: 'Give both the date paid and how',
+    path: ['method'],
+  });
+export type PeriodInput = z.input<typeof PeriodInput>;
+
+export const CreateCafe = z
+  .object({
+    name: z.string().trim().min(1, 'Name the business').max(120),
+    ownerName: z.string().trim().min(1, 'Give the owner’s name').max(120),
+    ownerEmail: z.email('That doesn’t look like an email'),
+    ownerPhone: z
+      .string()
+      .trim()
+      .regex(/^[6-9]\d{9}$/, 'Use a 10-digit mobile number')
+      .optional()
+      .or(z.literal('').transform(() => undefined)),
+    gstScheme: z.enum(['regular', 'composition']),
+    gstin: z
+      .string()
+      .trim()
+      .toUpperCase()
+      .regex(/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/, 'That isn’t a valid GSTIN')
+      .optional()
+      .or(z.literal('').transform(() => undefined)),
+    modules: z.array(z.enum(MODULES)).min(1, 'Switch on at least one module'),
+    outlets: z.array(OutletDraft).min(1, 'Add at least one outlet').max(50),
+    period: PeriodInput,
+  })
+  .refine(
+    (c) => new Set(c.outlets.map((o) => o.code.trim().toUpperCase())).size === c.outlets.length,
+    {
+      message: 'Each outlet needs its own code',
+      path: ['outlets'],
+    },
+  );
+export type CreateCafe = z.input<typeof CreateCafe>;
+
+export const UpdateCafe = z.object({
+  name: z.string().trim().min(1, 'Name the business').max(120),
+  gstScheme: z.enum(['regular', 'composition']),
+  gstin: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/, 'That isn’t a valid GSTIN')
+    .optional()
+    .or(z.literal('').transform(() => undefined)),
+  modules: z.array(z.enum(MODULES)).min(1, 'Switch on at least one module'),
+  graceDays: z.number().int().min(0).max(60),
+});
+export type UpdateCafe = z.input<typeof UpdateCafe>;
+
+export type SubscriptionState = 'none' | 'active' | 'grace' | 'locked';
+
+export interface Subscription {
+  state: SubscriptionState;
+  endsOn: string | null;
+  graceUntil: string | null;
+  /** Days until the end (negative once it has ended). */
+  daysLeft: number | null;
+}
+
+export interface CafeSummary {
+  id: string;
+  customerCode: string;
+  name: string;
+  createdAt: string;
+  modules: string[];
+  owner: { name: string; email: string; phone: string | null } | null;
+  outlets: number;
+  tablets: number;
+  bills30: number;
+  lastBillAt: string | null;
+  unpaidPaise: number;
+  subscription: Subscription;
+}
+
+export interface Period {
+  id: string;
+  startsOn: string;
+  endsOn: string;
+  amountPaise: number;
+  paidOn: string | null;
+  method: PaymentMethod | null;
+  reference: string | null;
+  note: string | null;
+}
+
+export interface CafeDetail {
+  id: string;
+  customerCode: string;
+  name: string;
+  slug: string;
+  createdAt: string;
+  modules: string[];
+  gstScheme: 'regular' | 'composition';
+  gstin: string | null;
+  graceDays: number;
+  subscription: Subscription;
+  outlets: {
+    id: string;
+    name: string;
+    code: string;
+    city: string | null;
+    upiVpa: string | null;
+    isActive: boolean;
+    tablets: number;
+    bills30: number;
+  }[];
+  people: {
+    membershipId: string;
+    userId: string;
+    name: string;
+    role: string;
+    phone: string | null;
+    email: string | null;
+    isActive: boolean;
+    lastSignInAt: string | null;
+  }[];
+  periods: Period[];
+}
+
+/** A one-time link the owner opens to set their password (sent by WhatsApp, not email). */
+export interface SetupLink {
+  link: string;
+  email: string;
+}

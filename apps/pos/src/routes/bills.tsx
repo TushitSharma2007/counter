@@ -28,6 +28,7 @@ import { Receipt } from '../billing/Receipt.tsx';
 import { whatsAppLink } from '../billing/share.ts';
 import { VoidDialog } from '../billing/VoidDialog.tsx';
 import { db } from '../lib/db.ts';
+import { requireBackOffice } from '../lib/subscription.ts';
 import { loadDevice } from '../lib/device.ts';
 
 // Every tablet's bills at an outlet, by day, for owners and managers on their own phone.
@@ -36,6 +37,7 @@ export const Route = createFileRoute('/bills')({
     if (loadDevice()) throw redirect({ to: '/' });
     const { data } = await db.auth.getSession();
     if (!data.session) throw redirect({ to: '/login' });
+    await requireBackOffice();
   },
   component: BillsPage,
 });

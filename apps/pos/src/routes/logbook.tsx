@@ -14,6 +14,7 @@ import { useState } from 'react';
 import { LedgerRow } from '../components/Ledger.tsx';
 import { differenceText } from '../lib/cash.ts';
 import { db } from '../lib/db.ts';
+import { requireBackOffice } from '../lib/subscription.ts';
 import { loadDevice } from '../lib/device.ts';
 
 // The log book (CLAUDE.md §5 item 5): one page per outlet per day, like a ledger.
@@ -22,6 +23,7 @@ export const Route = createFileRoute('/logbook')({
     if (loadDevice()) throw redirect({ to: '/' });
     const { data } = await db.auth.getSession();
     if (!data.session) throw redirect({ to: '/login' });
+    await requireBackOffice();
   },
   component: LogBookPage,
 });

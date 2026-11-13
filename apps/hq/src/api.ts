@@ -1,0 +1,50 @@
+// The page's only way to the data: the HQ server on this PC (server/api.ts), which holds the key.
+import type {
+  CafeDetail,
+  CafeSummary,
+  CreateCafe,
+  OutletDraft,
+  PeriodInput,
+  SetupLink,
+  UpdateCafe,
+} from '@repo/db/hq';
+
+export class ApiError extends Error {}
+
+async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(`/api/${path}`, {
+      method,
+      headers: {
+        'x-counter-hq': '1',
+        ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+      },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    });
+  } catch {
+    throw new ApiError('Counter HQ isn’t running. Start it again with pnpm hq.');
+  }
+  const data = (await res.json().catch(() => null)) as unknown;
+  if (!res.ok) {
+    const message = (data as { message?: string } | null)?.message;
+    throw new ApiError(message ?? 'Something went wrong.');
+  }
+  return data as T;
+}
+
+export const api = {
+  info: () => call<{ label: string; posUrl: string }>('GET', 'info'),
+  cafes: () => call<CafeSummary[]>('GET', 'cafes'),
+  cafe: (id: string) => call<CafeDetail>('GET', `cafes/${id}`),
+  createCafe: (input: CreateCafe) =>
+    call<{ id: string; customerCode: string } & SetupLink>('POST', 'cafes', input),
+  updateCafe: (id: string, input: UpdateCafe) => call<{ ok: true }>('PATCH', `cafes/${id}`, input),
+  addOutlet: (id: string, input: OutletDraft) =>
+    call<{ id: string }>('POST', `cafes/${id}/outlets`, input),
+  savePeriod: (id: string, input: PeriodInput) =>
+    call<{ id: string }>('POST', `cafes/${id}/periods`, input),
+  deletePeriod: (id: string, periodId: string) =>
+    call<{ ok: true }>('DELETE', `cafes/${id}/periods/${periodId}`),
+  setupLink: (id: string) => call<SetupLink>('POST', `cafes/${id}/setup-link`),
+};

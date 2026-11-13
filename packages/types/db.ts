@@ -389,14 +389,14 @@ isOneToOne: false
                   ]
                 },"orgs": {
                   Row: {
-                    "created_at": string,"day_close_hour": number,"gst_scheme": string,"gstin": string | null,"id": string,"modules": (string)[],"name": string,"plan": string,"prices_include_tax": boolean,"slug": string,"timezone": string,"usage": NonNullable<Json>
+                    "created_at": string,"customer_code": string,"day_close_hour": number,"grace_days": number,"gst_scheme": string,"gstin": string | null,"id": string,"modules": (string)[],"name": string,"plan": string,"prices_include_tax": boolean,"slug": string,"timezone": string,"usage": NonNullable<Json>
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"day_close_hour"?: number,"gst_scheme"?: string,"gstin"?: string | null,"id"?: string,"modules"?: (string)[],"name": string,"plan"?: string,"prices_include_tax"?: boolean,"slug": string,"timezone"?: string,"usage"?: NonNullable<Json>
+                    "created_at"?: string,"customer_code"?: string,"day_close_hour"?: number,"grace_days"?: number,"gst_scheme"?: string,"gstin"?: string | null,"id"?: string,"modules"?: (string)[],"name": string,"plan"?: string,"prices_include_tax"?: boolean,"slug": string,"timezone"?: string,"usage"?: NonNullable<Json>
                   }
                   Update: {
-                    "created_at"?: string,"day_close_hour"?: number,"gst_scheme"?: string,"gstin"?: string | null,"id"?: string,"modules"?: (string)[],"name"?: string,"plan"?: string,"prices_include_tax"?: boolean,"slug"?: string,"timezone"?: string,"usage"?: NonNullable<Json>
+                    "created_at"?: string,"customer_code"?: string,"day_close_hour"?: number,"grace_days"?: number,"gst_scheme"?: string,"gstin"?: string | null,"id"?: string,"modules"?: (string)[],"name"?: string,"plan"?: string,"prices_include_tax"?: boolean,"slug"?: string,"timezone"?: string,"usage"?: NonNullable<Json>
                   }
                   Relationships: [
                     
@@ -513,6 +513,26 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
+                },"subscription_periods": {
+                  Row: {
+                    "amount_paise": number,"created_at": string,"ends_on": string,"id": string,"method": string | null,"note": string | null,"org_id": string,"paid_on": string | null,"reference": string | null,"starts_on": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_paise": number,"created_at"?: string,"ends_on": string,"id"?: string,"method"?: string | null,"note"?: string | null,"org_id": string,"paid_on"?: string | null,"reference"?: string | null,"starts_on": string
+                  }
+                  Update: {
+                    "amount_paise"?: number,"created_at"?: string,"ends_on"?: string,"id"?: string,"method"?: string | null,"note"?: string | null,"org_id"?: string,"paid_on"?: string | null,"reference"?: string | null,"starts_on"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "subscription_periods_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "orgs"
+      referencedColumns: ["id"]
+    }
+                  ]
                 }
           }
           Views: {
@@ -560,8 +580,35 @@ isOneToOne: false
 "health":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"hq_add_outlet":
+{ Args: { "p": Json }; Returns: string
+                           },
+"hq_cafe":
+{ Args: { "p_org": string }; Returns: Json
+                           },
+"hq_create_cafe":
+{ Args: { "p": Json }; Returns: Json
+                           },
+"hq_delete_period":
+{ Args: { "p_id": string,"p_org": string }; Returns: undefined
+                           },
+"hq_list_cafes":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"hq_owner":
+{ Args: { "p_org": string }; Returns: Json
+                           },
+"hq_save_period":
+{ Args: { "p": Json }; Returns: string
+                           },
+"hq_update_cafe":
+{ Args: { "p": Json }; Returns: undefined
+                           },
 "list_staff":
 { Args: { "p_org_id": string }; Returns: Json
+                           },
+"my_subscription":
+{ Args: { "p_org": string }; Returns: Json
                            },
 "pair_device":
 { Args: { "p_code": string }; Returns: Json

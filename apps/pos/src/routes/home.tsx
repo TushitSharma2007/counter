@@ -16,7 +16,9 @@ import {
   UtensilsCrossed,
 } from 'lucide-react';
 import { useState } from 'react';
+import { SubscriptionNotice } from '../components/SubscriptionNotice.tsx';
 import { db } from '../lib/db.ts';
+import { useSubscription } from '../lib/subscription.ts';
 import { BusinessSheet, OutletSheet } from '../settings/SettingsSheets.tsx';
 import { loadDevice } from '../lib/device.ts';
 import { forgetPersonal, lastOutlet } from '../lib/personal.ts';
@@ -40,6 +42,8 @@ function Home() {
     queryFn: () => listManagedOutlets(db),
   });
   const last = lastOutlet();
+  const subscription = useSubscription();
+  const locked = subscription.data?.state === 'locked';
 
   const [outletDetails, setOutletDetails] = useState<string>();
   const [businessOpen, setBusinessOpen] = useState(false);
@@ -80,6 +84,8 @@ function Home() {
           <h1 className="text-xl font-semibold">My outlets</h1>
           <p className="text-ink-2">Tap the outlet you&rsquo;re at to bill from this phone.</p>
         </div>
+
+        <SubscriptionNotice subscription={subscription.data} />
 
         <ul className="overflow-hidden rounded-lg border border-line bg-surface">
           <li className="flex h-20 items-center gap-4 border-b border-line px-4">
@@ -122,7 +128,7 @@ function Home() {
                 </div>
                 <Icon icon={ChevronRight} className="text-ink-2" />
               </Link>
-              {me.data?.role === 'owner' ? (
+              {me.data?.role === 'owner' && !locked ? (
                 <button
                   type="button"
                   aria-label={`Details of ${outlet.name}`}
@@ -138,7 +144,7 @@ function Home() {
           ))}
         </ul>
 
-        <div>
+        <div hidden={locked}>
           <h2 className="mb-2 text-sm font-medium tracking-wide text-ink-2 uppercase">Manage</h2>
           {me.data?.role === 'owner' ? (
             <button

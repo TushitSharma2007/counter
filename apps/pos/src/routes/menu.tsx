@@ -27,6 +27,7 @@ import { AddOnsSheet } from '../menu/AddOnsSheet.tsx';
 import { CategoriesSheet } from '../menu/CategoriesSheet.tsx';
 import { ItemEditor } from '../menu/ItemEditor.tsx';
 import { db } from '../lib/db.ts';
+import { requireBackOffice } from '../lib/subscription.ts';
 import { loadDevice } from '../lib/device.ts';
 
 // Menu management (CLAUDE.md §5 item 2). Owners change items and prices; managers mark items sold
@@ -36,6 +37,7 @@ export const Route = createFileRoute('/menu')({
     if (loadDevice()) throw redirect({ to: '/' });
     const { data } = await db.auth.getSession();
     if (!data.session) throw redirect({ to: '/login' });
+    await requireBackOffice();
   },
   component: MenuPage,
 });

@@ -1,0 +1,176 @@
+// Counter HQ's database access, with the secret key. Server-side only, on the seller's own PC:
+// imported as `@repo/db/admin`, never from the main entry, so a browser app can't pull it in.
+import { createClient } from '@supabase/supabase-js';
+import type { Database, Json } from '@repo/types';
+import type { Db } from './client.ts';
+import {
+  CreateCafe,
+  OutletDraft,
+  PeriodInput,
+  UpdateCafe,
+  type CafeDetail,
+  type CafeSummary,
+  type SetupLink,
+} from './contracts/hq.ts';
+
+export * from './contracts/hq.ts';
+
+/** A client with the secret key. Only `createAdminDb` makes one. */
+export type AdminDb = Db & { readonly __admin: true };
+
+export interface AdminConfig {
+  url: string;
+  secretKey: string;
+}
+
+function isSecretKey(key: string): boolean {
+  if (key.startsWith('sb_secret_')) return true;
+  try {
+    const payload = key.split('.')[1] ?? '';
+    const json = atob(payload.replace(/-/g, '+').replace(/_/g, '/'));
+    return (JSON.parse(json) as { role?: unknown }).role === 'service_role';
+  } catch {
+    return false;
+  }
+}
+
+export function createAdminDb(config: AdminConfig): AdminDb {
+  if (!/^https?:\/\//.test(config.url)) throw new Error('HQ_SUPABASE_URL must be an http(s) URL');
+  if (!isSecretKey(config.secretKey)) {
+    throw new Error(
+      'HQ_SUPABASE_SECRET_KEY must be the secret key (sb_secret_…), not the publishable one',
+    );
+  }
+  return createClient<Database>(config.url, config.secretKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  }) as AdminDb;
+}
+
+/** Something the seller can fix, worded for them. */
+export class HqError extends Error {}
+
+function fail(error: { code?: string; message: string }): never {
+  if (error.code === '23505' || error.code === '22023' || error.code === '23514') {
+    throw new HqError(
+      error.message.includes('outlets_org_id_code_key')
+        ? 'That outlet code is already used at this café.'
+        : error.message,
+    );
+  }
+  throw new Error(error.message);
+}
+
+export async function listCafes(db: AdminDb): Promise<CafeSummary[]> {
+  const { data, error } = await db.rpc('hq_list_cafes');
+  if (error) fail(error);
+  return data as unknown as CafeSummary[];
+}
+
+export async function getCafe(db: AdminDb, orgId: string): Promise<CafeDetail | null> {
+  const { data, error } = await db.rpc('hq_cafe', { p_org: orgId });
+  if (error) fail(error);
+  return (data as unknown as CafeDetail | null) ?? null;
+}
+
+const welcome = (posUrl: string) => `${posUrl.replace(/\/$/, '')}/welcome`;
+
+/**
+ * Signs up a café: its owner's login, the business, outlets and first period. Returns a link the
+ * owner opens to set their password. If the business can't be created, a new login is removed.
+ */
+export async function createCafe(
+  db: AdminDb,
+  input: CreateCafe,
+  posUrl: string,
+): Promise<{ id: string; customerCode: string } & SetupLink> {
+  const cafe = CreateCafe.parse(input);
+  const email = cafe.ownerEmail.toLowerCase();
+
+  let created = true;
+  let link = await db.auth.admin.generateLink({
+    type: 'invite',
+    email,
+    options: { redirectTo: welcome(posUrl), data: { full_name: cafe.ownerName } },
+  });
+  if (link.error?.code === 'email_exists') {
+    // They already have a login (e.g. staff elsewhere was removed); sign-in link instead.
+    created = false;
+    link = await db.auth.admin.generateLink({
+      type: 'magiclink',
+      email,
+      options: { redirectTo: welcome(posUrl) },
+    });
+  }
+  if (link.error) throw new Error(link.error.message);
+  const userId = link.data.user.id;
+
+  const { data, error } = await db.rpc('hq_create_cafe', {
+    p: {
+      name: cafe.name,
+      ownerUserId: userId,
+      ownerName: cafe.ownerName,
+      ownerPhone: cafe.ownerPhone ? `+91${cafe.ownerPhone}` : null,
+      gstScheme: cafe.gstScheme,
+      gstin: cafe.gstin ?? null,
+      modules: cafe.modules,
+      outlets: cafe.outlets,
+      period: cafe.period,
+    } as unknown as Json,
+  });
+  if (error) {
+    if (created) await db.auth.admin.deleteUser(userId);
+    fail(error);
+  }
+  const result = data as unknown as { id: string; customerCode: string };
+  return { ...result, link: link.data.properties.action_link, email };
+}
+
+/** A fresh one-time sign-in link for the café's owner, e.g. when the first one expired. */
+export async function ownerSetupLink(
+  db: AdminDb,
+  orgId: string,
+  posUrl: string,
+): Promise<SetupLink> {
+  const { data, error } = await db.rpc('hq_owner', { p_org: orgId });
+  if (error) fail(error);
+  const owner = data as unknown as { email: string } | null;
+  if (!owner) throw new HqError('This café has no owner.');
+  const link = await db.auth.admin.generateLink({
+    type: 'magiclink',
+    email: owner.email,
+    options: { redirectTo: welcome(posUrl) },
+  });
+  if (link.error) throw new Error(link.error.message);
+  return { link: link.data.properties.action_link, email: owner.email };
+}
+
+export async function updateCafe(db: AdminDb, orgId: string, input: UpdateCafe): Promise<void> {
+  const cafe = UpdateCafe.parse(input);
+  const { error } = await db.rpc('hq_update_cafe', {
+    p: { id: orgId, ...cafe, gstin: cafe.gstin ?? null } as unknown as Json,
+  });
+  if (error) fail(error);
+}
+
+export async function addOutlet(db: AdminDb, orgId: string, input: OutletDraft): Promise<string> {
+  const outlet = OutletDraft.parse(input);
+  const { data, error } = await db.rpc('hq_add_outlet', {
+    p: { orgId, ...outlet } as unknown as Json,
+  });
+  if (error) fail(error);
+  return data;
+}
+
+export async function savePeriod(db: AdminDb, orgId: string, input: PeriodInput): Promise<string> {
+  const period = PeriodInput.parse(input);
+  const { data, error } = await db.rpc('hq_save_period', {
+    p: { orgId, ...period } as unknown as Json,
+  });
+  if (error) fail(error);
+  return data;
+}
+
+export async function deletePeriod(db: AdminDb, orgId: string, periodId: string): Promise<void> {
+  const { error } = await db.rpc('hq_delete_period', { p_org: orgId, p_id: periodId });
+  if (error) fail(error);
+}

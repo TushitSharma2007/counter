@@ -20,6 +20,7 @@ import { Route as PairRouteImport } from './routes/pair'
 import { Route as PinRouteImport } from './routes/pin'
 import { Route as PlaygroundRouteImport } from './routes/playground'
 import { Route as StaffRouteImport } from './routes/staff'
+import { Route as WelcomeRouteImport } from './routes/welcome'
 import { Route as BillOutletIdRouteImport } from './routes/bill.$outletId'
 import { Route as DeviceSetupRouteImport } from './routes/device.setup'
 
@@ -78,6 +79,11 @@ const StaffRoute = StaffRouteImport.update({
   path: '/staff',
   getParentRoute: () => rootRouteImport,
 } as any)
+const WelcomeRoute = WelcomeRouteImport.update({
+  id: '/welcome',
+  path: '/welcome',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const BillOutletIdRoute = BillOutletIdRouteImport.update({
   id: '/bill/$outletId',
   path: '/bill/$outletId',
@@ -101,6 +107,7 @@ export interface FileRoutesByFullPath {
   '/pin': typeof PinRoute
   '/playground': typeof PlaygroundRoute
   '/staff': typeof StaffRoute
+  '/welcome': typeof WelcomeRoute
   '/bill/$outletId': typeof BillOutletIdRoute
   '/device/setup': typeof DeviceSetupRoute
 }
@@ -116,6 +123,7 @@ export interface FileRoutesByTo {
   '/pin': typeof PinRoute
   '/playground': typeof PlaygroundRoute
   '/staff': typeof StaffRoute
+  '/welcome': typeof WelcomeRoute
   '/bill/$outletId': typeof BillOutletIdRoute
   '/device/setup': typeof DeviceSetupRoute
 }
@@ -132,6 +140,7 @@ export interface FileRoutesById {
   '/pin': typeof PinRoute
   '/playground': typeof PlaygroundRoute
   '/staff': typeof StaffRoute
+  '/welcome': typeof WelcomeRoute
   '/bill/$outletId': typeof BillOutletIdRoute
   '/device/setup': typeof DeviceSetupRoute
 }
@@ -149,6 +158,7 @@ export interface FileRouteTypes {
     | '/pin'
     | '/playground'
     | '/staff'
+    | '/welcome'
     | '/bill/$outletId'
     | '/device/setup'
   fileRoutesByTo: FileRoutesByTo
@@ -164,6 +174,7 @@ export interface FileRouteTypes {
     | '/pin'
     | '/playground'
     | '/staff'
+    | '/welcome'
     | '/bill/$outletId'
     | '/device/setup'
   id:
@@ -179,6 +190,7 @@ export interface FileRouteTypes {
     | '/pin'
     | '/playground'
     | '/staff'
+    | '/welcome'
     | '/bill/$outletId'
     | '/device/setup'
   fileRoutesById: FileRoutesById
@@ -195,6 +207,7 @@ export interface RootRouteChildren {
   PinRoute: typeof PinRoute
   PlaygroundRoute: typeof PlaygroundRoute
   StaffRoute: typeof StaffRoute
+  WelcomeRoute: typeof WelcomeRoute
   BillOutletIdRoute: typeof BillOutletIdRoute
   DeviceSetupRoute: typeof DeviceSetupRoute
 }
@@ -278,6 +291,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StaffRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/welcome': {
+      id: '/welcome'
+      path: '/welcome'
+      fullPath: '/welcome'
+      preLoaderRoute: typeof WelcomeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/bill/$outletId': {
       id: '/bill/$outletId'
       path: '/bill/$outletId'
@@ -307,6 +327,7 @@ const rootRouteChildren: RootRouteChildren = {
   PinRoute: PinRoute,
   PlaygroundRoute: PlaygroundRoute,
   StaffRoute: StaffRoute,
+  WelcomeRoute: WelcomeRoute,
   BillOutletIdRoute: BillOutletIdRoute,
   DeviceSetupRoute: DeviceSetupRoute,
 }

@@ -22,7 +22,9 @@
     "db:migrate": "supabase migration up",
     "db:reset": "supabase db reset",
     "db:test": "supabase test db",
-    "db:types": "supabase gen types typescript --local --schema public > packages/types/db.ts"
+    "db:types": "supabase gen types typescript --local --schema public > packages/types/db.ts",
+    "hq": "pnpm --filter @repo/hq start",
+    "hq:local": "pnpm --filter @repo/hq local"
   },
   "devDependencies": {
     "@repo/config": "workspace:*",

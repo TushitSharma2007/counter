@@ -25,6 +25,7 @@ import { createFileRoute, Link, redirect } from '@tanstack/react-router';
 import { ArrowLeft, ChevronRight, Copy, Plus, Smartphone, Tablet } from 'lucide-react';
 import { useState } from 'react';
 import { db } from '../lib/db.ts';
+import { requireBackOffice } from '../lib/subscription.ts';
 import { loadDevice } from '../lib/device.ts';
 import { ago } from '../lib/time.ts';
 import { PairDialog } from '../staff/PairDialog.tsx';
@@ -37,6 +38,7 @@ export const Route = createFileRoute('/staff')({
     if (loadDevice()) throw redirect({ to: '/' });
     const { data } = await db.auth.getSession();
     if (!data.session) throw redirect({ to: '/login' });
+    await requireBackOffice();
   },
   component: StaffPage,
 });

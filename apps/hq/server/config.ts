@@ -1,0 +1,54 @@
+// Where Counter HQ's settings come from:
+// - `pnpm hq`: apps/hq/.env.local, your real Supabase project (the secret key stays in that file).
+// - `pnpm hq:local` (mode "stack"): the local Supabase stack in Docker, keys read from `supabase status`.
+import { execSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { loadEnv } from 'vite';
+import type { HqConfig } from './api.ts';
+
+export const HQ_PORT = 5285;
+const repoRoot = fileURLToPath(new URL('../../..', import.meta.url));
+
+function localStack(): HqConfig {
+  let out: string;
+  try {
+    out = execSync('pnpm exec supabase status -o env', {
+      cwd: repoRoot,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    });
+  } catch {
+    throw new Error(
+      'Counter HQ: the local database isn’t running. Start Docker, then pnpm db:start.',
+    );
+  }
+  const value = (name: string) => new RegExp(`^${name}="([^"]*)"`, 'm').exec(out)?.[1] ?? '';
+  return {
+    url: value('API_URL'),
+    secretKey: value('SECRET_KEY') || value('SERVICE_ROLE_KEY'),
+    posUrl: 'http://localhost:5280',
+    label: 'Local test database',
+    port: HQ_PORT,
+  };
+}
+
+export function hqConfig(mode: string, appDir: string): HqConfig {
+  if (mode === 'stack') return localStack();
+  const env = loadEnv(mode, appDir, 'HQ_');
+  const missing = ['HQ_SUPABASE_URL', 'HQ_SUPABASE_SECRET_KEY', 'HQ_POS_URL'].filter(
+    (k) => !env[k],
+  );
+  if (missing.length > 0) {
+    throw new Error(
+      `Counter HQ: ${missing.join(', ')} missing. Copy apps/hq/.env.example to apps/hq/.env.local and fill it in.`,
+    );
+  }
+  const url = env.HQ_SUPABASE_URL ?? '';
+  return {
+    url,
+    secretKey: env.HQ_SUPABASE_SECRET_KEY ?? '',
+    posUrl: env.HQ_POS_URL ?? '',
+    label: `Live database · ${new URL(url).hostname.split('.')[0] ?? ''}`,
+    port: HQ_PORT,
+  };
+}

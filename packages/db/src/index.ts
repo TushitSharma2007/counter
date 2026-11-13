@@ -82,3 +82,5 @@ export {
 } from './settings.ts';
 export { fetchBills, voidBillFromPhone, type ServerBill } from './bills.ts';
 export { fetchCashMovements, fetchLogBook, type LogBookDay, type LogBookShift } from './logbook.ts';
+export { backOfficeLocked, fetchMySubscription, setOwnPassword } from './subscription.ts';
+export type { Subscription, SubscriptionState } from './contracts/hq.ts';
