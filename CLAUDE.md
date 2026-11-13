@@ -59,7 +59,8 @@ It runs **on every device**: phones, tablets and PCs, as one responsive installa
 /
 ├─ apps/
 │  ├─ pos/                 # Staff POS + owner/manager back office (one PWA, role-based UI)
-│  └─ loyalty/             # Customer card PWA (no login wall) + standalone merchant console
+│  ├─ loyalty/             # Customer card PWA (no login wall) + standalone merchant console
+│  └─ hq/                  # Counter HQ: the seller's console, runs only on their PC (pnpm hq)
 ├─ packages/
 │  ├─ ui/                  # Design system: tokens, components, icons. The only place styles are defined.
 │  ├─ db/                  # Supabase client, typed queries, repositories, offline outbox
@@ -351,5 +352,10 @@ Decided 2026-11-04, after the first doc review. The sections above already refle
 | No kitchen display (KDS/KOT); the `kitchen` role is unused | Owner decision, 2026-11-10 |
 | Day close is a log book (one page per outlet per day), not a daily Telegram message | Owner decision: a record to look back through, not a notification |
 | Short dedicated stamp-link domain for `/s/` and `/q/` only | It's baked into tags; the brand domain can change |
+| Counter HQ (sign up cafés, customer IDs `C-1001…`, subscriptions) runs only on the seller's PC; the secret key stays in its local server (127.0.0.1), never in a page | Owner decision: no hosted admin. A key in a browser bundle would expose every tenant |
+| Custom price per café, as subscription periods marked paid by hand | Owner decision; no payment gateway yet |
+| After the last period ends + grace days (default 7), the back office locks; billing never does | A café is never stuck mid-rush; the lock is still a reason to renew |
+| New owners get a one-time set-up link sent on WhatsApp, not an invite email | Supabase's free email only reaches the project's own team |
+| Owners can update only their business details on `orgs`, not plan, modules or customer ID | Column-level grant; otherwise owners could switch on paid modules |
 
 **Still open:** kiosk GSTIN, stamp-link domain (placeholder in config), NFC reader model (RC522 or PN532).
