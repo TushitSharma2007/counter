@@ -1,6 +1,6 @@
 // Bills as the server has them: for owners and managers looking across tablets, and voiding from
 // their own phone. Rebuilt into the same shape the device keeps, so the same receipt renders them.
-import type { OrderPayload } from '@repo/pos-core';
+import type { Discount, OrderPayload } from '@repo/pos-core';
 import type { Db } from './client.ts';
 import { ensurePersonalDevice } from './staff-auth.ts';
 
@@ -25,10 +25,11 @@ export async function fetchBills(
       `id, device_id, outlet_id, financial_year, bill_seq, bill_number, business_date, created_at,
        order_type, customer_phone, billed_by, billed_by_name, gst_scheme, prices_include_tax,
        tax_rounding, item_total_paise, taxable_paise, cgst_paise, sgst_paise, round_off_paise,
-       total_paise, status, void_reason, voided_at,
+       total_paise, status, void_reason, voided_at, discount_paise, discount_reason, bill_discount,
+       table_label, approver:memberships!orders_discount_approved_by_fkey (id, profiles (full_name)),
        device:devices!orders_device_id_org_id_fkey (code),
        voider:memberships!orders_voided_by_fkey (profiles (full_name)),
-       order_items (id, item_id, name, variant_name, modifiers, unit_paise, qty, tax_rate_bp, line_total_paise, sort),
+       order_items (id, item_id, name, variant_name, modifiers, unit_paise, qty, tax_rate_bp, line_total_paise, sort, discount_paise, note),
        payments (id, mode, amount_paise, tendered_paise)`,
     )
     .eq('outlet_id', outletId)
@@ -62,7 +63,16 @@ export async function fetchBills(
         sgstPaise: o.sgst_paise,
         roundOffPaise: o.round_off_paise,
         totalPaise: o.total_paise,
+        discountPaise: o.discount_paise,
       },
+      table: o.table_label,
+      billDiscount:
+        o.bill_discount && o.discount_reason !== null
+          ? { discount: o.bill_discount as unknown as Discount, reason: o.discount_reason }
+          : null,
+      discountApprovedBy: o.approver
+        ? { membershipId: o.approver.id, name: o.approver.profiles.full_name }
+        : null,
       lines: [...o.order_items]
         .sort((a, b) => a.sort - b.sort)
         .map((l) => ({
@@ -77,6 +87,8 @@ export async function fetchBills(
           qty: l.qty,
           taxRateBp: l.tax_rate_bp,
           lineTotalPaise: l.line_total_paise,
+          discountPaise: l.discount_paise,
+          note: l.note,
         })),
       payments: o.payments.map((p) => ({
         id: p.id,

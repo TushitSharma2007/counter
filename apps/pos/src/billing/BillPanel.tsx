@@ -1,6 +1,6 @@
-import type { BillTotals, Cart, CartAction } from '@repo/pos-core';
+import { discountAmount, type BillTotals, type Cart, type CartAction } from '@repo/pos-core';
 import { Button, cx, formatINR, Icon, PriceTag, Segmented } from '@repo/ui';
-import { Minus, PauseCircle, Phone, Plus, ReceiptText } from 'lucide-react';
+import { Armchair, Minus, PauseCircle, Percent, Phone, Plus, ReceiptText } from 'lucide-react';
 import { ORDER_TYPES, PAYMENT_MODES } from './options.ts';
 
 export interface BillPanelProps {
@@ -10,6 +10,9 @@ export interface BillPanelProps {
   count: number;
   onPay: () => void;
   onHold: () => void;
+  /** Tap an item on the bill: note, discount, remove. */
+  onLineOptions: (key: string) => void;
+  onDiscount: () => void;
   /** Off inside the phone sheet, which already has a title. */
   showTitle?: boolean;
   className?: string;
@@ -23,6 +26,8 @@ export function BillPanel({
   count,
   onPay,
   onHold,
+  onLineOptions,
+  onDiscount,
   showTitle = true,
   className,
 }: BillPanelProps) {
@@ -68,6 +73,21 @@ export function BillPanel({
             className="num h-full min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-ink-3"
           />
         </label>
+        {cart.orderType === 'dine_in' ? (
+          <label className="flex h-12 items-center gap-2 rounded-md border border-line-strong bg-surface px-3 focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-accent">
+            <Icon icon={Armchair} size={18} className="shrink-0 text-ink-2" />
+            <span className="text-sm text-ink-2">Table</span>
+            <input
+              value={cart.table}
+              onChange={(event) => {
+                dispatch({ type: 'table', value: event.target.value });
+              }}
+              placeholder="e.g. 4"
+              maxLength={20}
+              className="h-full min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-ink-3"
+            />
+          </label>
+        ) : null}
       </div>
 
       <div className="grid grid-cols-[1fr_auto_4.5rem] gap-3 border-b border-line px-4 py-2 text-xs font-medium tracking-wide text-ink-2 uppercase">
@@ -87,18 +107,32 @@ export function BillPanel({
           const detail = [line.variant?.name, ...line.modifiers.map((m) => m.name)]
             .filter(Boolean)
             .join(' · ');
+          const off = line.discount ? discountAmount(line.discount, line.unitPaise * line.qty) : 0;
           return (
             <li
               key={line.key}
               className="grid grid-cols-[1fr_auto_4.5rem] items-center gap-3 border-b border-line px-4 py-2"
             >
-              <div className="min-w-0">
+              <button
+                type="button"
+                aria-label={`Options for ${line.name}`}
+                onClick={() => {
+                  onLineOptions(line.key);
+                }}
+                className="-my-2 min-w-0 self-stretch py-2 text-left"
+              >
                 <p className="truncate text-[15px] font-semibold">{line.name}</p>
                 <p className="truncate text-sm text-ink-2">
                   {detail}
                   {line.qty > 1 ? `${detail ? ' · ' : ''}${formatINR(line.unitPaise)} each` : ''}
                 </p>
-              </div>
+                {line.note ? <p className="truncate text-sm text-ink">Note: {line.note}</p> : null}
+                {off > 0 ? (
+                  <p className="num text-sm text-success">
+                    −{formatINR(off, { decimals: 'auto' })} off
+                  </p>
+                ) : null}
+              </button>
               <div className="flex w-[8.5rem] items-center justify-between">
                 <button
                   type="button"
@@ -136,6 +170,17 @@ export function BillPanel({
             </dt>
             <dd className="num">{formatINR(totals.itemTotalPaise, { decimals: 'always' })}</dd>
           </div>
+          {totals.discountPaise > 0 ? (
+            <div className="flex justify-between">
+              <dt className="text-ink-2">
+                Discount
+                {cart.billDiscount ? ` (${cart.billDiscount.reason})` : ''}
+              </dt>
+              <dd className="num text-success">
+                −{formatINR(totals.discountPaise, { decimals: 'always' })}
+              </dd>
+            </div>
+          ) : null}
           {gst > 0 ? (
             <div className="flex justify-between">
               <dt className="text-ink-2">Includes GST (CGST + SGST)</dt>
@@ -174,16 +219,26 @@ export function BillPanel({
         />
 
         <div className="mt-3 flex gap-2">
-          <Button size="lg" disabled={empty} onClick={onHold} className="px-4">
+          <Button size="lg" disabled={empty} onClick={onHold} className="px-3" aria-label="Hold">
             <Icon icon={PauseCircle} size={18} />
-            Hold
+            <span className="hidden 2xl:inline">Hold</span>
+          </Button>
+          <Button
+            size="lg"
+            disabled={empty}
+            onClick={onDiscount}
+            className={cx('px-3', cart.billDiscount && 'border-success text-success')}
+            aria-label="Discount"
+          >
+            <Icon icon={Percent} size={18} />
+            <span className="hidden 2xl:inline">Discount</span>
           </Button>
           <Button
             variant="accent"
             size="lg"
             disabled={empty}
             onClick={onPay}
-            className="flex-1 text-lg"
+            className="flex-1 text-lg whitespace-nowrap"
           >
             Pay {formatINR(totals.totalPaise)}
           </Button>

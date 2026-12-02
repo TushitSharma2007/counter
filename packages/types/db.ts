@@ -331,14 +331,14 @@ isOneToOne: false
                   ]
                 },"order_items": {
                   Row: {
-                    "id": string,"item_id": string | null,"line_total_paise": number,"modifiers": NonNullable<Json>,"name": string,"order_id": string,"org_id": string,"outlet_id": string,"qty": number,"sort": number,"tax_rate_bp": number,"unit_paise": number,"variant_name": string | null
+                    "discount_paise": number,"id": string,"item_id": string | null,"line_total_paise": number,"modifiers": NonNullable<Json>,"name": string,"note": string | null,"order_id": string,"org_id": string,"outlet_id": string,"qty": number,"sort": number,"tax_rate_bp": number,"unit_paise": number,"variant_name": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "id": string,"item_id"?: string | null,"line_total_paise": number,"modifiers"?: NonNullable<Json>,"name": string,"order_id": string,"org_id": string,"outlet_id": string,"qty": number,"sort"?: number,"tax_rate_bp": number,"unit_paise": number,"variant_name"?: string | null
+                    "discount_paise"?: number,"id": string,"item_id"?: string | null,"line_total_paise": number,"modifiers"?: NonNullable<Json>,"name": string,"note"?: string | null,"order_id": string,"org_id": string,"outlet_id": string,"qty": number,"sort"?: number,"tax_rate_bp": number,"unit_paise": number,"variant_name"?: string | null
                   }
                   Update: {
-                    "id"?: string,"item_id"?: string | null,"line_total_paise"?: number,"modifiers"?: NonNullable<Json>,"name"?: string,"order_id"?: string,"org_id"?: string,"outlet_id"?: string,"qty"?: number,"sort"?: number,"tax_rate_bp"?: number,"unit_paise"?: number,"variant_name"?: string | null
+                    "discount_paise"?: number,"id"?: string,"item_id"?: string | null,"line_total_paise"?: number,"modifiers"?: NonNullable<Json>,"name"?: string,"note"?: string | null,"order_id"?: string,"org_id"?: string,"outlet_id"?: string,"qty"?: number,"sort"?: number,"tax_rate_bp"?: number,"unit_paise"?: number,"variant_name"?: string | null
                   }
                   Relationships: [
                     {
@@ -351,14 +351,14 @@ isOneToOne: false
                   ]
                 },"orders": {
                   Row: {
-                    "bill_number": string,"bill_seq": number,"billed_by": string | null,"billed_by_name": string,"business_date": string,"cgst_paise": number,"created_at": string,"customer_phone": string | null,"device_id": string,"financial_year": string,"gst_scheme": string,"id": string,"item_total_paise": number,"order_type": string,"org_id": string,"outlet_id": string,"prices_include_tax": boolean,"round_off_paise": number,"sgst_paise": number,"shift_id": string | null,"status": Database["public"]['Enums']["order_status"],"synced_at": string,"tax_rounding": string,"taxable_paise": number,"total_paise": number,"void_reason": string | null,"voided_at": string | null,"voided_by": string | null
+                    "bill_discount": Json | null,"bill_number": string,"bill_seq": number,"billed_by": string | null,"billed_by_name": string,"business_date": string,"cgst_paise": number,"created_at": string,"customer_phone": string | null,"device_id": string,"discount_approved_by": string | null,"discount_paise": number,"discount_reason": string | null,"financial_year": string,"gst_scheme": string,"id": string,"item_total_paise": number,"order_type": string,"org_id": string,"outlet_id": string,"prices_include_tax": boolean,"round_off_paise": number,"sgst_paise": number,"shift_id": string | null,"status": Database["public"]['Enums']["order_status"],"synced_at": string,"table_label": string | null,"tax_rounding": string,"taxable_paise": number,"total_paise": number,"void_reason": string | null,"voided_at": string | null,"voided_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "bill_number": string,"bill_seq": number,"billed_by"?: string | null,"billed_by_name": string,"business_date": string,"cgst_paise": number,"created_at": string,"customer_phone"?: string | null,"device_id": string,"financial_year": string,"gst_scheme": string,"id": string,"item_total_paise": number,"order_type": string,"org_id": string,"outlet_id": string,"prices_include_tax": boolean,"round_off_paise": number,"sgst_paise": number,"shift_id"?: string | null,"status"?: Database["public"]['Enums']["order_status"],"synced_at"?: string,"tax_rounding": string,"taxable_paise": number,"total_paise": number,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null
+                    "bill_discount"?: Json | null,"bill_number": string,"bill_seq": number,"billed_by"?: string | null,"billed_by_name": string,"business_date": string,"cgst_paise": number,"created_at": string,"customer_phone"?: string | null,"device_id": string,"discount_approved_by"?: string | null,"discount_paise"?: number,"discount_reason"?: string | null,"financial_year": string,"gst_scheme": string,"id": string,"item_total_paise": number,"order_type": string,"org_id": string,"outlet_id": string,"prices_include_tax": boolean,"round_off_paise": number,"sgst_paise": number,"shift_id"?: string | null,"status"?: Database["public"]['Enums']["order_status"],"synced_at"?: string,"table_label"?: string | null,"tax_rounding": string,"taxable_paise": number,"total_paise": number,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null
                   }
                   Update: {
-                    "bill_number"?: string,"bill_seq"?: number,"billed_by"?: string | null,"billed_by_name"?: string,"business_date"?: string,"cgst_paise"?: number,"created_at"?: string,"customer_phone"?: string | null,"device_id"?: string,"financial_year"?: string,"gst_scheme"?: string,"id"?: string,"item_total_paise"?: number,"order_type"?: string,"org_id"?: string,"outlet_id"?: string,"prices_include_tax"?: boolean,"round_off_paise"?: number,"sgst_paise"?: number,"shift_id"?: string | null,"status"?: Database["public"]['Enums']["order_status"],"synced_at"?: string,"tax_rounding"?: string,"taxable_paise"?: number,"total_paise"?: number,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null
+                    "bill_discount"?: Json | null,"bill_number"?: string,"bill_seq"?: number,"billed_by"?: string | null,"billed_by_name"?: string,"business_date"?: string,"cgst_paise"?: number,"created_at"?: string,"customer_phone"?: string | null,"device_id"?: string,"discount_approved_by"?: string | null,"discount_paise"?: number,"discount_reason"?: string | null,"financial_year"?: string,"gst_scheme"?: string,"id"?: string,"item_total_paise"?: number,"order_type"?: string,"org_id"?: string,"outlet_id"?: string,"prices_include_tax"?: boolean,"round_off_paise"?: number,"sgst_paise"?: number,"shift_id"?: string | null,"status"?: Database["public"]['Enums']["order_status"],"synced_at"?: string,"table_label"?: string | null,"tax_rounding"?: string,"taxable_paise"?: number,"total_paise"?: number,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -373,6 +373,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "devices"
       referencedColumns: ["id","org_id"]
+    },{
+      foreignKeyName: "orders_discount_approved_by_fkey"
+      columns: ["discount_approved_by"]
+isOneToOne: false
+      referencedRelation: "memberships"
+      referencedColumns: ["id"]
     },{
       foreignKeyName: "orders_outlet_id_org_id_fkey"
       columns: ["outlet_id","org_id"]

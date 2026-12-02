@@ -4,6 +4,8 @@ import { TopBar, type TopBarProps } from '../components/TopBar.tsx';
 import type { Menu, MenuItem } from '@repo/db';
 import {
   buildOrder,
+  discountAmount,
+  discountNeedsApproval,
   financialYear,
   DEFAULT_TAX,
   type OrderPayload,
@@ -11,7 +13,10 @@ import {
   type ShiftSummary,
 } from '@repo/pos-core';
 import type { StoredBill, StoredShift } from '@repo/db';
+import { ApproveDiscountDialog } from './ApproveDiscountDialog.tsx';
 import { BillsSheet } from './BillsSheet.tsx';
+import { DiscountDialog } from './DiscountDialog.tsx';
+import { LineDialog } from './LineDialog.tsx';
 import { DaySlip } from './DaySlip.tsx';
 import { useDrawer } from './drawer.ts';
 import { DrawerSheet } from './DrawerSheet.tsx';
@@ -110,6 +115,16 @@ function Billing({
   const [optionsFor, setOptionsFor] = useState<MenuItem>();
   const [paying, setPaying] = useState(false);
   const [heldOpen, setHeldOpen] = useState(false);
+  const [lineKeyOpen, setLineKeyOpen] = useState<string>();
+  const [discountOpen, setDiscountOpen] = useState(false);
+  const [approving, setApproving] = useState(false);
+  const needsApproval = !cart.discountApprovedBy && discountNeedsApproval(totals, staff.role);
+  /** Pay, once any discount above the cashier's limit has a manager's approval. */
+  const startPay = () => {
+    if (cart.lines.length === 0) return;
+    if (needsApproval) setApproving(true);
+    else setPaying(true);
+  };
   const [billOpen, setBillOpen] = useState(false); // phone: the bill as a bottom sheet
   const searchRef = useRef<HTMLInputElement>(null);
 
@@ -165,6 +180,9 @@ function Billing({
   const overlayOpen =
     paying ||
     drawerOpen ||
+    discountOpen ||
+    approving ||
+    lineKeyOpen !== undefined ||
     heldOpen ||
     billOpen ||
     billsOpen ||
@@ -178,14 +196,15 @@ function Billing({
         event.preventDefault();
         searchRef.current?.focus();
       } else if (event.key === 'Enter' && !typing && cart.lines.length > 0) {
-        setPaying(true);
+        if (needsApproval) setApproving(true);
+        else setPaying(true);
       }
     };
     window.addEventListener('keydown', onKey);
     return () => {
       window.removeEventListener('keydown', onKey);
     };
-  }, [overlayOpen, cart.lines.length]);
+  }, [overlayOpen, cart.lines.length, needsApproval]);
 
   const addTopResult = () => {
     const top = results[0];
@@ -228,8 +247,10 @@ function Billing({
       dispatch={dispatch}
       totals={totals}
       count={count}
-      onPay={() => {
-        setPaying(true);
+      onPay={startPay}
+      onLineOptions={setLineKeyOpen}
+      onDiscount={() => {
+        setDiscountOpen(true);
       }}
       onHold={() => {
         hold();
@@ -379,6 +400,54 @@ function Billing({
           setOptionsFor(undefined);
         }}
         onConfirm={addWithOptions}
+      />
+      <LineDialog
+        line={cart.lines.find((l) => l.key === lineKeyOpen)}
+        onClose={() => {
+          setLineKeyOpen(undefined);
+        }}
+        onSave={({ note, discount }) => {
+          if (!lineKeyOpen) return;
+          dispatch({ type: 'lineNote', key: lineKeyOpen, note });
+          dispatch({ type: 'lineDiscount', key: lineKeyOpen, discount });
+          setLineKeyOpen(undefined);
+        }}
+        onRemove={() => {
+          if (lineKeyOpen) dispatch({ type: 'remove', key: lineKeyOpen });
+          setLineKeyOpen(undefined);
+        }}
+      />
+      <DiscountDialog
+        open={discountOpen}
+        current={cart.billDiscount}
+        basePaise={cart.lines.reduce(
+          (sum, l) =>
+            sum +
+            l.unitPaise * l.qty -
+            (l.discount ? discountAmount(l.discount, l.unitPaise * l.qty) : 0),
+          0,
+        )}
+        onClose={() => {
+          setDiscountOpen(false);
+        }}
+        onApply={(value) => {
+          dispatch({ type: 'billDiscount', value });
+          setDiscountOpen(false);
+        }}
+      />
+      <ApproveDiscountDialog
+        open={approving}
+        discountPaise={totals.discountPaise}
+        itemTotalPaise={totals.itemTotalPaise}
+        approvers={approvers}
+        onClose={() => {
+          setApproving(false);
+        }}
+        onApproved={(approver) => {
+          dispatch({ type: 'discountApproval', approver });
+          setApproving(false);
+          setPaying(true);
+        }}
       />
       <PayDialog
         open={paying}

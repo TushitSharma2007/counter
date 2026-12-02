@@ -1,8 +1,8 @@
-// Billing screen state: the open bill, held bills and search. Nothing is saved yet; orders and the
-// offline outbox (CLAUDE.md §7) come with the billing milestone.
+// Billing screen state: the open bill (with its discounts) and held bills. Paid bills go to the
+// offline outbox (CLAUDE.md §7).
 import {
   cartReducer,
-  computeBill,
+  cartTotals,
   DEFAULT_TAX,
   EMPTY_CART,
   itemCount,
@@ -22,7 +22,7 @@ export function useBilling(tax: TaxSettings = DEFAULT_TAX) {
   const [cart, dispatch] = useReducer(cartReducer, EMPTY_CART);
   const [held, setHeld] = useState<HeldBill[]>([]);
 
-  const totals = useMemo(() => computeBill(cart.lines, tax), [cart.lines, tax]);
+  const totals = useMemo(() => cartTotals(cart, tax), [cart, tax]);
   const count = itemCount(cart);
 
   const hold = () => {

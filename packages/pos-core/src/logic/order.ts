@@ -1,7 +1,7 @@
 // A paid bill as it leaves the counter: numbered on the device, queued, then synced
 // (CLAUDE.md §7). Pure: ids, time and the bill counter are passed in.
-import type { BillTotals, TaxSettings } from './bill.ts';
-import type { Cart, PaymentMode } from './cart.ts';
+import { discountAmount, type BillTotals, type Discount, type TaxSettings } from './bill.ts';
+import type { Approver, Cart, PaymentMode } from './cart.ts';
 
 const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
 
@@ -59,7 +59,11 @@ export interface OrderLine {
   unitPaise: number;
   qty: number;
   taxRateBp: number;
+  /** At menu price: unitPaise × qty. */
   lineTotalPaise: number;
+  /** This line's own discount (not its share of a bill discount). Missing on older bills. */
+  discountPaise?: number;
+  note?: string | null;
 }
 
 export interface OrderPayment {
@@ -84,7 +88,15 @@ export interface OrderPayload {
   /** Who billed it: a PIN-signed-in member at a counter tablet, or the owner on their phone. */
   billedBy: { membershipId: string | null; name: string };
   tax: TaxSettings;
-  totals: Omit<BillTotals, 'taxGroups'>;
+  totals: Omit<BillTotals, 'taxGroups' | 'lineDiscountsPaise' | 'discountPaise'> & {
+    /** Missing on bills made before discounts existed. */
+    discountPaise?: number;
+  };
+  /** Dine-in table. */
+  table?: string | null;
+  billDiscount?: { discount: Discount; reason: string } | null;
+  /** The manager who approved a discount above the cashier's limit. */
+  discountApprovedBy?: Approver | null;
   lines: OrderLine[];
   payments: OrderPayment[];
   /** The counter tablet's open cash drawer, when there is one (not on owners' phones). */
@@ -141,6 +153,7 @@ export function buildOrder(input: BuildOrderInput): OrderPayload {
     tax: input.tax,
     totals: {
       itemTotalPaise: input.totals.itemTotalPaise,
+      discountPaise: input.totals.discountPaise,
       taxablePaise: input.totals.taxablePaise,
       cgstPaise: input.totals.cgstPaise,
       sgstPaise: input.totals.sgstPaise,
@@ -157,7 +170,15 @@ export function buildOrder(input: BuildOrderInput): OrderPayload {
       qty: l.qty,
       taxRateBp: l.taxRateBp,
       lineTotalPaise: l.unitPaise * l.qty,
+      discountPaise: l.discount ? discountAmount(l.discount, l.unitPaise * l.qty) : 0,
+      note: l.note?.trim() ? l.note.trim() : null,
     })),
+    table:
+      input.cart.orderType === 'dine_in' && input.cart.table.trim()
+        ? input.cart.table.trim()
+        : null,
+    billDiscount: input.cart.billDiscount ?? null,
+    discountApprovedBy: input.cart.discountApprovedBy ?? null,
     payments: input.payments.map((p) => ({
       id: newId(),
       mode: p.mode,

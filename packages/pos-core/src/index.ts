@@ -3,6 +3,10 @@ export {
   cashChange,
   computeBill,
   DEFAULT_TAX,
+  DISCOUNT_LIMIT_BP,
+  discountAmount,
+  discountNeedsApproval,
+  type Discount,
   type BillLineInput,
   type BillTotals,
   type TaxGroup,
@@ -10,7 +14,10 @@ export {
 } from './logic/bill.ts';
 export {
   cartReducer,
+  cartTotals,
   EMPTY_CART,
+  type Approver,
+  type BillDiscount,
   itemCount,
   lineKey,
   type Cart,

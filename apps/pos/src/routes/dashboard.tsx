@@ -129,7 +129,9 @@ function Dashboard() {
               </p>
               <p className="num mt-2 text-ink-2">
                 {s.bills} {s.bills === 1 ? 'bill' : 'bills'}
-                {s.bills > 0 ? ` · average ${formatINR(Math.round(s.salesPaise / s.bills / 100) * 100)}` : ''}
+                {s.bills > 0
+                  ? ` · average ${formatINR(Math.round(s.salesPaise / s.bills / 100) * 100)}`
+                  : ''}
                 {s.lastBillAt ? ` · last ${ago(s.lastBillAt)}` : ''}
               </p>
               <p className="num mt-1 text-sm text-ink-2">

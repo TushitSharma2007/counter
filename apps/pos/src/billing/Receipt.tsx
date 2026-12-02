@@ -48,7 +48,12 @@ export function Receipt({
   voided?: { reason: string };
   width?: PaperWidth;
 }) {
-  const totals = computeBill(bill.lines, bill.tax);
+  // Worked out again from the bill itself, so a reprint is always the same bill.
+  const totals = computeBill(
+    bill.lines.map((l) => ({ ...l, discountPaise: l.discountPaise ?? 0 })),
+    bill.tax,
+    bill.billDiscount?.discount,
+  );
   const composition = bill.tax.gstScheme === 'composition';
   const cash = bill.payments.find((p) => p.tenderedPaise !== null);
   const change = cash?.tenderedPaise ? cash.tenderedPaise - cash.amountPaise : 0;
@@ -84,6 +89,7 @@ export function Receipt({
       <p>
         {when.format(new Date(bill.createdAt))} · {ORDER_TYPE[bill.orderType]}
       </p>
+      {bill.table ? <p className="font-bold">Table {bill.table}</p> : null}
       <p>Billed by {bill.billedBy.name}</p>
       {bill.customerPhone ? <p className="num">Customer +91 {bill.customerPhone}</p> : null}
 
@@ -111,6 +117,13 @@ export function Receipt({
                 {line.qty > 1 ? `${detail ? ' · ' : ''}${money(line.unitPaise)} each` : ''}
               </p>
             ) : null}
+            {line.note ? <p className="pl-2 text-[0.9em]">Note: {line.note}</p> : null}
+            {line.discountPaise ? (
+              <div className="flex justify-between gap-2 pl-2 text-[0.9em]">
+                <span>Item discount</span>
+                <span className="num">−{money(line.discountPaise)}</span>
+              </div>
+            ) : null}
           </div>
         );
       })}
@@ -120,6 +133,12 @@ export function Receipt({
         label={`Items (${bill.lines.reduce((s, l) => s + l.qty, 0)})`}
         value={money(totals.itemTotalPaise)}
       />
+      {totals.discountPaise > 0 ? (
+        <Row
+          label={bill.billDiscount ? `Discount (${bill.billDiscount.reason})` : 'Discount'}
+          value={`−${money(totals.discountPaise)}`}
+        />
+      ) : null}
       {!composition ? (
         <>
           <Row label="Taxable value" value={money(totals.taxablePaise)} />

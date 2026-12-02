@@ -90,6 +90,8 @@ describe('buildOrder', () => {
         qty: 1,
         taxRateBp: 500,
         lineTotalPaise: 22_900,
+        discountPaise: 0,
+        note: null,
       },
     ]);
   });
