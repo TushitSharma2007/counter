@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.counter.pos",
+      "sha256_cert_fingerprints": ["86:67:BC:F3:40:E8:0F:52:5C:5A:26:B3:50:D2:39:41:D1:9E:C8:34:1E:49:FC:BD:9C:A7:B9:E0:71:0F:86:DE"]
+    }
+  }
+]

@@ -3,7 +3,8 @@ packages:
   - packages/*
   - tools/*
 
-# pnpm 10 blocks dependency build scripts by default. These two need theirs to install a binary.
+# pnpm 10 blocks dependency build scripts by default. These need theirs to install a binary.
 onlyBuiltDependencies:
   - esbuild
   - supabase
+  - electron

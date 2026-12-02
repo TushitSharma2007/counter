@@ -6,7 +6,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./admin": "./src/admin.ts",
-    "./hq": "./src/contracts/hq.ts"
+    "./hq": "./src/contracts/hq.ts",
+    "./lite": "./src/lite.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p .",

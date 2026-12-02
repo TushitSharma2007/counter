@@ -41,6 +41,10 @@ export default defineConfig([
     '**/routeTree.gen.ts',
     'packages/types/db.ts',
     'supabase/functions/',
+    // Plain-JavaScript app shells (Electron, Android); the apps they open are linted.
+    'apps/desktop/',
+    'apps/hq-desktop/',
+    'apps/android/',
   ]),
 
   js.configs.recommended,

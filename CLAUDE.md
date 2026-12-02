@@ -11,7 +11,7 @@ It has two products:
 1. **POS / business management** (`apps/pos`): billing, menu, inventory, expenses, staff, shifts, day close and reports across branches. It updates **live** everywhere: an order billed at Branch A shows on the owner's phone dashboard within a second or two.
 2. **Loyalty** (`apps/loyalty` + `packages/loyalty-core`): a digital stamp/points card. The customer **taps their phone on an NFC "stamp" kept in the café** (or scans a QR next to it), logs in once, and collects stamps with a signature stamp animation. Website/PWA first; a native app + App Clip come later. It **plugs into the POS**, but it is **also sold on its own** to cafés that use a different POS (or no POS).
 
-It runs **on every device**: phones, tablets and PCs, as one responsive installable **PWA**. There are no app-store builds for now.
+It runs **on every device**: phones, tablets and PCs, as one responsive installable **PWA**, plus thin installers around it: a portable Windows .exe and an Android APK (§13). No app-store listings for now.
 
 ### Non-negotiables
 - **Multi-tenant**: every row belongs to an `org_id`. No data leaks between tenants. This is enforced in the database (RLS), not just in the UI.
@@ -363,5 +363,6 @@ Decided 2026-11-04, after the first doc review. The sections above already refle
 | The subscription lock is enforced by database triggers on back-office tables; billing, voids, shifts, the owner phone, sold-out toggles and PIN resets are never locked; the secret key (HQ) bypasses | A screen-only lock can be bypassed; a café must never be stuck at the counter |
 | Customer phone lists: owners and managers browse; anyone billing can look up only the number typed | Privacy |
 | Keep-alive pings the live project daily with its public key | The free project paused once (Dec 2026) and every café would stop syncing |
+| Counter also ships as a portable Windows .exe (Electron) and an Android APK (Trusted Web Activity), both thin shells around the live app, rebuilt by GitHub Actions on every push and published at the `apps-latest` release; Counter HQ is a .exe on the seller's PC that starts HQ from the project folder | Owner request (2 Dec 2026): shareable installers that update when pushed. Shells load the live app, so pushes reach installed copies without reinstalling; the APK signing key lives outside the repo (C:Users<you>.counter-signing) and in GitHub secrets |
 
 **Still open:** kiosk GSTIN, stamp-link domain (placeholder in config), NFC reader model (RC522 or PN532). Not built yet: daily sales roll-up tables (`daily_outlet_sales`, needed only when the database nears 500 MB), Sentry error reporting (needs a Sentry account/DSN), Hindi labels (i18n keys).

@@ -2,6 +2,9 @@
 // counter, or refuse with a reason. Pure; the loyalty-stamp function does the reading and writing.
 import { evaluate, type CardState } from './evaluate.ts';
 import { Program, type Reward } from './program.ts';
+import { rewardTitle } from './titles.ts';
+
+export { rewardTitle };
 
 export type StampMode = 'bill_match' | 'staff_approval' | 'automatic';
 export type StampMethod = 'nfc_basic' | 'qr_static' | 'nfc_424' | 'qr_rotating';
@@ -41,27 +44,6 @@ export type ClaimDecision =
       posOrderId: string | null;
       reason: string;
     };
-
-const inr = (paise: number) =>
-  new Intl.NumberFormat('en-IN', {
-    style: 'currency',
-    currency: 'INR',
-    maximumFractionDigits: 0,
-  }).format(paise / 100);
-
-/** "Free Cold Coffee", "20% off", "₹100 off", "Buy one get one: Latte". */
-export function rewardTitle(reward: Reward): string {
-  switch (reward.kind) {
-    case 'free_item':
-      return `Free ${reward.name}`;
-    case 'percent_off':
-      return `${String(reward.percent)}% off`;
-    case 'flat_off':
-      return `${inr(reward.amountPaise)} off`;
-    case 'bogo':
-      return `Buy one get one: ${reward.name}`;
-  }
-}
 
 export function decideClaim(input: ClaimInput): ClaimDecision {
   const parsed = Program.safeParse(input.program);

@@ -22,13 +22,19 @@ export default defineConfig({
       manifest: {
         name: brand.pos.name,
         short_name: brand.pos.name,
-        description: 'Billing, kitchen and back office',
+        description: 'Billing, cash drawer and back office for cafés',
         lang: 'en-IN',
         display: 'standalone',
         start_url: '/',
         background_color: '#f6f1e8',
         theme_color: '#1f1a17',
+        icons: [
+          { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
+          { src: '/icon-512.png', sizes: '512x512', type: 'image/png' },
+          { src: '/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        ],
       },
+      includeAssets: ['icon.svg', 'favicon-32.png', 'apple-touch-icon.png'],
     }),
   ],
 });

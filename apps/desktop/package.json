@@ -1,0 +1,26 @@
+{
+  "name": "@repo/desktop",
+  "productName": "Counter",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Counter for Windows: the live Counter app in its own window",
+  "author": "Counter",
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win portable --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "^33.4.11",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "app.counter.pos",
+    "productName": "Counter",
+    "artifactName": "Counter-${version}-portable.exe",
+    "files": ["main.cjs", "offline.html", "build/icon.png"],
+    "directories": { "output": "dist" },
+    "win": { "target": "portable", "icon": "build/icon.png" },
+    "portable": { "unicode": false }
+  }
+}
