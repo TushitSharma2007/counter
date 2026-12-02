@@ -357,5 +357,11 @@ Decided 2026-11-04, after the first doc review. The sections above already refle
 | After the last period ends + grace days (default 7), the back office locks; billing never does | A café is never stuck mid-rush; the lock is still a reason to renew |
 | New owners get a one-time set-up link sent on WhatsApp, not an invite email | Supabase's free email only reaches the project's own team |
 | Owners can update only their business details on `orgs`, not plan, modules or customer ID | Column-level grant; otherwise owners could switch on paid modules |
+| Discounts come off before GST (a bill discount is shared across lines by value); cashiers may give up to 10%, more needs a manager PIN; big discounts go in the audit log, unapproved ones flagged but never refused | GST must be on the reduced value; a printed, paid bill must never be lost |
+| Inventory is a ledger (`stock_movements`); sales take recipe stock out in the database when bills sync, voids put it back; each movement keeps the cost at that moment | Stock is traceable; offline bills deduct once they sync; P&L gets a true cost of items sold |
+| Recipes per item, per size (replaces the item recipe for that size) and per add-on (on top) | A large latte uses more milk; an extra shot uses more beans |
+| The subscription lock is enforced by database triggers on back-office tables; billing, voids, shifts, the owner phone, sold-out toggles and PIN resets are never locked; the secret key (HQ) bypasses | A screen-only lock can be bypassed; a café must never be stuck at the counter |
+| Customer phone lists: owners and managers browse; anyone billing can look up only the number typed | Privacy |
+| Keep-alive pings the live project daily with its public key | The free project paused once (Dec 2026) and every café would stop syncing |
 
-**Still open:** kiosk GSTIN, stamp-link domain (placeholder in config), NFC reader model (RC522 or PN532).
+**Still open:** kiosk GSTIN, stamp-link domain (placeholder in config), NFC reader model (RC522 or PN532). Not built yet: daily sales roll-up tables (`daily_outlet_sales`, needed only when the database nears 500 MB), Sentry error reporting (needs a Sentry account/DSN), Hindi labels (i18n keys).
