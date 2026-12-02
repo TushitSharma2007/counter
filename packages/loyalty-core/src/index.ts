@@ -10,3 +10,13 @@ export {
   type StampEvent,
 } from './logic/evaluate.ts';
 export { HappyHour, Program, Reward, TEMPLATES, Tier, type ProgramInput } from './logic/program.ts';
+export { checkBasicTap, parseBasicTap, type BasicTap, type TapCheck } from './logic/tap.ts';
+export {
+  decideClaim,
+  rewardTitle,
+  type ClaimDecision,
+  type ClaimInput,
+  type RewardOut,
+  type StampMethod,
+  type StampMode,
+} from './logic/claim.ts';

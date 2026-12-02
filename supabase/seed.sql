@@ -176,3 +176,18 @@ begin
   select org, mpn, id, false from public.items where org_id = org and code = 'MGS';
 end;
 $$;
+
+-- Imprint: a 9-stamp coffee card, and two stamps at Arera Colony (an NFC tag and a printed QR).
+insert into public.loyalty_programs (org_id, rules, stamp_mode, bill_match_minutes)
+values (
+  '0193a000-0000-7000-8000-000000000001',
+  '{"type": "stamps", "tiers": [{"at": 9, "reward": {"kind": "free_item", "name": "Cold Coffee"}, "validDays": 30, "resetsCard": true}],
+    "limits": {"cooldownMinutes": 120, "maxPerDay": 2}, "design": {"cardName": "Coffee card", "inkColor": "#7a3b2e"}}',
+  'bill_match', 15
+);
+insert into public.loyalty_stamp_points (org_id, outlet_id, kind, label, token)
+select '0193a000-0000-7000-8000-000000000001', id, 'nfc_basic', 'Counter stamp', 'demo-arc-nfc'
+from public.outlets where code = 'ARC' and org_id = '0193a000-0000-7000-8000-000000000001';
+insert into public.loyalty_stamp_points (org_id, outlet_id, kind, label, token)
+select '0193a000-0000-7000-8000-000000000001', id, 'qr_static', 'Counter QR', 'demo-arc-qr'
+from public.outlets where code = 'ARC' and org_id = '0193a000-0000-7000-8000-000000000001';
