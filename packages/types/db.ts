@@ -159,6 +159,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"expenses": {
+                  Row: {
+                    "amount_paise": number,"category": string,"created_at": string,"created_by": string,"deleted_at": string | null,"id": string,"note": string | null,"org_id": string,"outlet_id": string | null,"paid_via": string,"spent_on": string,"updated_at": string,"vendor": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_paise": number,"category": string,"created_at"?: string,"created_by"?: string,"deleted_at"?: string | null,"id": string,"note"?: string | null,"org_id": string,"outlet_id"?: string | null,"paid_via": string,"spent_on": string,"updated_at"?: string,"vendor"?: string | null
+                  }
+                  Update: {
+                    "amount_paise"?: number,"category"?: string,"created_at"?: string,"created_by"?: string,"deleted_at"?: string | null,"id"?: string,"note"?: string | null,"org_id"?: string,"outlet_id"?: string | null,"paid_via"?: string,"spent_on"?: string,"updated_at"?: string,"vendor"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "expenses_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "expenses_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "orgs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "expenses_outlet_id_org_id_fkey"
+      columns: ["outlet_id","org_id"]
+isOneToOne: false
+      referencedRelation: "outlets"
+      referencedColumns: ["id","org_id"]
+    }
+                  ]
                 },"item_modifier_groups": {
                   Row: {
                     "group_id": string,"item_id": string,"org_id": string,"sort": number
@@ -618,6 +650,9 @@ isOneToOne: false
                            },
 "pair_device":
 { Args: { "p_code": string }; Returns: Json
+                           },
+"profit_and_loss":
+{ Args: { "p_from": string,"p_org": string,"p_outlet"?: string,"p_to": string }; Returns: Json
                            },
 "record_shift":
 { Args: { "p": Json,"p_secret"?: string }; Returns: Json

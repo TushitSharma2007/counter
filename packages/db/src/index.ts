@@ -86,3 +86,14 @@ export { backOfficeLocked, fetchMySubscription, setOwnPassword } from './subscri
 export type { Subscription, SubscriptionState } from './contracts/hq.ts';
 export { fetchSalesSummary, watchBills, type SalesSummary } from './dashboard.ts';
 export { fetchSalesReport, type SalesReport } from './reports.ts';
+export {
+  EXPENSE_CATEGORIES,
+  ExpenseInput,
+  fetchProfitAndLoss,
+  listExpenses,
+  PAID_VIA,
+  removeExpense,
+  saveExpense,
+  type Expense,
+  type ProfitAndLoss,
+} from './expenses.ts';

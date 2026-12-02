@@ -60,8 +60,14 @@ function Welcome() {
           <div className="flex flex-col gap-3">
             <h1 className="font-display text-3xl font-semibold">This link has expired</h1>
             <p className="text-ink-2">
-              Set-up links work once, for about an hour. Ask {brand.support.name} for a new one, or
-              sign in if you have already set a password.
+              Set-up links work once, for a limited time. Call {brand.support.name} on{' '}
+              <a
+                href={`tel:${brand.support.phone.replace(/\s/g, '')}`}
+                className="num font-medium text-ink underline"
+              >
+                {brand.support.phone}
+              </a>{' '}
+              for a new one, or sign in if you have already set a password.
             </p>
             <Link to="/login" className="font-medium text-accent underline underline-offset-4">
               Sign in

@@ -1,5 +1,8 @@
 /** Who café owners contact about their subscription. Shown when it is ending or locked. */
-const support: { name: string; phone: string } = { name: 'Counter support', phone: '' };
+const support: { name: string; phone: string } = {
+  name: 'Counter support',
+  phone: '+91 91833 11558',
+};
 
 /** Product and domain names. Rename products here only. */
 export const brand = {
