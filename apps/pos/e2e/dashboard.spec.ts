@@ -1,0 +1,56 @@
+import { expect, test } from '@playwright/test';
+import { ownerSignIn, pinIn, registerTablet, shot, startDay } from './helpers.ts';
+
+// Needs the local stack with the demo seed: pnpm db:start (or db:reset).
+
+const rupees = (text: string | null) => Number((text ?? '').replace(/[^\d]/g, ''));
+
+test('the owner watches a bill land on the dashboard without refreshing', async ({
+  page,
+  browser,
+}, info) => {
+  test.skip(info.project.name !== 'tablet', 'one run: a tablet bills, the owner’s phone watches');
+
+  // The owner's phone, on the dashboard.
+  const phoneContext = await browser.newContext({
+    viewport: { width: 412, height: 915 },
+    hasTouch: true,
+  });
+  const phone = await phoneContext.newPage();
+  await ownerSignIn(phone);
+  await phone.getByRole('link', { name: /^All outlets/ }).click();
+  await expect(phone).toHaveURL(/\/dashboard$/);
+  const sales = phone.getByRole('region', { name: 'Sales' });
+  await expect(sales).toContainText(/Sales today/);
+  const before = rupees(await sales.locator('p').nth(1).textContent());
+
+  // At the counter: a Masala Chai (₹49), cash.
+  await registerTablet(page);
+  await pinIn(page, 'Priya Sharma', '1357');
+  await startDay(page);
+  await page.getByRole('button', { name: /^Masala Chai,/ }).click();
+  await page
+    .getByRole('complementary', { name: 'Bill' })
+    .getByRole('button', { name: 'Pay ₹49' })
+    .click();
+  await page
+    .getByRole('dialog', { name: 'Take payment' })
+    .getByRole('button', { name: 'Bill paid' })
+    .click();
+  await page
+    .getByRole('dialog', { name: 'Bill paid' })
+    .getByRole('button', { name: 'New bill' })
+    .click();
+
+  // The phone ticks up by ₹49 on its own: Realtime, no reload.
+  await expect
+    .poll(async () => rupees(await sales.locator('p').nth(1).textContent()), { timeout: 30_000 })
+    .toBe(before + 49);
+  await expect(phone.getByRole('region', { name: 'Top items' })).toContainText('Masala Chai');
+  await expect(phone.getByRole('region', { name: 'Outlets' })).toContainText('Arera Colony');
+  await phone.screenshot({ path: shot('dashboard', 'phone'), fullPage: true });
+
+  await phone.setViewportSize({ width: 1440, height: 900 });
+  await phone.screenshot({ path: shot('dashboard', 'desktop'), fullPage: true });
+  await phoneContext.close();
+});

@@ -1,6 +1,6 @@
 import { brand } from '@repo/config/brand';
 import { getMe, listManagedOutlets, signOut } from '@repo/db';
-import { Avatar, cx, Icon, StatusPill } from '@repo/ui';
+import { Avatar, cx, formatINR, Icon, StatusPill } from '@repo/ui';
 import { useQuery } from '@tanstack/react-query';
 import { createFileRoute, Link, redirect, useNavigate } from '@tanstack/react-router';
 import {
@@ -19,6 +19,8 @@ import { useState } from 'react';
 import { SubscriptionNotice } from '../components/SubscriptionNotice.tsx';
 import { db } from '../lib/db.ts';
 import { useSubscription } from '../lib/subscription.ts';
+import { useLiveSummary } from '../dashboard/live.ts';
+import { businessDate } from '@repo/pos-core';
 import { BusinessSheet, OutletSheet } from '../settings/SettingsSheets.tsx';
 import { loadDevice } from '../lib/device.ts';
 import { forgetPersonal, lastOutlet } from '../lib/personal.ts';
@@ -43,6 +45,7 @@ function Home() {
   });
   const last = lastOutlet();
   const subscription = useSubscription();
+  const today = useLiveSummary(outlets.data?.[0]?.orgId, businessDate(new Date().toISOString()));
   const locked = subscription.data?.state === 'locked';
 
   const [outletDetails, setOutletDetails] = useState<string>();
@@ -88,16 +91,21 @@ function Home() {
         <SubscriptionNotice subscription={subscription.data} />
 
         <ul className="overflow-hidden rounded-lg border border-line bg-surface">
-          <li className="flex h-20 items-center gap-4 border-b border-line px-4">
-            <span className="grid size-11 place-items-center rounded-md bg-sunken text-ink-2">
-              <Icon icon={ChartNoAxesColumn} size={22} />
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="text-md font-semibold">All outlets</p>
-              <p className="text-sm text-ink-2">
-                Live sales across every outlet comes with the dashboard.
-              </p>
-            </div>
+          <li className="border-b border-line">
+            <Link to="/dashboard" className="flex h-20 items-center gap-4 px-4 active:bg-sunken">
+              <span className="grid size-11 place-items-center rounded-md bg-sunken text-ink-2">
+                <Icon icon={ChartNoAxesColumn} size={22} />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-md font-semibold">All outlets</p>
+                <p className="num text-sm text-ink-2">
+                  {today.data
+                    ? `Today ${formatINR(today.data.salesPaise)} · ${String(today.data.bills)} ${today.data.bills === 1 ? 'bill' : 'bills'}`
+                    : 'Live sales, hour by hour, across every outlet'}
+                </p>
+              </div>
+              <Icon icon={ChevronRight} className="text-ink-2" />
+            </Link>
           </li>
           {outlets.isPending ? <li className="px-4 py-6 text-ink-2">Loading outlets…</li> : null}
           {outlets.data?.length === 0 ? (

@@ -134,7 +134,8 @@ select is(public.void_order(jsonb_build_object('orderId', '01900000-0000-7000-80
   'already_void', 'voiding again is harmless');
 reset role;
 
-select is((select action || ':' || (details ->> 'reason') from public.audit_log), 'order.void:Customer cancelled',
+select is((select action || ':' || (details ->> 'reason') from public.audit_log
+  where entity_id = '01900000-0000-7000-8000-000000000001'), 'order.void:Customer cancelled',
   'the void is in the audit log, with the reason');
 
 select * from finish();
