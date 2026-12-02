@@ -25,3 +25,12 @@
     background: var(--receipt) !important;
   }
 }
+
+/* Reports print on a full page with margins. */
+@media print {
+  #print-root[data-paper='a4'] {
+    padding: 12mm;
+    background: var(--surface) !important;
+    color: var(--ink);
+  }
+}

@@ -628,6 +628,9 @@ isOneToOne: false
 "revoke_device":
 { Args: { "p_device_id": string }; Returns: undefined
                            },
+"sales_report":
+{ Args: { "p_from": string,"p_org": string,"p_outlet"?: string,"p_to": string }; Returns: Json
+                           },
 "sales_summary":
 { Args: { "p_day": string,"p_org": string,"p_outlet"?: string }; Returns: Json
                            },

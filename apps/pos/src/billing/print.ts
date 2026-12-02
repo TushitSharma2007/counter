@@ -2,6 +2,8 @@ import { createElement, useEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 
 export type PaperWidth = 58 | 80;
+/** Thermal receipts, or a full page for reports. */
+export type Paper = PaperWidth | 'a4';
 
 const PAPER_KEY = 'counter.paper-width';
 
@@ -22,7 +24,7 @@ export function savePaperWidth(width: PaperWidth): void {
  * printing, see styles.css), calls the browser's print, then cleans up.
  */
 export function usePrint() {
-  const [job, setJob] = useState<{ node: ReactNode; width: PaperWidth }>();
+  const [job, setJob] = useState<{ node: ReactNode; width: Paper }>();
 
   useEffect(() => {
     if (!job) return;
@@ -47,7 +49,7 @@ export function usePrint() {
     : null;
 
   return {
-    print: (node: ReactNode, width: PaperWidth) => {
+    print: (node: ReactNode, width: Paper) => {
       setJob({ node, width });
     },
     portal,
