@@ -1,7 +1,14 @@
+import type { CustomerGlance } from '@repo/db';
 import { discountAmount, type BillTotals, type Cart, type CartAction } from '@repo/pos-core';
 import { Button, cx, formatINR, Icon, PriceTag, Segmented } from '@repo/ui';
 import { Armchair, Minus, PauseCircle, Percent, Phone, Plus, ReceiptText } from 'lucide-react';
 import { ORDER_TYPES, PAYMENT_MODES } from './options.ts';
+
+const visitDay = new Intl.DateTimeFormat('en-IN', {
+  day: 'numeric',
+  month: 'short',
+  timeZone: 'UTC',
+});
 
 export interface BillPanelProps {
   cart: Cart;
@@ -13,6 +20,8 @@ export interface BillPanelProps {
   /** Tap an item on the bill: note, discount, remove. */
   onLineOptions: (key: string) => void;
   onDiscount: () => void;
+  /** Who the typed number is, when they've been before (online only). */
+  customer?: CustomerGlance | null;
   /** Off inside the phone sheet, which already has a title. */
   showTitle?: boolean;
   className?: string;
@@ -28,6 +37,7 @@ export function BillPanel({
   onHold,
   onLineOptions,
   onDiscount,
+  customer,
   showTitle = true,
   className,
 }: BillPanelProps) {
@@ -73,6 +83,18 @@ export function BillPanel({
             className="num h-full min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-ink-3"
           />
         </label>
+        {cart.customerPhone.length === 10 && customer && customer.visits > 0 ? (
+          <p className="-mt-1 text-sm text-ink-2">
+            <span className="font-semibold text-ink">{customer.name ?? 'Returning customer'}</span>
+            {' · '}
+            {customer.visits} {customer.visits === 1 ? 'visit' : 'visits'}
+            {customer.lastVisit
+              ? ` · last ${visitDay.format(new Date(`${customer.lastVisit}T00:00:00Z`))}`
+              : ''}
+          </p>
+        ) : cart.customerPhone.length === 10 && customer ? (
+          <p className="-mt-1 text-sm text-ink-2">New customer</p>
+        ) : null}
         {cart.orderType === 'dine_in' ? (
           <label className="flex h-12 items-center gap-2 rounded-md border border-line-strong bg-surface px-3 focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-accent">
             <Icon icon={Armchair} size={18} className="shrink-0 text-ink-2" />

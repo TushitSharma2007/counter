@@ -11,6 +11,7 @@ import {
   FileSpreadsheet,
   Landmark,
   ChevronRight,
+  Contact,
   LogOut,
   ReceiptText,
   Settings2,
@@ -232,6 +233,19 @@ function Home() {
               <p className="text-sm text-ink-2">
                 Stock, recipes, purchases, wastage and transfers; low-stock list
               </p>
+            </div>
+            <Icon icon={ChevronRight} className="text-ink-2" />
+          </Link>
+          <Link
+            to="/customers"
+            className="mb-2 flex h-20 items-center gap-4 rounded-lg border border-line bg-surface px-4 active:bg-sunken"
+          >
+            <span className="grid size-11 place-items-center rounded-md bg-sunken text-ink-2">
+              <Icon icon={Contact} size={22} />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="text-md font-semibold">Customers</p>
+              <p className="text-sm text-ink-2">Regulars, new and lapsed; visits and spend</p>
             </div>
             <Icon icon={ChevronRight} className="text-ink-2" />
           </Link>

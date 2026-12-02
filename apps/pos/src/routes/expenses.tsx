@@ -198,6 +198,14 @@ function ExpensesPage() {
                       paise={pnl.data.cogsPaise}
                       sign="−"
                     />
+                    {(pnl.data.wastagePaise ?? 0) > 0 ? (
+                      <LedgerRow
+                        label="Wastage"
+                        detail="Stock thrown away, at cost"
+                        paise={pnl.data.wastagePaise ?? 0}
+                        sign="−"
+                      />
+                    ) : null}
                     <LedgerRow label="Gross profit" paise={pnl.data.grossProfitPaise} strong />
                     {pnl.data.expenseCategories.map((c) => (
                       <LedgerRow

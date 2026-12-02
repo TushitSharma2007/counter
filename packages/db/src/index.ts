@@ -126,3 +126,14 @@ export {
   type Unit,
   type Vendor,
 } from './inventory.ts';
+export {
+  customerBills,
+  listCustomers,
+  lookupCustomer,
+  saveCustomer,
+  type Customer,
+  type CustomerBill,
+  type CustomerGlance,
+  type CustomerList,
+  type Segment,
+} from './customers.ts';

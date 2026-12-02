@@ -95,6 +95,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"customers": {
+                  Row: {
+                    "created_at": string,"id": string,"name": string | null,"note": string | null,"org_id": string,"phone": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"name"?: string | null,"note"?: string | null,"org_id": string,"phone": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"name"?: string | null,"note"?: string | null,"org_id"?: string,"phone"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "customers_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "orgs"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"device_pairings": {
                   Row: {
                     "code_hash": string,"created_at": string,"created_by": string | null,"device_id": string | null,"expires_at": string,"id": string,"label": string,"org_id": string,"outlet_id": string,"used_at": string | null
@@ -818,6 +838,12 @@ isOneToOne: false
                            },
 "create_pairing_code":
 { Args: { "p_label": string,"p_outlet_id": string }; Returns: Json
+                           },
+"customer_list":
+{ Args: { "p_limit"?: number,"p_offset"?: number,"p_org": string,"p_search"?: string,"p_segment"?: string }; Returns: Json
+                           },
+"customer_lookup":
+{ Args: { "p_org": string,"p_phone": string }; Returns: Json
                            },
 "device_last_bill_seq":
 { Args: { "p_device_id": string,"p_financial_year": string,"p_secret"?: string }; Returns: number

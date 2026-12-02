@@ -12,7 +12,9 @@ import {
   type PaymentPart,
   type ShiftSummary,
 } from '@repo/pos-core';
-import type { StoredBill, StoredShift } from '@repo/db';
+import { lookupCustomer, type StoredBill, type StoredShift } from '@repo/db';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { db } from '../lib/db.ts';
 import { ApproveDiscountDialog } from './ApproveDiscountDialog.tsx';
 import { BillsSheet } from './BillsSheet.tsx';
 import { DiscountDialog } from './DiscountDialog.tsx';
@@ -118,6 +120,12 @@ function Billing({
   const [lineKeyOpen, setLineKeyOpen] = useState<string>();
   const [discountOpen, setDiscountOpen] = useState(false);
   const [approving, setApproving] = useState(false);
+  const queryClient = useQueryClient();
+  const customer = useQuery({
+    queryKey: ['customer-glance', menu.orgId, cart.customerPhone],
+    enabled: cart.customerPhone.length === 10 && navigator.onLine,
+    queryFn: () => lookupCustomer(db, menu.orgId, cart.customerPhone),
+  });
   const needsApproval = !cart.discountApprovedBy && discountNeedsApproval(totals, staff.role);
   /** Pay, once any discount above the cashier's limit has a manager's approval. */
   const startPay = () => {
@@ -238,6 +246,8 @@ function Billing({
     dispatch({ type: 'clear' });
     setPaidBill(stored);
     sync.kick();
+    // Their visit count changes once this bill syncs.
+    void queryClient.invalidateQueries({ queryKey: ['customer-glance'] });
     if (drawer.status === 'open') drawer.refresh();
   };
 
@@ -248,6 +258,7 @@ function Billing({
       totals={totals}
       count={count}
       onPay={startPay}
+      customer={customer.data}
       onLineOptions={setLineKeyOpen}
       onDiscount={() => {
         setDiscountOpen(true);

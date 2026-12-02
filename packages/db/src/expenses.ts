@@ -133,6 +133,8 @@ export interface ProfitAndLoss {
   netSalesPaise: number;
   discountPaise: number;
   cogsPaise: number;
+  /** Stock thrown away, at cost. */
+  wastagePaise?: number;
   grossProfitPaise: number;
   expensesPaise: number;
   netProfitPaise: number;
