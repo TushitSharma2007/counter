@@ -15,6 +15,7 @@ import { Route as CounterRouteImport } from './routes/counter'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as ExpensesRouteImport } from './routes/expenses'
 import { Route as HomeRouteImport } from './routes/home'
+import { Route as InventoryRouteImport } from './routes/inventory'
 import { Route as LogbookRouteImport } from './routes/logbook'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as MenuRouteImport } from './routes/menu'
@@ -55,6 +56,11 @@ const ExpensesRoute = ExpensesRouteImport.update({
 const HomeRoute = HomeRouteImport.update({
   id: '/home',
   path: '/home',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InventoryRoute = InventoryRouteImport.update({
+  id: '/inventory',
+  path: '/inventory',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LogbookRoute = LogbookRouteImport.update({
@@ -120,6 +126,7 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof DashboardRoute
   '/expenses': typeof ExpensesRoute
   '/home': typeof HomeRoute
+  '/inventory': typeof InventoryRoute
   '/logbook': typeof LogbookRoute
   '/login': typeof LoginRoute
   '/menu': typeof MenuRoute
@@ -139,6 +146,7 @@ export interface FileRoutesByTo {
   '/dashboard': typeof DashboardRoute
   '/expenses': typeof ExpensesRoute
   '/home': typeof HomeRoute
+  '/inventory': typeof InventoryRoute
   '/logbook': typeof LogbookRoute
   '/login': typeof LoginRoute
   '/menu': typeof MenuRoute
@@ -159,6 +167,7 @@ export interface FileRoutesById {
   '/dashboard': typeof DashboardRoute
   '/expenses': typeof ExpensesRoute
   '/home': typeof HomeRoute
+  '/inventory': typeof InventoryRoute
   '/logbook': typeof LogbookRoute
   '/login': typeof LoginRoute
   '/menu': typeof MenuRoute
@@ -180,6 +189,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/expenses'
     | '/home'
+    | '/inventory'
     | '/logbook'
     | '/login'
     | '/menu'
@@ -199,6 +209,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/expenses'
     | '/home'
+    | '/inventory'
     | '/logbook'
     | '/login'
     | '/menu'
@@ -218,6 +229,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/expenses'
     | '/home'
+    | '/inventory'
     | '/logbook'
     | '/login'
     | '/menu'
@@ -238,6 +250,7 @@ export interface RootRouteChildren {
   DashboardRoute: typeof DashboardRoute
   ExpensesRoute: typeof ExpensesRoute
   HomeRoute: typeof HomeRoute
+  InventoryRoute: typeof InventoryRoute
   LogbookRoute: typeof LogbookRoute
   LoginRoute: typeof LoginRoute
   MenuRoute: typeof MenuRoute
@@ -293,6 +306,13 @@ declare module '@tanstack/react-router' {
       path: '/home'
       fullPath: '/home'
       preLoaderRoute: typeof HomeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/inventory': {
+      id: '/inventory'
+      path: '/inventory'
+      fullPath: '/inventory'
+      preLoaderRoute: typeof InventoryRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/logbook': {
@@ -382,6 +402,7 @@ const rootRouteChildren: RootRouteChildren = {
   DashboardRoute: DashboardRoute,
   ExpensesRoute: ExpensesRoute,
   HomeRoute: HomeRoute,
+  InventoryRoute: InventoryRoute,
   LogbookRoute: LogbookRoute,
   LoginRoute: LoginRoute,
   MenuRoute: MenuRoute,

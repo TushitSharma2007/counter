@@ -7,6 +7,7 @@ import {
   Building2,
   ChartNoAxesColumn,
   BookOpen,
+  Boxes,
   FileSpreadsheet,
   Landmark,
   ChevronRight,
@@ -220,6 +221,21 @@ function Home() {
             <Icon icon={ChevronRight} className="text-ink-2" />
           </Link>
           <Link
+            to="/inventory"
+            className="mb-2 flex h-20 items-center gap-4 rounded-lg border border-line bg-surface px-4 active:bg-sunken"
+          >
+            <span className="grid size-11 place-items-center rounded-md bg-sunken text-ink-2">
+              <Icon icon={Boxes} size={22} />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="text-md font-semibold">Inventory</p>
+              <p className="text-sm text-ink-2">
+                Stock, recipes, purchases, wastage and transfers; low-stock list
+              </p>
+            </div>
+            <Icon icon={ChevronRight} className="text-ink-2" />
+          </Link>
+          <Link
             to="/expenses"
             className="mb-2 flex h-20 items-center gap-4 rounded-lg border border-line bg-surface px-4 active:bg-sunken"
           >
@@ -227,7 +243,7 @@ function Home() {
               <Icon icon={Landmark} size={22} />
             </span>
             <div className="min-w-0 flex-1">
-              <p className="text-md font-semibold">Expenses & profit</p>
+              <p className="text-md font-semibold">Expenses &amp; profit</p>
               <p className="text-sm text-ink-2">
                 Rent, salaries, purchases; profit and loss by month
               </p>

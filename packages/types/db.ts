@@ -56,6 +56,12 @@ isOneToOne: false
       referencedRelation: "outlets"
       referencedColumns: ["id","org_id"]
     },{
+      foreignKeyName: "cash_movements_outlet_id_org_id_fkey"
+      columns: ["outlet_id","org_id"]
+isOneToOne: false
+      referencedRelation: "stock_levels"
+      referencedColumns: ["outlet_id","org_id"]
+    },{
       foreignKeyName: "cash_movements_shift_id_org_id_fkey"
       columns: ["shift_id","org_id"]
 isOneToOne: false
@@ -119,6 +125,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "outlets"
       referencedColumns: ["id","org_id"]
+    },{
+      foreignKeyName: "device_pairings_outlet_id_org_id_fkey"
+      columns: ["outlet_id","org_id"]
+isOneToOne: false
+      referencedRelation: "stock_levels"
+      referencedColumns: ["outlet_id","org_id"]
     }
                   ]
                 },"devices": {
@@ -151,6 +163,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "outlets"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "devices_outlet_id_fkey"
+      columns: ["outlet_id"]
+isOneToOne: false
+      referencedRelation: "stock_levels"
+      referencedColumns: ["outlet_id"]
     },{
       foreignKeyName: "devices_user_id_fkey"
       columns: ["user_id"]
@@ -189,6 +207,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "outlets"
       referencedColumns: ["id","org_id"]
+    },{
+      foreignKeyName: "expenses_outlet_id_org_id_fkey"
+      columns: ["outlet_id","org_id"]
+isOneToOne: false
+      referencedRelation: "stock_levels"
+      referencedColumns: ["outlet_id","org_id"]
     }
                   ]
                 },"item_modifier_groups": {
@@ -241,6 +265,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "outlets"
       referencedColumns: ["id","org_id"]
+    },{
+      foreignKeyName: "item_outlet_overrides_outlet_id_org_id_fkey"
+      columns: ["outlet_id","org_id"]
+isOneToOne: false
+      referencedRelation: "stock_levels"
+      referencedColumns: ["outlet_id","org_id"]
     },{
       foreignKeyName: "item_outlet_overrides_variant_id_org_id_fkey"
       columns: ["variant_id","org_id"]
@@ -418,6 +448,12 @@ isOneToOne: false
       referencedRelation: "outlets"
       referencedColumns: ["id","org_id"]
     },{
+      foreignKeyName: "orders_outlet_id_org_id_fkey"
+      columns: ["outlet_id","org_id"]
+isOneToOne: false
+      referencedRelation: "stock_levels"
+      referencedColumns: ["outlet_id","org_id"]
+    },{
       foreignKeyName: "orders_voided_by_fkey"
       columns: ["voided_by"]
 isOneToOne: false
@@ -493,6 +529,102 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"purchases": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"id": string,"invoice_ref": string | null,"note": string | null,"org_id": string,"outlet_id": string,"purchased_on": string,"total_paise": number,"vendor_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"id"?: string,"invoice_ref"?: string | null,"note"?: string | null,"org_id": string,"outlet_id": string,"purchased_on": string,"total_paise": number,"vendor_id"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"id"?: string,"invoice_ref"?: string | null,"note"?: string | null,"org_id"?: string,"outlet_id"?: string,"purchased_on"?: string,"total_paise"?: number,"vendor_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "purchases_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "purchases_outlet_id_org_id_fkey"
+      columns: ["outlet_id","org_id"]
+isOneToOne: false
+      referencedRelation: "outlets"
+      referencedColumns: ["id","org_id"]
+    },{
+      foreignKeyName: "purchases_outlet_id_org_id_fkey"
+      columns: ["outlet_id","org_id"]
+isOneToOne: false
+      referencedRelation: "stock_levels"
+      referencedColumns: ["outlet_id","org_id"]
+    },{
+      foreignKeyName: "purchases_vendor_id_org_id_fkey"
+      columns: ["vendor_id","org_id"]
+isOneToOne: false
+      referencedRelation: "vendors"
+      referencedColumns: ["id","org_id"]
+    }
+                  ]
+                },"raw_materials": {
+                  Row: {
+                    "cost_paise_per_unit": number,"created_at": string,"id": string,"is_active": boolean,"low_stock_at": number,"name": string,"org_id": string,"unit": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cost_paise_per_unit"?: number,"created_at"?: string,"id"?: string,"is_active"?: boolean,"low_stock_at"?: number,"name": string,"org_id": string,"unit": string
+                  }
+                  Update: {
+                    "cost_paise_per_unit"?: number,"created_at"?: string,"id"?: string,"is_active"?: boolean,"low_stock_at"?: number,"name"?: string,"org_id"?: string,"unit"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "raw_materials_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "orgs"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"recipe_lines": {
+                  Row: {
+                    "created_at": string,"id": string,"item_id": string | null,"modifier_id": string | null,"org_id": string,"qty": number,"raw_material_id": string,"variant_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"item_id"?: string | null,"modifier_id"?: string | null,"org_id": string,"qty": number,"raw_material_id": string,"variant_id"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"item_id"?: string | null,"modifier_id"?: string | null,"org_id"?: string,"qty"?: number,"raw_material_id"?: string,"variant_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "recipe_lines_item_id_org_id_fkey"
+      columns: ["item_id","org_id"]
+isOneToOne: false
+      referencedRelation: "items"
+      referencedColumns: ["id","org_id"]
+    },{
+      foreignKeyName: "recipe_lines_modifier_id_org_id_fkey"
+      columns: ["modifier_id","org_id"]
+isOneToOne: false
+      referencedRelation: "modifiers"
+      referencedColumns: ["id","org_id"]
+    },{
+      foreignKeyName: "recipe_lines_raw_material_id_org_id_fkey"
+      columns: ["raw_material_id","org_id"]
+isOneToOne: false
+      referencedRelation: "raw_materials"
+      referencedColumns: ["id","org_id"]
+    },{
+      foreignKeyName: "recipe_lines_variant_id_org_id_fkey"
+      columns: ["variant_id","org_id"]
+isOneToOne: false
+      referencedRelation: "item_variants"
+      referencedColumns: ["id","org_id"]
+    }
+                  ]
                 },"shifts": {
                   Row: {
                     "business_date": string,"closed_at": string | null,"closed_by": string | null,"closed_by_name": string | null,"counted_cash_paise": number | null,"device_id": string,"expected_cash_paise": number | null,"id": string,"note": string | null,"opened_at": string,"opened_by": string | null,"opened_by_name": string,"opening_cash_paise": number,"org_id": string,"outlet_id": string,"synced_at": string
@@ -529,6 +661,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "outlets"
       referencedColumns: ["id","org_id"]
+    },{
+      foreignKeyName: "shifts_outlet_id_org_id_fkey"
+      columns: ["outlet_id","org_id"]
+isOneToOne: false
+      referencedRelation: "stock_levels"
+      referencedColumns: ["outlet_id","org_id"]
     }
                   ]
                 },"staff_pins": {
@@ -551,6 +689,44 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
+                },"stock_movements": {
+                  Row: {
+                    "business_date": string,"created_at": string,"created_by": string | null,"id": string,"kind": string,"order_id": string | null,"org_id": string,"outlet_id": string,"purchase_id": string | null,"qty": number,"raw_material_id": string,"reason": string | null,"transfer_id": string | null,"unit_cost_paise": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "business_date"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"kind": string,"order_id"?: string | null,"org_id": string,"outlet_id": string,"purchase_id"?: string | null,"qty": number,"raw_material_id": string,"reason"?: string | null,"transfer_id"?: string | null,"unit_cost_paise"?: number
+                  }
+                  Update: {
+                    "business_date"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"kind"?: string,"order_id"?: string | null,"org_id"?: string,"outlet_id"?: string,"purchase_id"?: string | null,"qty"?: number,"raw_material_id"?: string,"reason"?: string | null,"transfer_id"?: string | null,"unit_cost_paise"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "stock_movements_outlet_id_org_id_fkey"
+      columns: ["outlet_id","org_id"]
+isOneToOne: false
+      referencedRelation: "outlets"
+      referencedColumns: ["id","org_id"]
+    },{
+      foreignKeyName: "stock_movements_outlet_id_org_id_fkey"
+      columns: ["outlet_id","org_id"]
+isOneToOne: false
+      referencedRelation: "stock_levels"
+      referencedColumns: ["outlet_id","org_id"]
+    },{
+      foreignKeyName: "stock_movements_purchase_id_org_id_fkey"
+      columns: ["purchase_id","org_id"]
+isOneToOne: false
+      referencedRelation: "purchases"
+      referencedColumns: ["id","org_id"]
+    },{
+      foreignKeyName: "stock_movements_raw_material_id_org_id_fkey"
+      columns: ["raw_material_id","org_id"]
+isOneToOne: false
+      referencedRelation: "raw_materials"
+      referencedColumns: ["id","org_id"]
+    }
+                  ]
                 },"subscription_periods": {
                   Row: {
                     "amount_paise": number,"created_at": string,"ends_on": string,"id": string,"method": string | null,"note": string | null,"org_id": string,"paid_on": string | null,"reference": string | null,"starts_on": string
@@ -565,6 +741,26 @@ isOneToOne: true
                   Relationships: [
                     {
       foreignKeyName: "subscription_periods_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "orgs"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"vendors": {
+                  Row: {
+                    "created_at": string,"gstin": string | null,"id": string,"is_active": boolean,"name": string,"note": string | null,"org_id": string,"phone": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"gstin"?: string | null,"id"?: string,"is_active"?: boolean,"name": string,"note"?: string | null,"org_id": string,"phone"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"gstin"?: string | null,"id"?: string,"is_active"?: boolean,"name"?: string,"note"?: string | null,"org_id"?: string,"phone"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "vendors_org_id_fkey"
       columns: ["org_id"]
 isOneToOne: false
       referencedRelation: "orgs"
@@ -592,6 +788,26 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "outlets"
       referencedColumns: ["id","org_id"]
+    },{
+      foreignKeyName: "shifts_outlet_id_org_id_fkey"
+      columns: ["outlet_id","org_id"]
+isOneToOne: false
+      referencedRelation: "stock_levels"
+      referencedColumns: ["outlet_id","org_id"]
+    }
+                  ]
+                },"stock_levels": {
+                  Row: {
+                    "cost_paise_per_unit": number,"is_low": boolean | null,"last_at": string | null,"low_stock_at": number,"name": string,"org_id": string,"outlet_id": string,"outlet_name": string,"qty": number | null,"raw_material_id": string,"unit": string,"value_paise": number | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "outlets_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "orgs"
+      referencedColumns: ["id"]
     }
                   ]
                 }
@@ -654,8 +870,14 @@ isOneToOne: false
 "profit_and_loss":
 { Args: { "p_from": string,"p_org": string,"p_outlet"?: string,"p_to": string }; Returns: Json
                            },
+"record_purchase":
+{ Args: { "p": Json }; Returns: string
+                           },
 "record_shift":
 { Args: { "p": Json,"p_secret"?: string }; Returns: Json
+                           },
+"record_stock":
+{ Args: { "p": Json }; Returns: number
                            },
 "register_device":
 { Args: { "p_label": string,"p_outlet_id": string }; Returns: Json
@@ -677,6 +899,9 @@ isOneToOne: false
                            },
 "set_staff_pin":
 { Args: { "p_membership_id": string,"p_pin": string }; Returns: undefined
+                           },
+"transfer_stock":
+{ Args: { "p": Json }; Returns: string
                            },
 "update_staff":
 { Args: { "p": Json }; Returns: undefined
