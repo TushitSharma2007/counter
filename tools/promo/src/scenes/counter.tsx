@@ -360,7 +360,7 @@ export function DayCloseScene() {
 const STAFF = [
   ['Priya Sharma', 'Cashier', 'PS'],
   ['Rohan Mehta', 'Manager', 'RM'],
-  ['Suresh Patel', 'Kitchen', 'SP'],
+  ['Suresh Patel', 'Cashier', 'SP'],
 ] as const;
 
 export function StaffScene({ seg }: { seg: Segment }) {

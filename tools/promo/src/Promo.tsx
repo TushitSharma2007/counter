@@ -1,14 +1,7 @@
 import type { ComponentType } from 'react';
 import { AbsoluteFill, Html5Audio, Sequence, staticFile } from 'remotion';
 import { Captions, Stage } from './lib/ui.tsx';
-import {
-  BillingScene,
-  DashboardScene,
-  DayCloseScene,
-  HookScene,
-  KitchenScene,
-  StaffScene,
-} from './scenes/counter.tsx';
+import { BillingScene, DashboardScene, HookScene, StaffScene } from './scenes/counter.tsx';
 import {
   EndScene,
   PivotScene,
@@ -17,6 +10,15 @@ import {
   StampScene,
   TapScene,
 } from './scenes/imprint.tsx';
+import {
+  CustomersScene,
+  DiscountScene,
+  DrawerScene,
+  EverywhereScene,
+  InventoryScene,
+  ProfitScene,
+  ReportsScene,
+} from './scenes/more.tsx';
 import type { SegmentId } from './script.ts';
 import { SEGMENTS, type Segment } from './timeline.ts';
 
@@ -26,10 +28,15 @@ const SCENES: Record<
 > = {
   hook: { scene: HookScene },
   billing: { scene: BillingScene },
-  kitchen: { scene: KitchenScene, dark: true },
-  dashboard: { scene: DashboardScene },
-  dayclose: { scene: DayCloseScene },
+  discounts: { scene: DiscountScene },
   staff: { scene: StaffScene },
+  drawer: { scene: DrawerScene },
+  dashboard: { scene: DashboardScene },
+  reports: { scene: ReportsScene },
+  inventory: { scene: InventoryScene },
+  profit: { scene: ProfitScene },
+  customers: { scene: CustomersScene },
+  everywhere: { scene: EverywhereScene },
   pivot: { scene: PivotScene, captions: false }, // the headline is the line
   tap: { scene: TapScene },
   stamp: { scene: StampScene },
