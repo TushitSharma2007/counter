@@ -80,13 +80,16 @@ test('sign up a café, the owner sets a password, renew it, and a lapsed café l
   // Let it lapse: both periods ended a month ago, so past the 7 grace days.
   const ago = new Date(Date.now() - 40 * 86_400_000).toISOString().slice(0, 10);
   const ended = new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10);
-  for (const row of [0, 1]) {
-    await periods.getByRole('button', { name: 'Edit' }).nth(row).click();
+  // Each period picked by what it is (the list re-sorts by date after every save).
+  for (const which of ['₹1,499', 'Free']) {
+    const row = periods.getByRole('row').filter({ hasText: which });
+    await row.getByRole('button', { name: 'Edit' }).click();
     const edit = page.getByRole('dialog', { name: 'Edit period' });
     await edit.getByLabel('Starts on').fill(ago);
     await edit.getByLabel('Ends on (last day)').fill(ended);
     await edit.getByRole('button', { name: 'Save period' }).click();
     await expect(edit).toBeHidden();
+    await expect(row).toContainText(String(new Date(`${ended}T00:00:00Z`).getUTCFullYear()));
   }
   await expect(page.getByRole('main')).toContainText('Locked');
 
@@ -96,7 +99,7 @@ test('sign up a café, the owner sets a password, renew it, and a lapsed café l
   await expect(owner.getByRole('link', { name: /Kolar Road/ })).toBeVisible();
   await expect(owner.getByRole('link', { name: /^Menu/ })).toBeHidden();
   await owner.screenshot({ path: shot('pos-locked') });
-  await owner.goto('http://localhost:5280/menu');
+  await owner.goto('http://localhost:5290/menu');
   await expect(owner).toHaveURL(/\/home$/);
   await phone.close();
 });

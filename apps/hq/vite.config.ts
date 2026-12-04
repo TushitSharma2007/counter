@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
 import { hqApi } from './server/api.ts';
-import { hqConfig, HQ_PORT } from './server/config.ts';
+import { hqConfig } from './server/config.ts';
 
 // Counter HQ runs only on this PC: bound to 127.0.0.1, never built or deployed.
 export default defineConfig(({ mode }) => {
@@ -20,7 +20,7 @@ export default defineConfig(({ mode }) => {
   return {
     // HQ_ variables are read by the server above; none of them reach the page.
     envPrefix: 'VITE_',
-    server: { host: '127.0.0.1', port: HQ_PORT, strictPort: true },
+    server: { host: '127.0.0.1', port: config.port, strictPort: true },
     plugins: [api, react(), tailwindcss()],
   };
 });

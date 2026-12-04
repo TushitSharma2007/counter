@@ -7,6 +7,9 @@ import { loadEnv } from 'vite';
 import type { HqConfig } from './api.ts';
 
 export const HQ_PORT = 5285;
+// The local test copy (pnpm hq:local, the e2e tests, the tutorial) runs on its own port, so a
+// test can never reach a live HQ that is open on this PC.
+export const HQ_STACK_PORT = 5286;
 const repoRoot = fileURLToPath(new URL('../../..', import.meta.url));
 
 function localStack(): HqConfig {
@@ -26,9 +29,9 @@ function localStack(): HqConfig {
   return {
     url: value('API_URL'),
     secretKey: value('SECRET_KEY') || value('SERVICE_ROLE_KEY'),
-    posUrl: 'http://localhost:5280',
+    posUrl: 'http://localhost:5290',
     label: 'Local test database',
-    port: HQ_PORT,
+    port: HQ_STACK_PORT,
   };
 }
 
