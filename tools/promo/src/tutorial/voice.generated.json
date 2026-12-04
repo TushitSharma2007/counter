@@ -1,0 +1,3437 @@
+{
+  "voice": "edge:en-IN-NeerjaNeural",
+  "segments": [
+    {
+      "id": "hq-list",
+      "duration": 6.860582,
+      "audio": "tutorial/vo/hq-list.mp3",
+      "words": [
+        {
+          "text": "This",
+          "start": 0.1,
+          "end": 0.460583
+        },
+        {
+          "text": "is",
+          "start": 0.472583,
+          "end": 0.616833
+        },
+        {
+          "text": "Counter",
+          "start": 0.628833,
+          "end": 1.181708
+        },
+        {
+          "text": "HQ,",
+          "start": 1.19375,
+          "end": 1.782708
+        },
+        {
+          "text": "your",
+          "start": 1.914916,
+          "end": 2.179332
+        },
+        {
+          "text": "own",
+          "start": 2.191333,
+          "end": 2.431708
+        },
+        {
+          "text": "console.",
+          "start": 2.44375,
+          "end": 3.06875
+        },
+        {
+          "text": "It",
+          "start": 3.896166,
+          "end": 4.100499
+        },
+        {
+          "text": "lists",
+          "start": 4.1125,
+          "end": 4.497125
+        },
+        {
+          "text": "every",
+          "start": 4.509125,
+          "end": 4.845666
+        },
+        {
+          "text": "café",
+          "start": 4.857708,
+          "end": 5.266374
+        },
+        {
+          "text": "you",
+          "start": 5.278375,
+          "end": 5.434625
+        },
+        {
+          "text": "have",
+          "start": 5.446625,
+          "end": 5.626916
+        },
+        {
+          "text": "sold",
+          "start": 5.638958,
+          "end": 5.975499
+        },
+        {
+          "text": "Counter",
+          "start": 5.9875,
+          "end": 6.384125
+        },
+        {
+          "text": "to.",
+          "start": 6.396166,
+          "end": 6.660582
+        }
+      ]
+    },
+    {
+      "id": "hq-new",
+      "duration": 5.732708000000001,
+      "audio": "tutorial/vo/hq-new.mp3",
+      "words": [
+        {
+          "text": "To",
+          "start": 0.1,
+          "end": 0.376458
+        },
+        {
+          "text": "add",
+          "start": 0.388458,
+          "end": 0.604791
+        },
+        {
+          "text": "a",
+          "start": 0.616833,
+          "end": 0.664916
+        },
+        {
+          "text": "café,",
+          "start": 0.676916,
+          "end": 1.181707
+        },
+        {
+          "text": "click",
+          "start": 1.338,
+          "end": 1.590416
+        },
+        {
+          "text": "New",
+          "start": 1.602416,
+          "end": 1.830791
+        },
+        {
+          "text": "café,",
+          "start": 1.842791,
+          "end": 2.359624
+        },
+        {
+          "text": "and",
+          "start": 2.515875,
+          "end": 2.768291
+        },
+        {
+          "text": "type",
+          "start": 2.780291,
+          "end": 3.056749
+        },
+        {
+          "text": "the",
+          "start": 3.06875,
+          "end": 3.164916
+        },
+        {
+          "text": "business",
+          "start": 3.176916,
+          "end": 3.681707
+        },
+        {
+          "text": "name",
+          "start": 3.69375,
+          "end": 3.970208
+        },
+        {
+          "text": "as",
+          "start": 3.982208,
+          "end": 4.198541
+        },
+        {
+          "text": "it",
+          "start": 4.210583,
+          "end": 4.318749
+        },
+        {
+          "text": "should",
+          "start": 4.33075,
+          "end": 4.535083
+        },
+        {
+          "text": "print",
+          "start": 4.547125,
+          "end": 4.859625
+        },
+        {
+          "text": "on",
+          "start": 4.871625,
+          "end": 5.063916
+        },
+        {
+          "text": "bills.",
+          "start": 5.075958,
+          "end": 5.532708
+        }
+      ]
+    },
+    {
+      "id": "hq-owner",
+      "duration": 3.232708,
+      "audio": "tutorial/vo/hq-owner.mp3",
+      "words": [
+        {
+          "text": "Then",
+          "start": 0.1,
+          "end": 0.4005
+        },
+        {
+          "text": "the",
+          "start": 0.4125,
+          "end": 0.532708
+        },
+        {
+          "text": "owner’s",
+          "start": 0.544708,
+          "end": 0.977416
+        },
+        {
+          "text": "name,",
+          "start": 0.989416,
+          "end": 1.374041
+        },
+        {
+          "text": "email",
+          "start": 1.50625,
+          "end": 1.963
+        },
+        {
+          "text": "and",
+          "start": 1.975,
+          "end": 2.155291
+        },
+        {
+          "text": "mobile",
+          "start": 2.167291,
+          "end": 2.563916
+        },
+        {
+          "text": "number.",
+          "start": 2.575958,
+          "end": 3.032708
+        }
+      ]
+    },
+    {
+      "id": "hq-outlet",
+      "duration": 5.40625,
+      "audio": "tutorial/vo/hq-outlet.mp3",
+      "words": [
+        {
+          "text": "Add",
+          "start": 0.1,
+          "end": 0.460583
+        },
+        {
+          "text": "each",
+          "start": 0.472583,
+          "end": 0.700958
+        },
+        {
+          "text": "outlet",
+          "start": 0.713,
+          "end": 1.18175
+        },
+        {
+          "text": "with",
+          "start": 1.19375,
+          "end": 1.362
+        },
+        {
+          "text": "a",
+          "start": 1.374041,
+          "end": 1.434124
+        },
+        {
+          "text": "short",
+          "start": 1.446166,
+          "end": 1.794707
+        },
+        {
+          "text": "code.",
+          "start": 1.80675,
+          "end": 2.203375
+        },
+        {
+          "text": "The",
+          "start": 3.03075,
+          "end": 3.223041
+        },
+        {
+          "text": "code",
+          "start": 3.235083,
+          "end": 3.523541
+        },
+        {
+          "text": "goes",
+          "start": 3.535583,
+          "end": 3.908166
+        },
+        {
+          "text": "on",
+          "start": 3.920208,
+          "end": 4.136541
+        },
+        {
+          "text": "every",
+          "start": 4.148541,
+          "end": 4.509124
+        },
+        {
+          "text": "bill",
+          "start": 4.521166,
+          "end": 4.725499
+        },
+        {
+          "text": "number.",
+          "start": 4.7375,
+          "end": 5.20625
+        }
+      ]
+    },
+    {
+      "id": "hq-period",
+      "duration": 4.458666,
+      "audio": "tutorial/vo/hq-period.mp3",
+      "words": [
+        {
+          "text": "Choose",
+          "start": 0.1,
+          "end": 0.508666
+        },
+        {
+          "text": "the",
+          "start": 0.520666,
+          "end": 0.616832
+        },
+        {
+          "text": "first",
+          "start": 0.628833,
+          "end": 1.013458
+        },
+        {
+          "text": "period:",
+          "start": 1.0255,
+          "end": 1.518291
+        },
+        {
+          "text": "a",
+          "start": 1.746625,
+          "end": 1.878833
+        },
+        {
+          "text": "free",
+          "start": 1.890875,
+          "end": 2.215375
+        },
+        {
+          "text": "trial,",
+          "start": 2.227416,
+          "end": 2.708166
+        },
+        {
+          "text": "or",
+          "start": 2.9245,
+          "end": 3.104791
+        },
+        {
+          "text": "the",
+          "start": 3.116833,
+          "end": 3.200958
+        },
+        {
+          "text": "price",
+          "start": 3.213,
+          "end": 3.597625
+        },
+        {
+          "text": "you",
+          "start": 3.609625,
+          "end": 3.729833
+        },
+        {
+          "text": "agreed.",
+          "start": 3.741833,
+          "end": 4.258666
+        }
+      ]
+    },
+    {
+      "id": "hq-create",
+      "duration": 7.293249,
+      "audio": "tutorial/vo/hq-create.mp3",
+      "words": [
+        {
+          "text": "Click",
+          "start": 0.1,
+          "end": 0.376458
+        },
+        {
+          "text": "Create",
+          "start": 0.388458,
+          "end": 0.809124
+        },
+        {
+          "text": "café.",
+          "start": 0.821166,
+          "end": 1.337999
+        },
+        {
+          "text": "It",
+          "start": 2.177416,
+          "end": 2.369707
+        },
+        {
+          "text": "gets",
+          "start": 2.38175,
+          "end": 2.68225
+        },
+        {
+          "text": "its",
+          "start": 2.69425,
+          "end": 2.8625
+        },
+        {
+          "text": "own",
+          "start": 2.8745,
+          "end": 3.090833
+        },
+        {
+          "text": "customer",
+          "start": 3.102875,
+          "end": 3.595666
+        },
+        {
+          "text": "ID,",
+          "start": 3.607708,
+          "end": 4.004333
+        },
+        {
+          "text": "and",
+          "start": 4.220666,
+          "end": 4.424999
+        },
+        {
+          "text": "a",
+          "start": 4.437,
+          "end": 4.485083
+        },
+        {
+          "text": "set-up",
+          "start": 4.497125,
+          "end": 4.941833
+        },
+        {
+          "text": "link",
+          "start": 4.953833,
+          "end": 5.206249
+        },
+        {
+          "text": "you",
+          "start": 5.21825,
+          "end": 5.326416
+        },
+        {
+          "text": "send",
+          "start": 5.338458,
+          "end": 5.650958
+        },
+        {
+          "text": "to",
+          "start": 5.663,
+          "end": 5.747125
+        },
+        {
+          "text": "the",
+          "start": 5.759125,
+          "end": 5.891333
+        },
+        {
+          "text": "owner",
+          "start": 5.903375,
+          "end": 6.312041
+        },
+        {
+          "text": "on",
+          "start": 6.324041,
+          "end": 6.504332
+        },
+        {
+          "text": "WhatsApp.",
+          "start": 6.516333,
+          "end": 7.093249
+        }
+      ]
+    },
+    {
+      "id": "wl-open",
+      "duration": 4.086041,
+      "audio": "tutorial/vo/wl-open.mp3",
+      "words": [
+        {
+          "text": "The",
+          "start": 0.1,
+          "end": 0.328375
+        },
+        {
+          "text": "owner",
+          "start": 0.340375,
+          "end": 0.737
+        },
+        {
+          "text": "opens",
+          "start": 0.749041,
+          "end": 1.145666
+        },
+        {
+          "text": "the",
+          "start": 1.157708,
+          "end": 1.241833
+        },
+        {
+          "text": "link",
+          "start": 1.253833,
+          "end": 1.554333
+        },
+        {
+          "text": "on",
+          "start": 1.566333,
+          "end": 1.710583
+        },
+        {
+          "text": "their",
+          "start": 1.722583,
+          "end": 1.854791
+        },
+        {
+          "text": "phone,",
+          "start": 1.866833,
+          "end": 2.287499
+        },
+        {
+          "text": "and",
+          "start": 2.407708,
+          "end": 2.648083
+        },
+        {
+          "text": "chooses",
+          "start": 2.660083,
+          "end": 3.128833
+        },
+        {
+          "text": "a",
+          "start": 3.140875,
+          "end": 3.213
+        },
+        {
+          "text": "password.",
+          "start": 3.225,
+          "end": 3.886041
+        }
+      ]
+    },
+    {
+      "id": "wl-home",
+      "duration": 4.480791,
+      "audio": "tutorial/vo/wl-home.mp3",
+      "words": [
+        {
+          "text": "That’s",
+          "start": 0.1,
+          "end": 0.544708
+        },
+        {
+          "text": "it.",
+          "start": 0.55675,
+          "end": 0.833208
+        },
+        {
+          "text": "They",
+          "start": 1.648541,
+          "end": 1.888916
+        },
+        {
+          "text": "land",
+          "start": 1.900958,
+          "end": 2.225458
+        },
+        {
+          "text": "on",
+          "start": 2.2375,
+          "end": 2.357708
+        },
+        {
+          "text": "My",
+          "start": 2.369708,
+          "end": 2.537958
+        },
+        {
+          "text": "outlets,",
+          "start": 2.55,
+          "end": 3.126916
+        },
+        {
+          "text": "ready",
+          "start": 3.259125,
+          "end": 3.595666
+        },
+        {
+          "text": "to",
+          "start": 3.607708,
+          "end": 3.715874
+        },
+        {
+          "text": "set",
+          "start": 3.727875,
+          "end": 4.016333
+        },
+        {
+          "text": "up.",
+          "start": 4.028375,
+          "end": 4.280791
+        }
+      ]
+    },
+    {
+      "id": "wl-install",
+      "duration": 5.288,
+      "audio": "tutorial/vo/wl-install.mp3",
+      "words": [
+        {
+          "text": "Tip:",
+          "start": 0.1,
+          "end": 0.448541
+        },
+        {
+          "text": "in",
+          "start": 0.713,
+          "end": 0.893291
+        },
+        {
+          "text": "Chrome,",
+          "start": 0.905291,
+          "end": 1.386041
+        },
+        {
+          "text": "tap",
+          "start": 1.51825,
+          "end": 1.794708
+        },
+        {
+          "text": "Add",
+          "start": 1.80675,
+          "end": 2.035125
+        },
+        {
+          "text": "to",
+          "start": 2.047125,
+          "end": 2.203375
+        },
+        {
+          "text": "Home",
+          "start": 2.215375,
+          "end": 2.503833
+        },
+        {
+          "text": "screen,",
+          "start": 2.515875,
+          "end": 3.020666
+        },
+        {
+          "text": "and",
+          "start": 3.176916,
+          "end": 3.417291
+        },
+        {
+          "text": "Counter",
+          "start": 3.429333,
+          "end": 3.934124
+        },
+        {
+          "text": "opens",
+          "start": 3.946166,
+          "end": 4.366832
+        },
+        {
+          "text": "like",
+          "start": 4.378833,
+          "end": 4.631249
+        },
+        {
+          "text": "an",
+          "start": 4.64325,
+          "end": 4.763458
+        },
+        {
+          "text": "app.",
+          "start": 4.7755,
+          "end": 5.088
+        }
+      ]
+    },
+    {
+      "id": "su-signin",
+      "duration": 6.608208,
+      "audio": "tutorial/vo/su-signin.mp3",
+      "words": [
+        {
+          "text": "From",
+          "start": 0.1,
+          "end": 0.436541
+        },
+        {
+          "text": "here",
+          "start": 0.448541,
+          "end": 0.773041
+        },
+        {
+          "text": "we",
+          "start": 0.785083,
+          "end": 0.917291
+        },
+        {
+          "text": "use",
+          "start": 0.929333,
+          "end": 1.205791
+        },
+        {
+          "text": "a",
+          "start": 1.217791,
+          "end": 1.289916
+        },
+        {
+          "text": "café",
+          "start": 1.301916,
+          "end": 1.710582
+        },
+        {
+          "text": "that",
+          "start": 1.722583,
+          "end": 1.962958
+        },
+        {
+          "text": "is",
+          "start": 1.975,
+          "end": 2.11925
+        },
+        {
+          "text": "already",
+          "start": 2.13125,
+          "end": 2.575958
+        },
+        {
+          "text": "set",
+          "start": 2.588,
+          "end": 2.876458
+        },
+        {
+          "text": "up.",
+          "start": 2.888458,
+          "end": 3.164916
+        },
+        {
+          "text": "Owners",
+          "start": 3.992291,
+          "end": 4.461041
+        },
+        {
+          "text": "sign",
+          "start": 4.473083,
+          "end": 4.809624
+        },
+        {
+          "text": "in",
+          "start": 4.821625,
+          "end": 4.953833
+        },
+        {
+          "text": "with",
+          "start": 4.965875,
+          "end": 5.170208
+        },
+        {
+          "text": "email",
+          "start": 5.182208,
+          "end": 5.602874
+        },
+        {
+          "text": "and",
+          "start": 5.614916,
+          "end": 5.783166
+        },
+        {
+          "text": "password.",
+          "start": 5.795208,
+          "end": 6.408208
+        }
+      ]
+    },
+    {
+      "id": "su-business",
+      "duration": 4.146166,
+      "audio": "tutorial/vo/su-business.mp3",
+      "words": [
+        {
+          "text": "Business",
+          "start": 0.1,
+          "end": 0.604791
+        },
+        {
+          "text": "details",
+          "start": 0.616833,
+          "end": 1.097583
+        },
+        {
+          "text": "hold",
+          "start": 1.109625,
+          "end": 1.386083
+        },
+        {
+          "text": "the",
+          "start": 1.398083,
+          "end": 1.482208
+        },
+        {
+          "text": "name",
+          "start": 1.49425,
+          "end": 1.890875
+        },
+        {
+          "text": "and",
+          "start": 1.902875,
+          "end": 2.095166
+        },
+        {
+          "text": "GSTIN",
+          "start": 2.107208,
+          "end": 2.636041
+        },
+        {
+          "text": "printed",
+          "start": 2.648083,
+          "end": 3.032708
+        },
+        {
+          "text": "on",
+          "start": 3.044708,
+          "end": 3.297124
+        },
+        {
+          "text": "every",
+          "start": 3.309125,
+          "end": 3.633625
+        },
+        {
+          "text": "bill.",
+          "start": 3.645666,
+          "end": 3.946166
+        }
+      ]
+    },
+    {
+      "id": "su-outlet",
+      "duration": 5.708624,
+      "audio": "tutorial/vo/su-outlet.mp3",
+      "words": [
+        {
+          "text": "Each",
+          "start": 0.1,
+          "end": 0.436541
+        },
+        {
+          "text": "outlet",
+          "start": 0.448541,
+          "end": 0.869207
+        },
+        {
+          "text": "has",
+          "start": 0.88125,
+          "end": 1.121625
+        },
+        {
+          "text": "its",
+          "start": 1.133666,
+          "end": 1.313957
+        },
+        {
+          "text": "address",
+          "start": 1.325958,
+          "end": 1.734624
+        },
+        {
+          "text": "and",
+          "start": 1.746625,
+          "end": 1.890875
+        },
+        {
+          "text": "UPI",
+          "start": 1.902875,
+          "end": 2.407666
+        },
+        {
+          "text": "ID,",
+          "start": 2.419708,
+          "end": 2.876458
+        },
+        {
+          "text": "so",
+          "start": 3.032708,
+          "end": 3.212999
+        },
+        {
+          "text": "the",
+          "start": 3.225,
+          "end": 3.321166
+        },
+        {
+          "text": "UPI",
+          "start": 3.333166,
+          "end": 3.849999
+        },
+        {
+          "text": "QR",
+          "start": 3.862,
+          "end": 4.1865
+        },
+        {
+          "text": "shows",
+          "start": 4.198541,
+          "end": 4.559124
+        },
+        {
+          "text": "the",
+          "start": 4.571166,
+          "end": 4.667332
+        },
+        {
+          "text": "right",
+          "start": 4.679333,
+          "end": 4.991833
+        },
+        {
+          "text": "amount.",
+          "start": 5.003833,
+          "end": 5.508624
+        }
+      ]
+    },
+    {
+      "id": "su-menu",
+      "duration": 4.735082,
+      "audio": "tutorial/vo/su-menu.mp3",
+      "words": [
+        {
+          "text": "In",
+          "start": 0.1,
+          "end": 0.328375
+        },
+        {
+          "text": "Menu,",
+          "start": 0.340375,
+          "end": 0.833166
+        },
+        {
+          "text": "add",
+          "start": 0.989416,
+          "end": 1.205749
+        },
+        {
+          "text": "an",
+          "start": 1.217791,
+          "end": 1.325957
+        },
+        {
+          "text": "item",
+          "start": 1.338,
+          "end": 1.734625
+        },
+        {
+          "text": "with",
+          "start": 1.746625,
+          "end": 1.890875
+        },
+        {
+          "text": "its",
+          "start": 1.902875,
+          "end": 2.071125
+        },
+        {
+          "text": "code,",
+          "start": 2.083166,
+          "end": 2.467791
+        },
+        {
+          "text": "category,",
+          "start": 2.6,
+          "end": 3.200958
+        },
+        {
+          "text": "price",
+          "start": 3.345208,
+          "end": 3.705791
+        },
+        {
+          "text": "and",
+          "start": 3.717791,
+          "end": 3.874041
+        },
+        {
+          "text": "GST.",
+          "start": 3.886041,
+          "end": 4.535082
+        }
+      ]
+    },
+    {
+      "id": "su-soldout",
+      "duration": 5.504333,
+      "audio": "tutorial/vo/su-soldout.mp3",
+      "words": [
+        {
+          "text": "You",
+          "start": 0.1,
+          "end": 0.340375
+        },
+        {
+          "text": "can",
+          "start": 0.352416,
+          "end": 0.532707
+        },
+        {
+          "text": "mark",
+          "start": 0.544708,
+          "end": 0.833166
+        },
+        {
+          "text": "an",
+          "start": 0.845208,
+          "end": 0.965416
+        },
+        {
+          "text": "item",
+          "start": 0.977416,
+          "end": 1.349999
+        },
+        {
+          "text": "sold",
+          "start": 1.362,
+          "end": 1.722583
+        },
+        {
+          "text": "out",
+          "start": 1.734625,
+          "end": 1.987041
+        },
+        {
+          "text": "at",
+          "start": 1.999041,
+          "end": 2.131249
+        },
+        {
+          "text": "one",
+          "start": 2.14325,
+          "end": 2.419708
+        },
+        {
+          "text": "outlet,",
+          "start": 2.43175,
+          "end": 2.948583
+        },
+        {
+          "text": "or",
+          "start": 3.116833,
+          "end": 3.309124
+        },
+        {
+          "text": "give",
+          "start": 3.321166,
+          "end": 3.573582
+        },
+        {
+          "text": "that",
+          "start": 3.585583,
+          "end": 3.862041
+        },
+        {
+          "text": "outlet",
+          "start": 3.874041,
+          "end": 4.294707
+        },
+        {
+          "text": "its",
+          "start": 4.30675,
+          "end": 4.535125
+        },
+        {
+          "text": "own",
+          "start": 4.547125,
+          "end": 4.763458
+        },
+        {
+          "text": "price.",
+          "start": 4.7755,
+          "end": 5.304333
+        }
+      ]
+    },
+    {
+      "id": "su-staff",
+      "duration": 4.206249000000001,
+      "audio": "tutorial/vo/su-staff.mp3",
+      "words": [
+        {
+          "text": "In",
+          "start": 0.1,
+          "end": 0.328375
+        },
+        {
+          "text": "Staff",
+          "start": 0.340375,
+          "end": 0.737
+        },
+        {
+          "text": "and",
+          "start": 0.749041,
+          "end": 0.893291
+        },
+        {
+          "text": "devices,",
+          "start": 0.905291,
+          "end": 1.578374
+        },
+        {
+          "text": "add",
+          "start": 1.722583,
+          "end": 2.047083
+        },
+        {
+          "text": "each",
+          "start": 2.059125,
+          "end": 2.335583
+        },
+        {
+          "text": "cashier",
+          "start": 2.347583,
+          "end": 2.900458
+        },
+        {
+          "text": "with",
+          "start": 2.9125,
+          "end": 3.06875
+        },
+        {
+          "text": "a",
+          "start": 3.08075,
+          "end": 3.128833
+        },
+        {
+          "text": "four-digit",
+          "start": 3.140875,
+          "end": 3.657708
+        },
+        {
+          "text": "PIN.",
+          "start": 3.669708,
+          "end": 4.006249
+        }
+      ]
+    },
+    {
+      "id": "su-tablet",
+      "duration": 5.802875,
+      "audio": "tutorial/vo/su-tablet.mp3",
+      "words": [
+        {
+          "text": "Then",
+          "start": 0.1,
+          "end": 0.460583
+        },
+        {
+          "text": "add",
+          "start": 0.472583,
+          "end": 0.712958
+        },
+        {
+          "text": "a",
+          "start": 0.725,
+          "end": 0.773083
+        },
+        {
+          "text": "counter",
+          "start": 0.785083,
+          "end": 1.229791
+        },
+        {
+          "text": "tablet.",
+          "start": 1.241833,
+          "end": 1.794708
+        },
+        {
+          "text": "You",
+          "start": 2.622125,
+          "end": 2.826458
+        },
+        {
+          "text": "get",
+          "start": 2.838458,
+          "end": 3.078833
+        },
+        {
+          "text": "an",
+          "start": 3.090875,
+          "end": 3.223083
+        },
+        {
+          "text": "eight-letter",
+          "start": 3.235083,
+          "end": 3.715833
+        },
+        {
+          "text": "code,",
+          "start": 3.727875,
+          "end": 4.100458
+        },
+        {
+          "text": "valid",
+          "start": 4.25675,
+          "end": 4.653375
+        },
+        {
+          "text": "for",
+          "start": 4.665375,
+          "end": 4.857666
+        },
+        {
+          "text": "ten",
+          "start": 4.869708,
+          "end": 5.122124
+        },
+        {
+          "text": "minutes.",
+          "start": 5.134125,
+          "end": 5.602875
+        }
+      ]
+    },
+    {
+      "id": "pr-open",
+      "duration": 4.386541,
+      "audio": "tutorial/vo/pr-open.mp3",
+      "words": [
+        {
+          "text": "On",
+          "start": 0.1,
+          "end": 0.304333
+        },
+        {
+          "text": "the",
+          "start": 0.316333,
+          "end": 0.400458
+        },
+        {
+          "text": "tablet,",
+          "start": 0.4125,
+          "end": 0.989416
+        },
+        {
+          "text": "open",
+          "start": 1.109625,
+          "end": 1.458166
+        },
+        {
+          "text": "Counter,",
+          "start": 1.470208,
+          "end": 2.047124
+        },
+        {
+          "text": "and",
+          "start": 2.179333,
+          "end": 2.419708
+        },
+        {
+          "text": "choose",
+          "start": 2.43175,
+          "end": 2.75625
+        },
+        {
+          "text": "to",
+          "start": 2.76825,
+          "end": 2.876416
+        },
+        {
+          "text": "use",
+          "start": 2.888458,
+          "end": 3.236999
+        },
+        {
+          "text": "a",
+          "start": 3.249041,
+          "end": 3.321166
+        },
+        {
+          "text": "pairing",
+          "start": 3.333166,
+          "end": 3.777874
+        },
+        {
+          "text": "code.",
+          "start": 3.789916,
+          "end": 4.186541
+        }
+      ]
+    },
+    {
+      "id": "pr-code",
+      "duration": 5.478375,
+      "audio": "tutorial/vo/pr-code.mp3",
+      "words": [
+        {
+          "text": "Type",
+          "start": 0.1,
+          "end": 0.448541
+        },
+        {
+          "text": "the",
+          "start": 0.460583,
+          "end": 0.580791
+        },
+        {
+          "text": "code,",
+          "start": 0.592791,
+          "end": 1.001457
+        },
+        {
+          "text": "and",
+          "start": 1.145666,
+          "end": 1.349999
+        },
+        {
+          "text": "the",
+          "start": 1.362,
+          "end": 1.446125
+        },
+        {
+          "text": "tablet",
+          "start": 1.458166,
+          "end": 1.914916
+        },
+        {
+          "text": "is",
+          "start": 1.926916,
+          "end": 2.095166
+        },
+        {
+          "text": "ready.",
+          "start": 2.107208,
+          "end": 2.539916
+        },
+        {
+          "text": "Your",
+          "start": 3.367291,
+          "end": 3.643749
+        },
+        {
+          "text": "password",
+          "start": 3.65575,
+          "end": 4.196625
+        },
+        {
+          "text": "never",
+          "start": 4.208666,
+          "end": 4.509166
+        },
+        {
+          "text": "goes",
+          "start": 4.521166,
+          "end": 4.797624
+        },
+        {
+          "text": "on",
+          "start": 4.809625,
+          "end": 4.965875
+        },
+        {
+          "text": "it.",
+          "start": 4.977875,
+          "end": 5.278375
+        }
+      ]
+    },
+    {
+      "id": "ct-pin",
+      "duration": 3.1966240000000004,
+      "audio": "tutorial/vo/ct-pin.mp3",
+      "words": [
+        {
+          "text": "Each",
+          "start": 0.1,
+          "end": 0.436541
+        },
+        {
+          "text": "cashier",
+          "start": 0.448541,
+          "end": 0.905291
+        },
+        {
+          "text": "taps",
+          "start": 0.917291,
+          "end": 1.301916
+        },
+        {
+          "text": "their",
+          "start": 1.313958,
+          "end": 1.494249
+        },
+        {
+          "text": "name",
+          "start": 1.50625,
+          "end": 1.83075
+        },
+        {
+          "text": "and",
+          "start": 1.842791,
+          "end": 2.035082
+        },
+        {
+          "text": "types",
+          "start": 2.047125,
+          "end": 2.43175
+        },
+        {
+          "text": "their",
+          "start": 2.44375,
+          "end": 2.624041
+        },
+        {
+          "text": "PIN.",
+          "start": 2.636041,
+          "end": 2.996624
+        }
+      ]
+    },
+    {
+      "id": "ct-start",
+      "duration": 4.53075,
+      "audio": "tutorial/vo/ct-start.mp3",
+      "words": [
+        {
+          "text": "Before",
+          "start": 0.1,
+          "end": 0.58075
+        },
+        {
+          "text": "the",
+          "start": 0.592791,
+          "end": 0.676916
+        },
+        {
+          "text": "first",
+          "start": 0.688958,
+          "end": 1.097624
+        },
+        {
+          "text": "bill,",
+          "start": 1.109625,
+          "end": 1.470208
+        },
+        {
+          "text": "count",
+          "start": 1.590375,
+          "end": 1.914875
+        },
+        {
+          "text": "the",
+          "start": 1.926916,
+          "end": 2.011041
+        },
+        {
+          "text": "cash",
+          "start": 2.023083,
+          "end": 2.395666
+        },
+        {
+          "text": "in",
+          "start": 2.407708,
+          "end": 2.503874
+        },
+        {
+          "text": "the",
+          "start": 2.515875,
+          "end": 2.6
+        },
+        {
+          "text": "drawer,",
+          "start": 2.612,
+          "end": 3.09275
+        },
+        {
+          "text": "and",
+          "start": 3.213,
+          "end": 3.501458
+        },
+        {
+          "text": "start",
+          "start": 3.513458,
+          "end": 3.874041
+        },
+        {
+          "text": "the",
+          "start": 3.886041,
+          "end": 4.006249
+        },
+        {
+          "text": "day.",
+          "start": 4.01825,
+          "end": 4.33075
+        }
+      ]
+    },
+    {
+      "id": "ct-items",
+      "duration": 4.649041,
+      "audio": "tutorial/vo/ct-items.mp3",
+      "words": [
+        {
+          "text": "Tap",
+          "start": 0.1,
+          "end": 0.448541
+        },
+        {
+          "text": "items",
+          "start": 0.460583,
+          "end": 0.929333
+        },
+        {
+          "text": "to",
+          "start": 0.941333,
+          "end": 1.097583
+        },
+        {
+          "text": "add",
+          "start": 1.109625,
+          "end": 1.362041
+        },
+        {
+          "text": "them",
+          "start": 1.374041,
+          "end": 1.554332
+        },
+        {
+          "text": "to",
+          "start": 1.566333,
+          "end": 1.650458
+        },
+        {
+          "text": "the",
+          "start": 1.6625,
+          "end": 1.758666
+        },
+        {
+          "text": "bill.",
+          "start": 1.770666,
+          "end": 2.107207
+        },
+        {
+          "text": "Tap",
+          "start": 2.934625,
+          "end": 3.235125
+        },
+        {
+          "text": "again",
+          "start": 3.247125,
+          "end": 3.607708
+        },
+        {
+          "text": "for",
+          "start": 3.619708,
+          "end": 3.824041
+        },
+        {
+          "text": "one",
+          "start": 3.836041,
+          "end": 4.076416
+        },
+        {
+          "text": "more.",
+          "start": 4.088458,
+          "end": 4.449041
+        }
+      ]
+    },
+    {
+      "id": "ct-note",
+      "duration": 3.725458,
+      "audio": "tutorial/vo/ct-note.mp3",
+      "words": [
+        {
+          "text": "Tap",
+          "start": 0.1,
+          "end": 0.4005
+        },
+        {
+          "text": "an",
+          "start": 0.4125,
+          "end": 0.520666
+        },
+        {
+          "text": "item",
+          "start": 0.532708,
+          "end": 0.917333
+        },
+        {
+          "text": "on",
+          "start": 0.929333,
+          "end": 1.073583
+        },
+        {
+          "text": "the",
+          "start": 1.085583,
+          "end": 1.157708
+        },
+        {
+          "text": "bill",
+          "start": 1.169708,
+          "end": 1.446166
+        },
+        {
+          "text": "to",
+          "start": 1.458166,
+          "end": 1.614416
+        },
+        {
+          "text": "add",
+          "start": 1.626458,
+          "end": 1.842791
+        },
+        {
+          "text": "a",
+          "start": 1.854791,
+          "end": 1.902874
+        },
+        {
+          "text": "note,",
+          "start": 1.914916,
+          "end": 2.347624
+        },
+        {
+          "text": "like",
+          "start": 2.479791,
+          "end": 2.804291
+        },
+        {
+          "text": "less",
+          "start": 2.816333,
+          "end": 3.068749
+        },
+        {
+          "text": "sugar.",
+          "start": 3.08075,
+          "end": 3.525458
+        }
+      ]
+    },
+    {
+      "id": "ct-table",
+      "duration": 2.4875000000000003,
+      "audio": "tutorial/vo/ct-table.mp3",
+      "words": [
+        {
+          "text": "For",
+          "start": 0.1,
+          "end": 0.316333
+        },
+        {
+          "text": "dine-in,",
+          "start": 0.328375,
+          "end": 0.88125
+        },
+        {
+          "text": "add",
+          "start": 1.0495,
+          "end": 1.337958
+        },
+        {
+          "text": "the",
+          "start": 1.35,
+          "end": 1.446166
+        },
+        {
+          "text": "table",
+          "start": 1.458166,
+          "end": 1.818749
+        },
+        {
+          "text": "number.",
+          "start": 1.83075,
+          "end": 2.2875
+        }
+      ]
+    },
+    {
+      "id": "ct-phone",
+      "duration": 5.382208,
+      "audio": "tutorial/vo/ct-phone.mp3",
+      "words": [
+        {
+          "text": "Type",
+          "start": 0.1,
+          "end": 0.448541
+        },
+        {
+          "text": "the",
+          "start": 0.460583,
+          "end": 0.556749
+        },
+        {
+          "text": "customer’s",
+          "start": 0.56875,
+          "end": 1.20575
+        },
+        {
+          "text": "number.",
+          "start": 1.217791,
+          "end": 1.698541
+        },
+        {
+          "text": "Next",
+          "start": 2.525958,
+          "end": 2.934624
+        },
+        {
+          "text": "time,",
+          "start": 2.946625,
+          "end": 3.33125
+        },
+        {
+          "text": "Counter",
+          "start": 3.463458,
+          "end": 3.908166
+        },
+        {
+          "text": "greets",
+          "start": 3.920208,
+          "end": 4.316833
+        },
+        {
+          "text": "them",
+          "start": 4.328833,
+          "end": 4.557208
+        },
+        {
+          "text": "by",
+          "start": 4.56925,
+          "end": 4.773583
+        },
+        {
+          "text": "name.",
+          "start": 4.785583,
+          "end": 5.182208
+        }
+      ]
+    },
+    {
+      "id": "ct-discount",
+      "duration": 7.2211240000000005,
+      "audio": "tutorial/vo/ct-discount.mp3",
+      "words": [
+        {
+          "text": "Discount",
+          "start": 0.1,
+          "end": 0.725
+        },
+        {
+          "text": "takes",
+          "start": 0.737,
+          "end": 1.025458
+        },
+        {
+          "text": "a",
+          "start": 1.0375,
+          "end": 1.085583
+        },
+        {
+          "text": "percent",
+          "start": 1.097583,
+          "end": 1.674499
+        },
+        {
+          "text": "or",
+          "start": 1.686541,
+          "end": 1.866832
+        },
+        {
+          "text": "rupees",
+          "start": 1.878833,
+          "end": 2.287499
+        },
+        {
+          "text": "off,",
+          "start": 2.2995,
+          "end": 2.648041
+        },
+        {
+          "text": "with",
+          "start": 2.840375,
+          "end": 3.008625
+        },
+        {
+          "text": "a",
+          "start": 3.020666,
+          "end": 3.0567069
+        },
+        {
+          "text": "reason.",
+          "start": 3.06875,
+          "end": 3.585583
+        },
+        {
+          "text": "More",
+          "start": 4.413,
+          "end": 4.761541
+        },
+        {
+          "text": "than",
+          "start": 4.773541,
+          "end": 4.953832
+        },
+        {
+          "text": "ten",
+          "start": 4.965875,
+          "end": 5.242333
+        },
+        {
+          "text": "percent",
+          "start": 5.254333,
+          "end": 5.638958
+        },
+        {
+          "text": "needs",
+          "start": 5.650958,
+          "end": 5.951458
+        },
+        {
+          "text": "a",
+          "start": 5.963458,
+          "end": 6.011541
+        },
+        {
+          "text": "manager’s",
+          "start": 6.023541,
+          "end": 6.636541
+        },
+        {
+          "text": "PIN.",
+          "start": 6.648541,
+          "end": 7.021124
+        }
+      ]
+    },
+    {
+      "id": "ct-cash",
+      "duration": 5.1658740000000005,
+      "audio": "tutorial/vo/ct-cash.mp3",
+      "words": [
+        {
+          "text": "Take",
+          "start": 0.1,
+          "end": 0.4005
+        },
+        {
+          "text": "the",
+          "start": 0.4125,
+          "end": 0.532708
+        },
+        {
+          "text": "payment.",
+          "start": 0.544708,
+          "end": 1.121624
+        },
+        {
+          "text": "For",
+          "start": 1.961041,
+          "end": 2.201416
+        },
+        {
+          "text": "cash,",
+          "start": 2.213458,
+          "end": 2.706249
+        },
+        {
+          "text": "Counter",
+          "start": 2.814416,
+          "end": 3.247124
+        },
+        {
+          "text": "shows",
+          "start": 3.259125,
+          "end": 3.619708
+        },
+        {
+          "text": "the",
+          "start": 3.63175,
+          "end": 3.739916
+        },
+        {
+          "text": "change",
+          "start": 3.751916,
+          "end": 4.148541
+        },
+        {
+          "text": "to",
+          "start": 4.160583,
+          "end": 4.280791
+        },
+        {
+          "text": "give",
+          "start": 4.292791,
+          "end": 4.509124
+        },
+        {
+          "text": "back.",
+          "start": 4.521166,
+          "end": 4.965874
+        }
+      ]
+    },
+    {
+      "id": "ct-receipt",
+      "duration": 5.011541,
+      "audio": "tutorial/vo/ct-receipt.mp3",
+      "words": [
+        {
+          "text": "Print",
+          "start": 0.1,
+          "end": 0.508666
+        },
+        {
+          "text": "the",
+          "start": 0.520666,
+          "end": 0.628832
+        },
+        {
+          "text": "bill",
+          "start": 0.640875,
+          "end": 0.893291
+        },
+        {
+          "text": "on",
+          "start": 0.905291,
+          "end": 1.073541
+        },
+        {
+          "text": "fifty-eight",
+          "start": 1.085583,
+          "end": 1.686541
+        },
+        {
+          "text": "or",
+          "start": 1.698541,
+          "end": 1.962957
+        },
+        {
+          "text": "eighty",
+          "start": 1.975,
+          "end": 2.239416
+        },
+        {
+          "text": "millimetre",
+          "start": 2.251458,
+          "end": 2.744249
+        },
+        {
+          "text": "paper,",
+          "start": 2.75625,
+          "end": 3.200958
+        },
+        {
+          "text": "or",
+          "start": 3.36925,
+          "end": 3.5375
+        },
+        {
+          "text": "send",
+          "start": 3.5495,
+          "end": 3.862
+        },
+        {
+          "text": "it",
+          "start": 3.874041,
+          "end": 3.994249
+        },
+        {
+          "text": "on",
+          "start": 4.00625,
+          "end": 4.210583
+        },
+        {
+          "text": "WhatsApp.",
+          "start": 4.222583,
+          "end": 4.811541
+        }
+      ]
+    },
+    {
+      "id": "ct-upi",
+      "duration": 5.576457,
+      "audio": "tutorial/vo/ct-upi.mp3",
+      "words": [
+        {
+          "text": "For",
+          "start": 0.1,
+          "end": 0.328375
+        },
+        {
+          "text": "UPI,",
+          "start": 0.340375,
+          "end": 1.001416
+        },
+        {
+          "text": "a",
+          "start": 1.19375,
+          "end": 1.35
+        },
+        {
+          "text": "QR",
+          "start": 1.362,
+          "end": 1.84275
+        },
+        {
+          "text": "with",
+          "start": 1.854791,
+          "end": 1.986999
+        },
+        {
+          "text": "the",
+          "start": 1.999041,
+          "end": 2.107207
+        },
+        {
+          "text": "amount",
+          "start": 2.11925,
+          "end": 2.491833
+        },
+        {
+          "text": "filled",
+          "start": 2.503833,
+          "end": 2.780291
+        },
+        {
+          "text": "in",
+          "start": 2.792291,
+          "end": 2.924499
+        },
+        {
+          "text": "shows",
+          "start": 2.936541,
+          "end": 3.333166
+        },
+        {
+          "text": "on",
+          "start": 3.345208,
+          "end": 3.465416
+        },
+        {
+          "text": "the",
+          "start": 3.477416,
+          "end": 3.561541
+        },
+        {
+          "text": "screen",
+          "start": 3.573541,
+          "end": 3.982207
+        },
+        {
+          "text": "for",
+          "start": 3.99425,
+          "end": 4.1505
+        },
+        {
+          "text": "the",
+          "start": 4.1625,
+          "end": 4.234625
+        },
+        {
+          "text": "customer",
+          "start": 4.246625,
+          "end": 4.751416
+        },
+        {
+          "text": "to",
+          "start": 4.763458,
+          "end": 4.871624
+        },
+        {
+          "text": "scan.",
+          "start": 4.883666,
+          "end": 5.376457
+        }
+      ]
+    },
+    {
+      "id": "dr-drawer",
+      "duration": 3.581249,
+      "audio": "tutorial/vo/dr-drawer.mp3",
+      "words": [
+        {
+          "text": "The",
+          "start": 0.1,
+          "end": 0.292291
+        },
+        {
+          "text": "Drawer",
+          "start": 0.304333,
+          "end": 0.652874
+        },
+        {
+          "text": "shows",
+          "start": 0.664916,
+          "end": 1.049541
+        },
+        {
+          "text": "what",
+          "start": 1.061541,
+          "end": 1.301916
+        },
+        {
+          "text": "should",
+          "start": 1.313958,
+          "end": 1.518291
+        },
+        {
+          "text": "be",
+          "start": 1.530291,
+          "end": 1.710582
+        },
+        {
+          "text": "in",
+          "start": 1.722583,
+          "end": 1.842791
+        },
+        {
+          "text": "the",
+          "start": 1.854791,
+          "end": 1.938916
+        },
+        {
+          "text": "cash",
+          "start": 1.950958,
+          "end": 2.347583
+        },
+        {
+          "text": "drawer",
+          "start": 2.359625,
+          "end": 2.684125
+        },
+        {
+          "text": "right",
+          "start": 2.696166,
+          "end": 3.020666
+        },
+        {
+          "text": "now.",
+          "start": 3.032708,
+          "end": 3.381249
+        }
+      ]
+    },
+    {
+      "id": "dr-out",
+      "duration": 3.6413320000000002,
+      "audio": "tutorial/vo/dr-out.mp3",
+      "words": [
+        {
+          "text": "Note",
+          "start": 0.1,
+          "end": 0.544708
+        },
+        {
+          "text": "any",
+          "start": 0.55675,
+          "end": 0.821166
+        },
+        {
+          "text": "cash",
+          "start": 0.833166,
+          "end": 1.169707
+        },
+        {
+          "text": "taken",
+          "start": 1.18175,
+          "end": 1.554333
+        },
+        {
+          "text": "out",
+          "start": 1.566333,
+          "end": 1.806708
+        },
+        {
+          "text": "or",
+          "start": 1.81875,
+          "end": 1.938958
+        },
+        {
+          "text": "put",
+          "start": 1.950958,
+          "end": 2.215374
+        },
+        {
+          "text": "in,",
+          "start": 2.227416,
+          "end": 2.515874
+        },
+        {
+          "text": "with",
+          "start": 2.684125,
+          "end": 2.864416
+        },
+        {
+          "text": "a",
+          "start": 2.876458,
+          "end": 2.924541
+        },
+        {
+          "text": "reason.",
+          "start": 2.936541,
+          "end": 3.441332
+        }
+      ]
+    },
+    {
+      "id": "dr-close",
+      "duration": 5.766832,
+      "audio": "tutorial/vo/dr-close.mp3",
+      "words": [
+        {
+          "text": "At",
+          "start": 0.1,
+          "end": 0.340375
+        },
+        {
+          "text": "closing,",
+          "start": 0.352416,
+          "end": 0.941374
+        },
+        {
+          "text": "count",
+          "start": 1.061541,
+          "end": 1.349999
+        },
+        {
+          "text": "the",
+          "start": 1.362,
+          "end": 1.470166
+        },
+        {
+          "text": "cash.",
+          "start": 1.482208,
+          "end": 1.974999
+        },
+        {
+          "text": "Counter",
+          "start": 2.790375,
+          "end": 3.235083
+        },
+        {
+          "text": "shows",
+          "start": 3.247125,
+          "end": 3.655791
+        },
+        {
+          "text": "if",
+          "start": 3.667791,
+          "end": 3.848082
+        },
+        {
+          "text": "anything",
+          "start": 3.860083,
+          "end": 4.328833
+        },
+        {
+          "text": "is",
+          "start": 4.340875,
+          "end": 4.461083
+        },
+        {
+          "text": "short",
+          "start": 4.473083,
+          "end": 4.869708
+        },
+        {
+          "text": "or",
+          "start": 4.88175,
+          "end": 5.146166
+        },
+        {
+          "text": "over.",
+          "start": 5.158166,
+          "end": 5.566832
+        }
+      ]
+    },
+    {
+      "id": "dr-done",
+      "duration": 4.638916,
+      "audio": "tutorial/vo/dr-done.mp3",
+      "words": [
+        {
+          "text": "The",
+          "start": 0.1,
+          "end": 0.280291
+        },
+        {
+          "text": "day",
+          "start": 0.292291,
+          "end": 0.520666
+        },
+        {
+          "text": "goes",
+          "start": 0.532708,
+          "end": 0.833208
+        },
+        {
+          "text": "into",
+          "start": 0.845208,
+          "end": 1.049541
+        },
+        {
+          "text": "the",
+          "start": 1.061541,
+          "end": 1.157707
+        },
+        {
+          "text": "log",
+          "start": 1.169708,
+          "end": 1.458166
+        },
+        {
+          "text": "book,",
+          "start": 1.470208,
+          "end": 1.806749
+        },
+        {
+          "text": "and",
+          "start": 1.987,
+          "end": 2.191333
+        },
+        {
+          "text": "you",
+          "start": 2.203375,
+          "end": 2.323583
+        },
+        {
+          "text": "can",
+          "start": 2.335583,
+          "end": 2.515874
+        },
+        {
+          "text": "print",
+          "start": 2.527875,
+          "end": 2.840375
+        },
+        {
+          "text": "a",
+          "start": 2.852416,
+          "end": 2.924541
+        },
+        {
+          "text": "slip",
+          "start": 2.936541,
+          "end": 3.261041
+        },
+        {
+          "text": "to",
+          "start": 3.273083,
+          "end": 3.381249
+        },
+        {
+          "text": "keep",
+          "start": 3.39325,
+          "end": 3.681708
+        },
+        {
+          "text": "with",
+          "start": 3.69375,
+          "end": 3.85
+        },
+        {
+          "text": "the",
+          "start": 3.862,
+          "end": 3.946125
+        },
+        {
+          "text": "cash.",
+          "start": 3.958166,
+          "end": 4.438916
+        }
+      ]
+    },
+    {
+      "id": "dr-lock",
+      "duration": 7.605791,
+      "audio": "tutorial/vo/dr-lock.mp3",
+      "words": [
+        {
+          "text": "Press",
+          "start": 0.1,
+          "end": 0.460583
+        },
+        {
+          "text": "Lock",
+          "start": 0.472583,
+          "end": 0.761041
+        },
+        {
+          "text": "when",
+          "start": 0.773083,
+          "end": 0.929333
+        },
+        {
+          "text": "you",
+          "start": 0.941333,
+          "end": 1.049499
+        },
+        {
+          "text": "leave,",
+          "start": 1.061541,
+          "end": 1.446166
+        },
+        {
+          "text": "and",
+          "start": 1.614416,
+          "end": 1.806707
+        },
+        {
+          "text": "the",
+          "start": 1.81875,
+          "end": 1.890875
+        },
+        {
+          "text": "next",
+          "start": 1.902875,
+          "end": 2.263458
+        },
+        {
+          "text": "person",
+          "start": 2.2755,
+          "end": 2.684166
+        },
+        {
+          "text": "signs",
+          "start": 2.696166,
+          "end": 3.152916
+        },
+        {
+          "text": "in",
+          "start": 3.164916,
+          "end": 3.345207
+        },
+        {
+          "text": "with",
+          "start": 3.357208,
+          "end": 3.501458
+        },
+        {
+          "text": "their",
+          "start": 3.513458,
+          "end": 3.681708
+        },
+        {
+          "text": "PIN.",
+          "start": 3.69375,
+          "end": 4.054333
+        },
+        {
+          "text": "Billing",
+          "start": 4.89375,
+          "end": 5.302416
+        },
+        {
+          "text": "keeps",
+          "start": 5.314416,
+          "end": 5.650957
+        },
+        {
+          "text": "working",
+          "start": 5.663,
+          "end": 6.083666
+        },
+        {
+          "text": "even",
+          "start": 6.095666,
+          "end": 6.420166
+        },
+        {
+          "text": "without",
+          "start": 6.432208,
+          "end": 6.852874
+        },
+        {
+          "text": "internet.",
+          "start": 6.864916,
+          "end": 7.405791
+        }
+      ]
+    },
+    {
+      "id": "ow-home",
+      "duration": 4.434624,
+      "audio": "tutorial/vo/ow-home.mp3",
+      "words": [
+        {
+          "text": "On",
+          "start": 0.1,
+          "end": 0.316333
+        },
+        {
+          "text": "the",
+          "start": 0.328375,
+          "end": 0.436541
+        },
+        {
+          "text": "owner’s",
+          "start": 0.448541,
+          "end": 0.857207
+        },
+        {
+          "text": "phone,",
+          "start": 0.86925,
+          "end": 1.277916
+        },
+        {
+          "text": "My",
+          "start": 1.482208,
+          "end": 1.698541
+        },
+        {
+          "text": "outlets",
+          "start": 1.710583,
+          "end": 2.239416
+        },
+        {
+          "text": "shows",
+          "start": 2.251458,
+          "end": 2.624041
+        },
+        {
+          "text": "today’s",
+          "start": 2.636041,
+          "end": 3.044707
+        },
+        {
+          "text": "sales",
+          "start": 3.05675,
+          "end": 3.429333
+        },
+        {
+          "text": "at",
+          "start": 3.441333,
+          "end": 3.585583
+        },
+        {
+          "text": "a",
+          "start": 3.597583,
+          "end": 3.645666
+        },
+        {
+          "text": "glance.",
+          "start": 3.657708,
+          "end": 4.234624
+        }
+      ]
+    },
+    {
+      "id": "ow-dash",
+      "duration": 7.776,
+      "audio": "tutorial/vo/ow-dash.mp3",
+      "words": [
+        {
+          "text": "All",
+          "start": 0.1,
+          "end": 0.4245
+        },
+        {
+          "text": "outlets",
+          "start": 0.436541,
+          "end": 0.917291
+        },
+        {
+          "text": "opens",
+          "start": 0.929333,
+          "end": 1.349999
+        },
+        {
+          "text": "the",
+          "start": 1.362,
+          "end": 1.446125
+        },
+        {
+          "text": "live",
+          "start": 1.458166,
+          "end": 1.794707
+        },
+        {
+          "text": "dashboard:",
+          "start": 1.80675,
+          "end": 2.515875
+        },
+        {
+          "text": "sales",
+          "start": 2.720208,
+          "end": 3.128874
+        },
+        {
+          "text": "by",
+          "start": 3.140875,
+          "end": 3.357208
+        },
+        {
+          "text": "hour,",
+          "start": 3.36925,
+          "end": 3.717791
+        },
+        {
+          "text": "top",
+          "start": 3.886041,
+          "end": 4.114416
+        },
+        {
+          "text": "items",
+          "start": 4.126458,
+          "end": 4.607208
+        },
+        {
+          "text": "and",
+          "start": 4.61925,
+          "end": 4.799541
+        },
+        {
+          "text": "payment",
+          "start": 4.811541,
+          "end": 5.268291
+        },
+        {
+          "text": "mix,",
+          "start": 5.280291,
+          "end": 5.640874
+        },
+        {
+          "text": "updating",
+          "start": 5.845208,
+          "end": 6.434166
+        },
+        {
+          "text": "as",
+          "start": 6.446166,
+          "end": 6.662499
+        },
+        {
+          "text": "bills",
+          "start": 6.6745,
+          "end": 6.987
+        },
+        {
+          "text": "come",
+          "start": 6.999041,
+          "end": 7.263457
+        },
+        {
+          "text": "in.",
+          "start": 7.2755,
+          "end": 7.576
+        }
+      ]
+    },
+    {
+      "id": "of-bills",
+      "duration": 6.524041,
+      "audio": "tutorial/vo/of-bills.mp3",
+      "words": [
+        {
+          "text": "Bills",
+          "start": 0.1,
+          "end": 0.484625
+        },
+        {
+          "text": "shows",
+          "start": 0.496625,
+          "end": 0.941333
+        },
+        {
+          "text": "every",
+          "start": 0.953375,
+          "end": 1.289916
+        },
+        {
+          "text": "tablet’s",
+          "start": 1.301916,
+          "end": 1.794707
+        },
+        {
+          "text": "bills",
+          "start": 1.80675,
+          "end": 2.083208
+        },
+        {
+          "text": "by",
+          "start": 2.095208,
+          "end": 2.299541
+        },
+        {
+          "text": "day.",
+          "start": 2.311541,
+          "end": 2.648082
+        },
+        {
+          "text": "Reprint,",
+          "start": 3.4755,
+          "end": 4.196666
+        },
+        {
+          "text": "share,",
+          "start": 4.328833,
+          "end": 4.773541
+        },
+        {
+          "text": "or",
+          "start": 4.929791,
+          "end": 5.194207
+        },
+        {
+          "text": "void",
+          "start": 5.20625,
+          "end": 5.554791
+        },
+        {
+          "text": "with",
+          "start": 5.566833,
+          "end": 5.759124
+        },
+        {
+          "text": "a",
+          "start": 5.771166,
+          "end": 5.8072069
+        },
+        {
+          "text": "reason.",
+          "start": 5.81925,
+          "end": 6.324041
+        }
+      ]
+    },
+    {
+      "id": "of-logbook",
+      "duration": 6.261541,
+      "audio": "tutorial/vo/of-logbook.mp3",
+      "words": [
+        {
+          "text": "The",
+          "start": 0.1,
+          "end": 0.280291
+        },
+        {
+          "text": "Log",
+          "start": 0.292291,
+          "end": 0.592791
+        },
+        {
+          "text": "book",
+          "start": 0.604791,
+          "end": 0.833166
+        },
+        {
+          "text": "has",
+          "start": 0.845208,
+          "end": 1.037499
+        },
+        {
+          "text": "a",
+          "start": 1.0495,
+          "end": 1.109583
+        },
+        {
+          "text": "page",
+          "start": 1.121625,
+          "end": 1.482208
+        },
+        {
+          "text": "for",
+          "start": 1.49425,
+          "end": 1.746666
+        },
+        {
+          "text": "every",
+          "start": 1.758666,
+          "end": 2.107207
+        },
+        {
+          "text": "day:",
+          "start": 2.11925,
+          "end": 2.43175
+        },
+        {
+          "text": "who",
+          "start": 2.684125,
+          "end": 2.876416
+        },
+        {
+          "text": "opened",
+          "start": 2.888458,
+          "end": 3.297124
+        },
+        {
+          "text": "and",
+          "start": 3.309125,
+          "end": 3.477375
+        },
+        {
+          "text": "closed,",
+          "start": 3.489416,
+          "end": 3.970166
+        },
+        {
+          "text": "and",
+          "start": 4.102416,
+          "end": 4.294707
+        },
+        {
+          "text": "the",
+          "start": 4.30675,
+          "end": 4.390875
+        },
+        {
+          "text": "cash,",
+          "start": 4.402875,
+          "end": 4.871625
+        },
+        {
+          "text": "short",
+          "start": 5.027875,
+          "end": 5.4125
+        },
+        {
+          "text": "or",
+          "start": 5.4245,
+          "end": 5.640833
+        },
+        {
+          "text": "over.",
+          "start": 5.652875,
+          "end": 6.061541
+        }
+      ]
+    },
+    {
+      "id": "of-reports",
+      "duration": 5.792791,
+      "audio": "tutorial/vo/of-reports.mp3",
+      "words": [
+        {
+          "text": "Reports",
+          "start": 0.1,
+          "end": 0.640875
+        },
+        {
+          "text": "cover",
+          "start": 0.652875,
+          "end": 0.965375
+        },
+        {
+          "text": "sales",
+          "start": 0.977416,
+          "end": 1.349999
+        },
+        {
+          "text": "by",
+          "start": 1.362,
+          "end": 1.566333
+        },
+        {
+          "text": "day,",
+          "start": 1.578375,
+          "end": 1.878875
+        },
+        {
+          "text": "item,",
+          "start": 2.047125,
+          "end": 2.588
+        },
+        {
+          "text": "staff",
+          "start": 2.75625,
+          "end": 3.188958
+        },
+        {
+          "text": "and",
+          "start": 3.200958,
+          "end": 3.345208
+        },
+        {
+          "text": "hour,",
+          "start": 3.357208,
+          "end": 3.681708
+        },
+        {
+          "text": "with",
+          "start": 3.838,
+          "end": 4.030291
+        },
+        {
+          "text": "GST",
+          "start": 4.042291,
+          "end": 4.667291
+        },
+        {
+          "text": "and",
+          "start": 4.679333,
+          "end": 4.895666
+        },
+        {
+          "text": "discounts.",
+          "start": 4.907708,
+          "end": 5.592791
+        }
+      ]
+    },
+    {
+      "id": "of-export",
+      "duration": 4.4466660000000005,
+      "audio": "tutorial/vo/of-export.mp3",
+      "words": [
+        {
+          "text": "Any",
+          "start": 0.1,
+          "end": 0.436541
+        },
+        {
+          "text": "table",
+          "start": 0.448541,
+          "end": 0.809124
+        },
+        {
+          "text": "downloads",
+          "start": 0.821166,
+          "end": 1.458166
+        },
+        {
+          "text": "as",
+          "start": 1.470208,
+          "end": 1.626458
+        },
+        {
+          "text": "a",
+          "start": 1.638458,
+          "end": 1.698541
+        },
+        {
+          "text": "spreadsheet,",
+          "start": 1.710583,
+          "end": 2.407708
+        },
+        {
+          "text": "or",
+          "start": 2.612,
+          "end": 2.792291
+        },
+        {
+          "text": "prints",
+          "start": 2.804333,
+          "end": 3.200958
+        },
+        {
+          "text": "as",
+          "start": 3.213,
+          "end": 3.417333
+        },
+        {
+          "text": "a",
+          "start": 3.429333,
+          "end": 3.489416
+        },
+        {
+          "text": "PDF.",
+          "start": 3.501458,
+          "end": 4.246666
+        }
+      ]
+    },
+    {
+      "id": "in-material",
+      "duration": 4.110125,
+      "audio": "tutorial/vo/in-material.mp3",
+      "words": [
+        {
+          "text": "In",
+          "start": 0.1,
+          "end": 0.316333
+        },
+        {
+          "text": "Inventory,",
+          "start": 0.328375,
+          "end": 1.0375
+        },
+        {
+          "text": "add",
+          "start": 1.145666,
+          "end": 1.410082
+        },
+        {
+          "text": "the",
+          "start": 1.422125,
+          "end": 1.50625
+        },
+        {
+          "text": "materials",
+          "start": 1.51825,
+          "end": 2.119208
+        },
+        {
+          "text": "you",
+          "start": 2.13125,
+          "end": 2.227416
+        },
+        {
+          "text": "buy,",
+          "start": 2.239416,
+          "end": 2.575957
+        },
+        {
+          "text": "like",
+          "start": 2.696166,
+          "end": 2.984624
+        },
+        {
+          "text": "coffee",
+          "start": 2.996625,
+          "end": 3.357208
+        },
+        {
+          "text": "beans.",
+          "start": 3.36925,
+          "end": 3.910125
+        }
+      ]
+    },
+    {
+      "id": "in-recipe",
+      "duration": 5.874999,
+      "audio": "tutorial/vo/in-recipe.mp3",
+      "words": [
+        {
+          "text": "Give",
+          "start": 0.1,
+          "end": 0.388458
+        },
+        {
+          "text": "an",
+          "start": 0.4005,
+          "end": 0.55675
+        },
+        {
+          "text": "item",
+          "start": 0.56875,
+          "end": 0.953375
+        },
+        {
+          "text": "its",
+          "start": 0.965375,
+          "end": 1.169708
+        },
+        {
+          "text": "recipe.",
+          "start": 1.18175,
+          "end": 1.770708
+        },
+        {
+          "text": "Every",
+          "start": 2.598083,
+          "end": 3.042791
+        },
+        {
+          "text": "sale",
+          "start": 3.054791,
+          "end": 3.391332
+        },
+        {
+          "text": "then",
+          "start": 3.403375,
+          "end": 3.63175
+        },
+        {
+          "text": "takes",
+          "start": 3.64375,
+          "end": 4.004333
+        },
+        {
+          "text": "that",
+          "start": 4.016333,
+          "end": 4.220666
+        },
+        {
+          "text": "stock",
+          "start": 4.232708,
+          "end": 4.593291
+        },
+        {
+          "text": "out",
+          "start": 4.605291,
+          "end": 4.845666
+        },
+        {
+          "text": "by",
+          "start": 4.857708,
+          "end": 5.062041
+        },
+        {
+          "text": "itself.",
+          "start": 5.074041,
+          "end": 5.674999
+        }
+      ]
+    },
+    {
+      "id": "in-purchase",
+      "duration": 3.4730830000000004,
+      "audio": "tutorial/vo/in-purchase.mp3",
+      "words": [
+        {
+          "text": "Record",
+          "start": 0.1,
+          "end": 0.628833
+        },
+        {
+          "text": "what",
+          "start": 0.640875,
+          "end": 0.86925
+        },
+        {
+          "text": "you",
+          "start": 0.88125,
+          "end": 0.989416
+        },
+        {
+          "text": "buy,",
+          "start": 1.001458,
+          "end": 1.398083
+        },
+        {
+          "text": "and",
+          "start": 1.542291,
+          "end": 1.758624
+        },
+        {
+          "text": "the",
+          "start": 1.770666,
+          "end": 1.854791
+        },
+        {
+          "text": "stock",
+          "start": 1.866833,
+          "end": 2.239416
+        },
+        {
+          "text": "and",
+          "start": 2.251458,
+          "end": 2.371666
+        },
+        {
+          "text": "cost",
+          "start": 2.383666,
+          "end": 2.720207
+        },
+        {
+          "text": "update.",
+          "start": 2.732208,
+          "end": 3.273083
+        }
+      ]
+    },
+    {
+      "id": "ex-add",
+      "duration": 4.494708,
+      "audio": "tutorial/vo/ex-add.mp3",
+      "words": [
+        {
+          "text": "Expenses",
+          "start": 0.1,
+          "end": 0.857208
+        },
+        {
+          "text": "and",
+          "start": 0.86925,
+          "end": 1.0135
+        },
+        {
+          "text": "profit:",
+          "start": 1.0255,
+          "end": 1.50625
+        },
+        {
+          "text": "add",
+          "start": 1.698541,
+          "end": 1.974999
+        },
+        {
+          "text": "rent,",
+          "start": 1.987,
+          "end": 2.335541
+        },
+        {
+          "text": "salaries",
+          "start": 2.515875,
+          "end": 3.188958
+        },
+        {
+          "text": "and",
+          "start": 3.200958,
+          "end": 3.405291
+        },
+        {
+          "text": "other",
+          "start": 3.417291,
+          "end": 3.681707
+        },
+        {
+          "text": "spending.",
+          "start": 3.69375,
+          "end": 4.294708
+        }
+      ]
+    },
+    {
+      "id": "ex-pnl",
+      "duration": 4.867291,
+      "audio": "tutorial/vo/ex-pnl.mp3",
+      "words": [
+        {
+          "text": "Profit",
+          "start": 0.1,
+          "end": 0.56875
+        },
+        {
+          "text": "and",
+          "start": 0.58075,
+          "end": 0.712958
+        },
+        {
+          "text": "loss",
+          "start": 0.725,
+          "end": 1.013458
+        },
+        {
+          "text": "then",
+          "start": 1.0255,
+          "end": 1.253875
+        },
+        {
+          "text": "shows",
+          "start": 1.265875,
+          "end": 1.638458
+        },
+        {
+          "text": "your",
+          "start": 1.6505,
+          "end": 1.80675
+        },
+        {
+          "text": "real",
+          "start": 1.81875,
+          "end": 2.083166
+        },
+        {
+          "text": "profit,",
+          "start": 2.095208,
+          "end": 2.551958
+        },
+        {
+          "text": "after",
+          "start": 2.76825,
+          "end": 3.212958
+        },
+        {
+          "text": "GST",
+          "start": 3.225,
+          "end": 3.862
+        },
+        {
+          "text": "and",
+          "start": 3.874041,
+          "end": 4.126457
+        },
+        {
+          "text": "costs.",
+          "start": 4.138458,
+          "end": 4.667291
+        }
+      ]
+    },
+    {
+      "id": "cu-list",
+      "duration": 5.5644160000000005,
+      "audio": "tutorial/vo/cu-list.mp3",
+      "words": [
+        {
+          "text": "Customers",
+          "start": 0.1,
+          "end": 0.749041
+        },
+        {
+          "text": "shows",
+          "start": 0.761041,
+          "end": 1.133624
+        },
+        {
+          "text": "your",
+          "start": 1.145666,
+          "end": 1.301916
+        },
+        {
+          "text": "regulars,",
+          "start": 1.313958,
+          "end": 1.866833
+        },
+        {
+          "text": "new",
+          "start": 2.035083,
+          "end": 2.299499
+        },
+        {
+          "text": "faces",
+          "start": 2.311541,
+          "end": 2.816332
+        },
+        {
+          "text": "and",
+          "start": 2.828375,
+          "end": 2.996625
+        },
+        {
+          "text": "lapsed",
+          "start": 3.008666,
+          "end": 3.393291
+        },
+        {
+          "text": "ones,",
+          "start": 3.405291,
+          "end": 3.862041
+        },
+        {
+          "text": "with",
+          "start": 4.01825,
+          "end": 4.210541
+        },
+        {
+          "text": "visits",
+          "start": 4.222583,
+          "end": 4.631249
+        },
+        {
+          "text": "and",
+          "start": 4.64325,
+          "end": 4.847583
+        },
+        {
+          "text": "spend.",
+          "start": 4.859625,
+          "end": 5.364416
+        }
+      ]
+    },
+    {
+      "id": "end",
+      "duration": 6.860583,
+      "audio": "tutorial/vo/end.mp3",
+      "words": [
+        {
+          "text": "That’s",
+          "start": 0.1,
+          "end": 0.496625
+        },
+        {
+          "text": "Counter.",
+          "start": 0.508666,
+          "end": 1.085582
+        },
+        {
+          "text": "Install",
+          "start": 1.913,
+          "end": 2.513958
+        },
+        {
+          "text": "it",
+          "start": 2.525958,
+          "end": 2.646166
+        },
+        {
+          "text": "on",
+          "start": 2.658166,
+          "end": 2.826416
+        },
+        {
+          "text": "any",
+          "start": 2.838458,
+          "end": 3.102874
+        },
+        {
+          "text": "tablet,",
+          "start": 3.114916,
+          "end": 3.631749
+        },
+        {
+          "text": "phone",
+          "start": 3.763958,
+          "end": 4.184624
+        },
+        {
+          "text": "or",
+          "start": 4.196625,
+          "end": 4.328833
+        },
+        {
+          "text": "computer,",
+          "start": 4.340875,
+          "end": 5.025958
+        },
+        {
+          "text": "and",
+          "start": 5.182208,
+          "end": 5.410583
+        },
+        {
+          "text": "it",
+          "start": 5.422583,
+          "end": 5.554791
+        },
+        {
+          "text": "updates",
+          "start": 5.566833,
+          "end": 6.035583
+        },
+        {
+          "text": "itself.",
+          "start": 6.047583,
+          "end": 6.660583
+        }
+      ]
+    }
+  ]
+}

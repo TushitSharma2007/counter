@@ -1,0 +1,358 @@
+{
+  "recordings": [
+    {
+      "id": "hq",
+      "device": "desktop",
+      "video": "tutorial/hq.webm",
+      "width": 1440,
+      "height": 900,
+      "duration": 38.389,
+      "chapters": [
+        {
+          "title": "Sign up a café in Counter HQ",
+          "at": 0.343
+        }
+      ],
+      "steps": [
+        {
+          "id": "hq-list",
+          "at": 0.343,
+          "duration": 6.860582
+        },
+        {
+          "id": "hq-new",
+          "at": 7.912,
+          "duration": 5.732708000000001
+        },
+        {
+          "id": "hq-owner",
+          "at": 14.347,
+          "duration": 3.232708
+        },
+        {
+          "id": "hq-outlet",
+          "at": 18.294,
+          "duration": 5.40625
+        },
+        {
+          "id": "hq-period",
+          "at": 24.411,
+          "duration": 4.458666
+        },
+        {
+          "id": "hq-create",
+          "at": 29.574,
+          "duration": 7.293249
+        }
+      ]
+    },
+    {
+      "id": "welcome",
+      "device": "phone",
+      "video": "tutorial/welcome.webm",
+      "width": 412,
+      "height": 915,
+      "duration": 17.244,
+      "chapters": [
+        {
+          "title": "The owner’s first sign-in",
+          "at": 0.458
+        }
+      ],
+      "steps": [
+        {
+          "id": "wl-open",
+          "at": 0.458,
+          "duration": 4.086041
+        },
+        {
+          "id": "wl-home",
+          "at": 5.257,
+          "duration": 4.480791
+        },
+        {
+          "id": "wl-install",
+          "at": 10.438,
+          "duration": 5.288
+        }
+      ]
+    },
+    {
+      "id": "setup",
+      "device": "desktop",
+      "video": "tutorial/setup.webm",
+      "width": 1440,
+      "height": 900,
+      "duration": 42.476,
+      "chapters": [
+        {
+          "title": "Set up the business",
+          "at": 0
+        },
+        {
+          "title": "Menu",
+          "at": 18.596
+        },
+        {
+          "title": "Staff and counter tablets",
+          "at": 30.244
+        }
+      ],
+      "steps": [
+        {
+          "id": "su-signin",
+          "at": 0,
+          "duration": 6.608208
+        },
+        {
+          "id": "su-business",
+          "at": 7.313,
+          "duration": 4.146166
+        },
+        {
+          "id": "su-outlet",
+          "at": 12.178,
+          "duration": 5.708624
+        },
+        {
+          "id": "su-menu",
+          "at": 18.596,
+          "duration": 4.735082
+        },
+        {
+          "id": "su-soldout",
+          "at": 24.036,
+          "duration": 5.504333
+        },
+        {
+          "id": "su-staff",
+          "at": 30.244,
+          "duration": 4.206249000000001
+        },
+        {
+          "id": "su-tablet",
+          "at": 35.161,
+          "duration": 5.802875
+        }
+      ]
+    },
+    {
+      "id": "counter",
+      "device": "tablet",
+      "video": "tutorial/counter.webm",
+      "width": 1280,
+      "height": 800,
+      "duration": 95.178,
+      "chapters": [
+        {
+          "title": "Pair the counter tablet",
+          "at": 0.314
+        },
+        {
+          "title": "A day at the counter",
+          "at": 11.596
+        },
+        {
+          "title": "Cash drawer and day close",
+          "at": 65.592
+        }
+      ],
+      "steps": [
+        {
+          "id": "pr-open",
+          "at": 0.314,
+          "duration": 4.386541
+        },
+        {
+          "id": "pr-code",
+          "at": 5.41,
+          "duration": 5.478375
+        },
+        {
+          "id": "ct-pin",
+          "at": 11.596,
+          "duration": 3.1966240000000004
+        },
+        {
+          "id": "ct-start",
+          "at": 15.503,
+          "duration": 4.53075
+        },
+        {
+          "id": "ct-items",
+          "at": 20.745,
+          "duration": 4.649041
+        },
+        {
+          "id": "ct-note",
+          "at": 26.099,
+          "duration": 3.725458
+        },
+        {
+          "id": "ct-table",
+          "at": 30.528,
+          "duration": 2.4875000000000003
+        },
+        {
+          "id": "ct-phone",
+          "at": 33.719,
+          "duration": 5.382208
+        },
+        {
+          "id": "ct-discount",
+          "at": 39.806,
+          "duration": 7.2211240000000005
+        },
+        {
+          "id": "ct-cash",
+          "at": 47.729,
+          "duration": 5.1658740000000005
+        },
+        {
+          "id": "ct-receipt",
+          "at": 53.597,
+          "duration": 5.011541
+        },
+        {
+          "id": "ct-upi",
+          "at": 59.311,
+          "duration": 5.576457
+        },
+        {
+          "id": "dr-drawer",
+          "at": 65.592,
+          "duration": 3.581249
+        },
+        {
+          "id": "dr-out",
+          "at": 69.878,
+          "duration": 3.6413320000000002
+        },
+        {
+          "id": "dr-close",
+          "at": 74.227,
+          "duration": 5.766832
+        },
+        {
+          "id": "dr-done",
+          "at": 80.706,
+          "duration": 4.638916
+        },
+        {
+          "id": "dr-lock",
+          "at": 86.05,
+          "duration": 7.605791
+        }
+      ]
+    },
+    {
+      "id": "owner",
+      "device": "phone",
+      "video": "tutorial/owner.webm",
+      "width": 412,
+      "height": 915,
+      "duration": 15.106,
+      "chapters": [
+        {
+          "title": "On the owner’s phone",
+          "at": 0.672
+        }
+      ],
+      "steps": [
+        {
+          "id": "ow-home",
+          "at": 0.672,
+          "duration": 4.434624
+        },
+        {
+          "id": "ow-dash",
+          "at": 5.814,
+          "duration": 7.776
+        }
+      ]
+    },
+    {
+      "id": "office",
+      "device": "desktop",
+      "video": "tutorial/office.webm",
+      "width": 1440,
+      "height": 900,
+      "duration": 67.573,
+      "chapters": [
+        {
+          "title": "Bills and the log book",
+          "at": 0.664
+        },
+        {
+          "title": "Reports",
+          "at": 14.875
+        },
+        {
+          "title": "Inventory",
+          "at": 26.536
+        },
+        {
+          "title": "Expenses, profit and customers",
+          "at": 42.131
+        }
+      ],
+      "steps": [
+        {
+          "id": "of-bills",
+          "at": 0.664,
+          "duration": 6.524041
+        },
+        {
+          "id": "of-logbook",
+          "at": 7.898,
+          "duration": 6.261541
+        },
+        {
+          "id": "of-reports",
+          "at": 14.875,
+          "duration": 5.792791
+        },
+        {
+          "id": "of-export",
+          "at": 21.374,
+          "duration": 4.4466660000000005
+        },
+        {
+          "id": "in-material",
+          "at": 26.536,
+          "duration": 4.110125
+        },
+        {
+          "id": "in-recipe",
+          "at": 31.353,
+          "duration": 5.874999
+        },
+        {
+          "id": "in-purchase",
+          "at": 37.945,
+          "duration": 3.4730830000000004
+        },
+        {
+          "id": "ex-add",
+          "at": 42.131,
+          "duration": 4.494708
+        },
+        {
+          "id": "ex-pnl",
+          "at": 47.342,
+          "duration": 4.867291
+        },
+        {
+          "id": "cu-list",
+          "at": 52.918,
+          "duration": 5.5644160000000005
+        },
+        {
+          "id": "end",
+          "at": 59.184,
+          "duration": 6.860583
+        }
+      ]
+    }
+  ]
+}
