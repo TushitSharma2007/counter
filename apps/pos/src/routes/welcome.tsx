@@ -1,29 +1,122 @@
 import { brand } from '@repo/config/brand';
-import { getMe, setOwnPassword } from '@repo/db';
+import { getMe, setOwnPassword, verifySetupLink } from '@repo/db';
 import { Button, Input } from '@repo/ui';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { db } from '../lib/db.ts';
 
-// Where a new owner's set-up link lands (made in Counter HQ, sent on WhatsApp). The link signs
-// them in once; here they choose the password they'll use from now on.
+// Where a new owner's set-up link lands (made in Counter HQ, sent on WhatsApp). The link carries
+// a one-time code, used only when they press Continue: WhatsApp and email previews open links by
+// themselves, and must not spend it. Then they choose the password they'll use from now on.
 export const Route = createFileRoute('/welcome')({
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { token?: string; type?: 'invite' | 'magiclink' } => ({
+    ...(typeof search.token === 'string' ? { token: search.token } : {}),
+    ...(search.type === 'invite' || search.type === 'magiclink' ? { type: search.type } : {}),
+  }),
   component: Welcome,
 });
 
+function Shell({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="flex min-h-dvh flex-col bg-canvas">
+      <header className="flex h-16 shrink-0 items-center bg-ink px-4 text-canvas">
+        <span className="font-display text-lg font-semibold">{brand.pos.name}</span>
+      </header>
+      <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-6 px-4 py-10">
+        {children}
+      </main>
+    </div>
+  );
+}
+
 function Welcome() {
+  const { token, type } = Route.useSearch();
   const navigate = useNavigate();
-  // The link's sign-in arrives in the URL; the client picks it up as it starts.
+  const queryClient = useQueryClient();
+  const [opening, setOpening] = useState(false);
+  const [failed, setFailed] = useState<string>();
+
+  // Without a code: an older link whose sign-in arrived in the address, or a returning visit.
   const session = useQuery({
     queryKey: ['welcome-session'],
+    enabled: !token,
     queryFn: async () => (await db.auth.getSession()).data.session,
   });
-  const me = useQuery({
-    queryKey: ['me'],
-    enabled: Boolean(session.data),
-    queryFn: () => getMe(db),
-  });
+
+  if (token && !failed) {
+    return (
+      <Shell>
+        <div className="flex flex-col gap-3">
+          <h1 className="font-display text-3xl font-semibold">Welcome to {brand.pos.name}</h1>
+          <p className="text-ink-2">
+            Your café is set up. Continue to choose the password you&rsquo;ll sign in with.
+          </p>
+          <Button
+            variant="accent"
+            size="lg"
+            busy={opening}
+            className="mt-2"
+            onClick={() => {
+              setOpening(true);
+              void verifySetupLink(db, token, type ?? 'invite').then((result) => {
+                if (!result.ok) {
+                  setOpening(false);
+                  setFailed(result.reason);
+                  return;
+                }
+                void queryClient.invalidateQueries({ queryKey: ['me'] });
+                void queryClient.invalidateQueries({ queryKey: ['welcome-session'] });
+                // The code is spent: take it out of the address so a refresh doesn't retry it.
+                void navigate({ to: '/welcome', search: {}, replace: true });
+              });
+            }}
+          >
+            Continue
+          </Button>
+        </div>
+      </Shell>
+    );
+  }
+
+  if (failed || (session.isSuccess && !session.data)) {
+    return (
+      <Shell>
+        <div className="flex flex-col gap-3">
+          <h1 className="font-display text-3xl font-semibold">This link has expired</h1>
+          <p className="text-ink-2">
+            {failed ?? 'Set-up links work once, for a limited time.'} Call {brand.support.name} on{' '}
+            <a
+              href={`tel:${brand.support.phone.replace(/\s/g, '')}`}
+              className="num font-medium text-ink underline"
+            >
+              {brand.support.phone}
+            </a>{' '}
+            for a new one, or sign in if you have already set a password.
+          </p>
+          <Link to="/login" className="font-medium text-accent underline underline-offset-4">
+            Sign in
+          </Link>
+        </div>
+      </Shell>
+    );
+  }
+
+  if (!session.data) {
+    return (
+      <Shell>
+        <p className="text-ink-2">Opening your link…</p>
+      </Shell>
+    );
+  }
+  return <ChoosePassword email={session.data.user.email ?? ''} />;
+}
+
+function ChoosePassword({ email }: { email: string }) {
+  const navigate = useNavigate();
+  const me = useQuery({ queryKey: ['me'], queryFn: () => getMe(db) });
   const [password, setPassword] = useState('');
   const [again, setAgain] = useState('');
   const [error, setError] = useState<string>();
@@ -50,73 +143,46 @@ function Welcome() {
   };
 
   return (
-    <div className="flex min-h-dvh flex-col bg-canvas">
-      <header className="flex h-16 shrink-0 items-center bg-ink px-4 text-canvas">
-        <span className="font-display text-lg font-semibold">{brand.pos.name}</span>
-      </header>
-      <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-6 px-4 py-10">
-        {session.isPending ? <p className="text-ink-2">Opening your link…</p> : null}
-        {session.isSuccess && !session.data ? (
-          <div className="flex flex-col gap-3">
-            <h1 className="font-display text-3xl font-semibold">This link has expired</h1>
-            <p className="text-ink-2">
-              Set-up links work once, for a limited time. Call {brand.support.name} on{' '}
-              <a
-                href={`tel:${brand.support.phone.replace(/\s/g, '')}`}
-                className="num font-medium text-ink underline"
-              >
-                {brand.support.phone}
-              </a>{' '}
-              for a new one, or sign in if you have already set a password.
-            </p>
-            <Link to="/login" className="font-medium text-accent underline underline-offset-4">
-              Sign in
-            </Link>
-          </div>
-        ) : null}
-        {session.data ? (
-          <form
-            noValidate
-            className="flex flex-col gap-4"
-            onSubmit={(e) => {
-              e.preventDefault();
-              void submit();
-            }}
-          >
-            <div>
-              <h1 className="font-display text-3xl font-semibold">
-                Welcome{me.data ? `, ${me.data.name.split(' ')[0] ?? ''}` : ''}
-              </h1>
-              <p className="mt-1 text-ink-2">
-                Choose a password. You&rsquo;ll sign in with {session.data.user.email} and this
-                password from now on.
-              </p>
-            </div>
-            <Input
-              label="New password"
-              type="password"
-              autoComplete="new-password"
-              value={password}
-              onChange={(e) => {
-                setPassword(e.target.value);
-              }}
-            />
-            <Input
-              label="Type it again"
-              type="password"
-              autoComplete="new-password"
-              value={again}
-              {...(error ? { error } : {})}
-              onChange={(e) => {
-                setAgain(e.target.value);
-              }}
-            />
-            <Button type="submit" variant="accent" size="lg" busy={busy}>
-              Save password and continue
-            </Button>
-          </form>
-        ) : null}
-      </main>
-    </div>
+    <Shell>
+      <form
+        noValidate
+        className="flex flex-col gap-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void submit();
+        }}
+      >
+        <div>
+          <h1 className="font-display text-3xl font-semibold">
+            Welcome{me.data ? `, ${me.data.name.split(' ')[0] ?? ''}` : ''}
+          </h1>
+          <p className="mt-1 text-ink-2">
+            Choose a password. You&rsquo;ll sign in with {email} and this password from now on.
+          </p>
+        </div>
+        <Input
+          label="New password"
+          type="password"
+          autoComplete="new-password"
+          value={password}
+          onChange={(e) => {
+            setPassword(e.target.value);
+          }}
+        />
+        <Input
+          label="Type it again"
+          type="password"
+          autoComplete="new-password"
+          value={again}
+          {...(error ? { error } : {})}
+          onChange={(e) => {
+            setAgain(e.target.value);
+          }}
+        />
+        <Button type="submit" variant="accent" size="lg" busy={busy}>
+          Save password and continue
+        </Button>
+      </form>
+    </Shell>
   );
 }

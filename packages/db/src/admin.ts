@@ -75,6 +75,21 @@ export async function getCafe(db: AdminDb, orgId: string): Promise<CafeDetail | 
 const welcome = (posUrl: string) => `${posUrl.replace(/\/$/, '')}/welcome`;
 
 /**
+ * The link the owner gets: our own /welcome page carrying the one-time code, not Supabase's
+ * sign-in link. Nothing is used up until the owner presses Continue there, so WhatsApp and email
+ * link previews (which open links by themselves) can't spend it, and no redirect is involved.
+ */
+function setupLink(
+  posUrl: string,
+  props: { hashed_token: string; verification_type: string },
+): string {
+  const url = new URL(welcome(posUrl));
+  url.searchParams.set('token', props.hashed_token);
+  url.searchParams.set('type', props.verification_type === 'invite' ? 'invite' : 'magiclink');
+  return url.toString();
+}
+
+/**
  * Signs up a café: its owner's login, the business, outlets and first period. Returns a link the
  * owner opens to set their password. If the business can't be created, a new login is removed.
  */
@@ -122,7 +137,7 @@ export async function createCafe(
     fail(error);
   }
   const result = data as unknown as { id: string; customerCode: string };
-  return { ...result, link: link.data.properties.action_link, email };
+  return { ...result, link: setupLink(posUrl, link.data.properties), email };
 }
 
 /** A fresh one-time sign-in link for the café's owner, e.g. when the first one expired. */
@@ -141,7 +156,7 @@ export async function ownerSetupLink(
     options: { redirectTo: welcome(posUrl) },
   });
   if (link.error) throw new Error(link.error.message);
-  return { link: link.data.properties.action_link, email: owner.email };
+  return { link: setupLink(posUrl, link.data.properties), email: owner.email };
 }
 
 export async function updateCafe(db: AdminDb, orgId: string, input: UpdateCafe): Promise<void> {

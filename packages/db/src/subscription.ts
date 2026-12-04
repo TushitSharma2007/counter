@@ -14,6 +14,28 @@ export function backOfficeLocked(subscription: Subscription | undefined): boolea
   return subscription?.state === 'locked';
 }
 
+/**
+ * An owner's set-up link carries a one-time code; this spends it and signs them in. Returns the
+ * reason in words when it can't (used already, or expired).
+ */
+export async function verifySetupLink(
+  db: Db,
+  tokenHash: string,
+  type: 'invite' | 'magiclink',
+): Promise<{ ok: true } | { ok: false; reason: string }> {
+  const { data, error } = await db.auth.verifyOtp({ token_hash: tokenHash, type });
+  if (error || !data.session) {
+    const used = /expired|invalid/i.test(error?.message ?? '');
+    return {
+      ok: false,
+      reason: used
+        ? 'This link was already used, or it has expired.'
+        : 'Couldn’t open this link. Check your internet and try again.',
+    };
+  }
+  return { ok: true };
+}
+
 /** An owner who opened their set-up link chooses their password. */
 export async function setOwnPassword(db: Db, password: string): Promise<void> {
   const { error } = await db.auth.updateUser({ password });

@@ -36,7 +36,8 @@ test('sign up a café, the owner sets a password, renew it, and a lapsed café l
 
   await expect(page.getByRole('heading', { name: `${cafe} is set up` })).toBeVisible();
   const link = await page.getByRole('textbox', { name: 'Set-up link' }).inputValue();
-  expect(link).toContain('/auth/v1/verify');
+  // Our own page with the one-time code: link previews can open it without spending the code.
+  expect(link).toMatch(/\/welcome\?token=[^&]+&type=invite$/);
   await expect(page.getByRole('link', { name: 'Send on WhatsApp' })).toHaveAttribute(
     'href',
     /^https:\/\/wa\.me\/919876543210\?text=/,
@@ -47,6 +48,10 @@ test('sign up a café, the owner sets a password, renew it, and a lapsed café l
   const phone = await browser.newContext({ viewport: { width: 412, height: 915 } });
   const owner = await phone.newPage();
   await owner.goto(link);
+  // A preview (or a second look) must not spend it: reload, then Continue still works.
+  await owner.reload();
+  await expect(owner.getByRole('heading', { name: 'Welcome to Counter' })).toBeVisible();
+  await owner.getByRole('button', { name: 'Continue' }).click();
   await expect(owner.getByRole('heading', { name: 'Welcome, Meera' })).toBeVisible();
   await owner.getByLabel('New password').fill('chai-sutta-2026');
   await owner.getByLabel('Type it again').fill('chai-sutta-2026');
