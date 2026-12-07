@@ -54,6 +54,8 @@ export interface Expense {
   vendor: string | null;
   note: string | null;
   createdByName: string;
+  /** Paid from a counter's cash drawer: it is kept with that day's drawer, so it isn't edited here. */
+  fromDrawer: boolean;
 }
 
 const LIMIT = 1_000;
@@ -65,7 +67,7 @@ export async function listExpenses(
   let query = db
     .from('expenses')
     .select(
-      'id, outlet_id, spent_on, category, amount_paise, paid_via, vendor, note, profiles (full_name)',
+      'id, outlet_id, spent_on, category, amount_paise, paid_via, vendor, note, shift_id, profiles (full_name)',
     )
     .eq('org_id', orgId)
     .is('deleted_at', null)
@@ -88,7 +90,8 @@ export async function listExpenses(
       : 'cash',
     vendor: e.vendor,
     note: e.note,
-    createdByName: e.profiles.full_name,
+    createdByName: e.profiles?.full_name ?? 'Counter',
+    fromDrawer: e.shift_id !== null,
   }));
 }
 

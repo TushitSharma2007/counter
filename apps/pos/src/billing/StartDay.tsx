@@ -1,12 +1,22 @@
 import { brand } from '@repo/config/brand';
 import type { StoredShift } from '@repo/db';
-import { cashDifference, type ShiftSummary } from '@repo/pos-core';
-import { Avatar, Button, formatINR, Icon, NumberPad, PriceTag } from '@repo/ui';
+import { NOTES, reconcile, type NoteCount, type ShiftSummary } from '@repo/pos-core';
+import {
+  Avatar,
+  Button,
+  cx,
+  DenominationPad,
+  formatINR,
+  Icon,
+  NumberPad,
+  PriceTag,
+  Segmented,
+} from '@repo/ui';
 import { Printer } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import type { TopBarProps } from '../components/TopBar.tsx';
-import { LedgerRow } from '../components/Ledger.tsx';
-import { differenceText } from '../lib/cash.ts';
+import { CashCheck } from '../components/CashCheck.tsx';
+import { noteCountText, safeCount, type CountMode } from '../lib/cash.ts';
 
 function Frame({
   outletName,
@@ -58,27 +68,36 @@ type FrameProps = Omit<Parameters<typeof Frame>[0], 'children'>;
 export function StartDay({
   onStart,
   lastCountedPaise,
+  lastCount,
   ...frame
 }: FrameProps & {
-  onStart: (openingCashPaise: number) => Promise<void>;
+  onStart: (openingCashPaise: number, openingCount?: NoteCount) => Promise<void>;
   /** Yesterday's counted cash, offered as a one-tap answer. */
   lastCountedPaise?: number;
+  lastCount?: NoteCount;
 }) {
+  const [mode, setMode] = useState<CountMode>('total');
   const [value, setValue] = useState('');
+  const [count, setCount] = useState<NoteCount>({});
   const [busy, setBusy] = useState(false);
-  const paise = Number(value || '0') * 100;
+  const paise = mode === 'notes' ? (safeCount(count) ?? 0) : Number(value || '0') * 100;
 
   const start = () => {
     if (busy) return;
     setBusy(true);
-    onStart(paise).catch(() => {
+    onStart(paise, mode === 'notes' ? count : undefined).catch(() => {
       setBusy(false);
     });
   };
 
   return (
     <Frame {...frame}>
-      <div className="grid items-start gap-8 md:grid-cols-[1fr_18rem]">
+      <div
+        className={cx(
+          'grid items-start gap-8',
+          mode === 'notes' ? 'md:grid-cols-[1fr_23rem]' : 'md:grid-cols-[1fr_18rem]',
+        )}
+      >
         <div className="flex flex-col gap-4">
           <div>
             <h1 className="font-display text-3xl font-semibold">Start the day</h1>
@@ -87,6 +106,16 @@ export function StartDay({
               and the log book shows if anything is short.
             </p>
           </div>
+          <Segmented
+            label="How to count"
+            value={mode}
+            onChange={setMode}
+            options={[
+              { value: 'total', label: 'Enter the total' },
+              { value: 'notes', label: 'Count notes' },
+            ]}
+            className="md:self-start"
+          />
           <div className="flex items-baseline justify-between border-y border-line py-4">
             <span className="text-ink-2">Cash in the drawer</span>
             <PriceTag paise={paise} size="xl" className="!text-[44px]" />
@@ -96,6 +125,8 @@ export function StartDay({
               type="button"
               onClick={() => {
                 setValue(String(lastCountedPaise / 100));
+                if (lastCount) setCount(lastCount);
+                else setMode('total');
               }}
               className="h-12 self-start rounded-md border border-line-strong bg-surface px-4 text-base font-medium active:bg-sunken"
             >
@@ -112,16 +143,25 @@ export function StartDay({
             Start the day with {formatINR(paise)}
           </Button>
         </div>
-        <NumberPad
-          label="Opening cash"
-          value={value}
-          onChange={setValue}
-          doubleZero
-          maxLength={6}
-          captureKeyboard
-          onEnter={start}
-          className="self-start"
-        />
+        {mode === 'notes' ? (
+          <DenominationPad
+            label="Opening cash, note by note"
+            denominations={NOTES}
+            value={count}
+            onChange={setCount}
+          />
+        ) : (
+          <NumberPad
+            label="Opening cash"
+            value={value}
+            onChange={setValue}
+            doubleZero
+            maxLength={6}
+            captureKeyboard
+            onEnter={start}
+            className="self-start"
+          />
+        )}
       </div>
     </Frame>
   );
@@ -140,7 +180,19 @@ export function DayClosed({
   onPrint: () => void;
   onDone: () => void;
 }) {
-  const difference = cashDifference(shift.close?.countedCashPaise ?? 0, summary.expectedCashPaise);
+  const close = shift.close;
+  const check = reconcile(
+    {
+      cashPaise: summary.expectedCashPaise,
+      upiPaise: summary.expectedUpiPaise,
+      cardPaise: summary.expectedCardPaise,
+    },
+    {
+      cashPaise: close?.countedCashPaise ?? 0,
+      upiPaise: close?.countedUpiPaise ?? null,
+      cardPaise: close?.countedCardPaise ?? null,
+    },
+  );
   return (
     <Frame {...frame}>
       <div className="flex flex-col gap-4">
@@ -151,16 +203,13 @@ export function DayClosed({
             {formatINR(summary.salesPaise)} in sales. It&rsquo;s in the log book for the owner.
           </p>
         </div>
-        <div className="rounded-lg border border-line bg-surface px-4">
-          <LedgerRow label="Expected in drawer" paise={summary.expectedCashPaise} />
-          <LedgerRow label="Counted" paise={shift.close?.countedCashPaise ?? 0} />
-          <LedgerRow
-            label="Difference"
-            detail={differenceText(difference)}
-            paise={Math.abs(difference)}
-            strong
-            {...(difference < 0 ? { tone: 'danger' as const } : {})}
-          />
+        <div className="rounded-lg border border-line bg-surface px-4 py-2">
+          <CashCheck check={check} />
+          {close?.closingCount ? (
+            <p className="num border-t border-line py-2 text-sm text-ink-2">
+              Counted: {noteCountText(close.closingCount)}
+            </p>
+          ) : null}
         </div>
         <div className="grid gap-2 sm:grid-cols-2">
           <Button size="lg" onClick={onPrint}>

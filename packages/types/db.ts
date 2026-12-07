@@ -33,14 +33,14 @@ isOneToOne: false
                   ]
                 },"cash_movements": {
                   Row: {
-                    "amount_paise": number,"by_membership": string | null,"by_name": string,"created_at": string,"id": string,"kind": string,"org_id": string,"outlet_id": string,"reason": string,"shift_id": string
+                    "amount_paise": number,"by_membership": string | null,"by_name": string,"category": string | null,"created_at": string,"id": string,"kind": string,"org_id": string,"outlet_id": string,"purpose": string,"reason": string,"shift_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount_paise": number,"by_membership"?: string | null,"by_name": string,"created_at": string,"id": string,"kind": string,"org_id": string,"outlet_id": string,"reason": string,"shift_id": string
+                    "amount_paise": number,"by_membership"?: string | null,"by_name": string,"category"?: string | null,"created_at": string,"id": string,"kind": string,"org_id": string,"outlet_id": string,"purpose"?: string,"reason": string,"shift_id": string
                   }
                   Update: {
-                    "amount_paise"?: number,"by_membership"?: string | null,"by_name"?: string,"created_at"?: string,"id"?: string,"kind"?: string,"org_id"?: string,"outlet_id"?: string,"reason"?: string,"shift_id"?: string
+                    "amount_paise"?: number,"by_membership"?: string | null,"by_name"?: string,"category"?: string | null,"created_at"?: string,"id"?: string,"kind"?: string,"org_id"?: string,"outlet_id"?: string,"purpose"?: string,"reason"?: string,"shift_id"?: string
                   }
                   Relationships: [
                     {
@@ -237,14 +237,14 @@ isOneToOne: false
                   ]
                 },"expenses": {
                   Row: {
-                    "amount_paise": number,"category": string,"created_at": string,"created_by": string,"deleted_at": string | null,"id": string,"note": string | null,"org_id": string,"outlet_id": string | null,"paid_via": string,"spent_on": string,"updated_at": string,"vendor": string | null
+                    "amount_paise": number,"category": string,"created_at": string,"created_by": string | null,"deleted_at": string | null,"id": string,"note": string | null,"org_id": string,"outlet_id": string | null,"paid_via": string,"shift_id": string | null,"spent_on": string,"updated_at": string,"vendor": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount_paise": number,"category": string,"created_at"?: string,"created_by"?: string,"deleted_at"?: string | null,"id": string,"note"?: string | null,"org_id": string,"outlet_id"?: string | null,"paid_via": string,"spent_on": string,"updated_at"?: string,"vendor"?: string | null
+                    "amount_paise": number,"category": string,"created_at"?: string,"created_by"?: string | null,"deleted_at"?: string | null,"id": string,"note"?: string | null,"org_id": string,"outlet_id"?: string | null,"paid_via": string,"shift_id"?: string | null,"spent_on": string,"updated_at"?: string,"vendor"?: string | null
                   }
                   Update: {
-                    "amount_paise"?: number,"category"?: string,"created_at"?: string,"created_by"?: string,"deleted_at"?: string | null,"id"?: string,"note"?: string | null,"org_id"?: string,"outlet_id"?: string | null,"paid_via"?: string,"spent_on"?: string,"updated_at"?: string,"vendor"?: string | null
+                    "amount_paise"?: number,"category"?: string,"created_at"?: string,"created_by"?: string | null,"deleted_at"?: string | null,"id"?: string,"note"?: string | null,"org_id"?: string,"outlet_id"?: string | null,"paid_via"?: string,"shift_id"?: string | null,"spent_on"?: string,"updated_at"?: string,"vendor"?: string | null
                   }
                   Relationships: [
                     {
@@ -981,14 +981,14 @@ isOneToOne: false
                   ]
                 },"shifts": {
                   Row: {
-                    "business_date": string,"closed_at": string | null,"closed_by": string | null,"closed_by_name": string | null,"counted_cash_paise": number | null,"device_id": string,"expected_cash_paise": number | null,"id": string,"note": string | null,"opened_at": string,"opened_by": string | null,"opened_by_name": string,"opening_cash_paise": number,"org_id": string,"outlet_id": string,"synced_at": string
+                    "business_date": string,"closed_at": string | null,"closed_by": string | null,"closed_by_name": string | null,"closing_count": Json | null,"counted_card_paise": number | null,"counted_cash_paise": number | null,"counted_upi_paise": number | null,"device_id": string,"expected_cash_paise": number | null,"id": string,"note": string | null,"opened_at": string,"opened_by": string | null,"opened_by_name": string,"opening_cash_paise": number,"opening_count": Json | null,"org_id": string,"outlet_id": string,"synced_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "business_date": string,"closed_at"?: string | null,"closed_by"?: string | null,"closed_by_name"?: string | null,"counted_cash_paise"?: number | null,"device_id": string,"expected_cash_paise"?: number | null,"id": string,"note"?: string | null,"opened_at": string,"opened_by"?: string | null,"opened_by_name": string,"opening_cash_paise": number,"org_id": string,"outlet_id": string,"synced_at"?: string
+                    "business_date": string,"closed_at"?: string | null,"closed_by"?: string | null,"closed_by_name"?: string | null,"closing_count"?: Json | null,"counted_card_paise"?: number | null,"counted_cash_paise"?: number | null,"counted_upi_paise"?: number | null,"device_id": string,"expected_cash_paise"?: number | null,"id": string,"note"?: string | null,"opened_at": string,"opened_by"?: string | null,"opened_by_name": string,"opening_cash_paise": number,"opening_count"?: Json | null,"org_id": string,"outlet_id": string,"synced_at"?: string
                   }
                   Update: {
-                    "business_date"?: string,"closed_at"?: string | null,"closed_by"?: string | null,"closed_by_name"?: string | null,"counted_cash_paise"?: number | null,"device_id"?: string,"expected_cash_paise"?: number | null,"id"?: string,"note"?: string | null,"opened_at"?: string,"opened_by"?: string | null,"opened_by_name"?: string,"opening_cash_paise"?: number,"org_id"?: string,"outlet_id"?: string,"synced_at"?: string
+                    "business_date"?: string,"closed_at"?: string | null,"closed_by"?: string | null,"closed_by_name"?: string | null,"closing_count"?: Json | null,"counted_card_paise"?: number | null,"counted_cash_paise"?: number | null,"counted_upi_paise"?: number | null,"device_id"?: string,"expected_cash_paise"?: number | null,"id"?: string,"note"?: string | null,"opened_at"?: string,"opened_by"?: string | null,"opened_by_name"?: string,"opening_cash_paise"?: number,"opening_count"?: Json | null,"org_id"?: string,"outlet_id"?: string,"synced_at"?: string
                   }
                   Relationships: [
                     {
@@ -1126,7 +1126,7 @@ isOneToOne: false
           Views: {
             "shift_summaries": {
                   Row: {
-                    "advance_used_paise": number | null,"advances_received_paise": number | null,"bills": number | null,"business_date": string,"card_sales_paise": number | null,"cash_in_paise": number | null,"cash_out_paise": number | null,"cash_sales_paise": number | null,"closed_at": string | null,"closed_by_name": string | null,"counted_cash_paise": number | null,"device_code": string,"device_id": string,"device_label": string,"difference_paise": number | null,"due_sales_paise": number | null,"dues_received_paise": number | null,"expected_cash_paise": number | null,"id": string,"note": string | null,"opened_at": string,"opened_by_name": string,"opening_cash_paise": number,"org_id": string,"outlet_id": string,"receipts_card_paise": number | null,"receipts_cash_paise": number | null,"receipts_upi_paise": number | null,"refunds_paise": number | null,"sales_paise": number | null,"upi_sales_paise": number | null,"void_paise": number | null,"voids": number | null
+                    "advance_used_paise": number | null,"advances_received_paise": number | null,"bills": number | null,"business_date": string,"card_sales_paise": number | null,"cash_in_paise": number | null,"cash_out_paise": number | null,"cash_sales_paise": number | null,"closed_at": string | null,"closed_by_name": string | null,"closing_count": Json | null,"counted_card_paise": number | null,"counted_cash_paise": number | null,"counted_upi_paise": number | null,"device_code": string,"device_id": string,"device_label": string,"difference_paise": number | null,"drawer_expense_paise": number | null,"due_sales_paise": number | null,"dues_received_paise": number | null,"expected_card_paise": number | null,"expected_cash_paise": number | null,"expected_upi_paise": number | null,"id": string,"note": string | null,"opened_at": string,"opened_by_name": string,"opening_cash_paise": number,"opening_count": Json | null,"org_id": string,"outlet_id": string,"receipts_card_paise": number | null,"receipts_cash_paise": number | null,"receipts_upi_paise": number | null,"refunds_paise": number | null,"sales_paise": number | null,"top_up_paise": number | null,"upi_sales_paise": number | null,"void_paise": number | null,"voids": number | null,"withdrawal_paise": number | null
                   }
                   ComputedFields: never
                   Relationships: [

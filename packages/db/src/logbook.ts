@@ -1,6 +1,6 @@
 // The log book (CLAUDE.md §5 item 5): every counter tablet's day at an outlet, one page per day,
 // with the cash in and out behind it. Read-only; tablets write it through record_shift.
-import type { CashMovement } from '@repo/pos-core';
+import type { CashMovement, CashPurpose, NoteCount } from '@repo/pos-core';
 import type { Db } from './client.ts';
 
 export interface LogBookShift {
@@ -12,7 +12,18 @@ export interface LogBookShift {
   openedByName: string;
   openingCashPaise: number;
   /** Not closed yet when undefined. */
-  closed?: { at: string; byName: string; countedCashPaise: number; differencePaise: number };
+  closed?: {
+    at: string;
+    byName: string;
+    countedCashPaise: number;
+    differencePaise: number;
+    /** Counted note by note, when the counter did. */
+    count: NoteCount | null;
+    /** UPI and card as received (the UPI app, the card machine's settlement); null when not checked. */
+    countedUpiPaise: number | null;
+    countedCardPaise: number | null;
+  };
+  openingCount: NoteCount | null;
   note: string | null;
   bills: number;
   salesPaise: number;
@@ -32,6 +43,12 @@ export interface LogBookShift {
   refundsPaise: number;
   /** Dues and advances taken in cash, less advances given back in cash. */
   receiptsCashPaise: number;
+  /** What UPI and card should add up to: sales plus dues and advances taken that way. */
+  expectedUpiPaise: number;
+  expectedCardPaise: number;
+  topUpPaise: number;
+  withdrawalPaise: number;
+  drawerExpensePaise: number;
 }
 
 export interface LogBookDay {
@@ -44,6 +61,16 @@ export interface LogBookDay {
 }
 
 const DAYS = 60;
+
+/** A stored note count, kept only if it looks like one (the database checks it on the way in). */
+function noteCount(v: unknown): NoteCount | null {
+  if (v === null || typeof v !== 'object' || Array.isArray(v)) return null;
+  const out: Record<string, number> = {};
+  for (const [k, n] of Object.entries(v)) if (typeof n === 'number') out[k] = n;
+  return out;
+}
+
+const PURPOSES: readonly string[] = ['other', 'top_up', 'withdrawal', 'expense'];
 
 /** The most recent days with a drawer at this outlet, newest first. */
 export async function fetchLogBook(db: Db, outletId: string): Promise<LogBookDay[]> {
@@ -73,9 +100,13 @@ export async function fetchLogBook(db: Db, outletId: string): Promise<LogBookDay
               byName: r.closed_by_name ?? '',
               countedCashPaise: r.counted_cash_paise,
               differencePaise: r.difference_paise ?? 0,
+              count: noteCount(r.closing_count),
+              countedUpiPaise: r.counted_upi_paise,
+              countedCardPaise: r.counted_card_paise,
             },
           }
         : {}),
+      openingCount: noteCount(r.opening_count),
       note: r.note,
       bills: r.bills ?? 0,
       salesPaise: r.sales_paise ?? 0,
@@ -93,6 +124,11 @@ export async function fetchLogBook(db: Db, outletId: string): Promise<LogBookDay
       advancesReceivedPaise: r.advances_received_paise ?? 0,
       refundsPaise: r.refunds_paise ?? 0,
       receiptsCashPaise: r.receipts_cash_paise ?? 0,
+      expectedUpiPaise: r.expected_upi_paise ?? 0,
+      expectedCardPaise: r.expected_card_paise ?? 0,
+      topUpPaise: r.top_up_paise ?? 0,
+      withdrawalPaise: r.withdrawal_paise ?? 0,
+      drawerExpensePaise: r.drawer_expense_paise ?? 0,
     };
     const day = days.get(shift.businessDate) ?? {
       businessDate: shift.businessDate,
@@ -115,7 +151,9 @@ export async function fetchCashMovements(db: Db, shiftIds: string[]): Promise<Ca
   if (shiftIds.length === 0) return [];
   const { data, error } = await db
     .from('cash_movements')
-    .select('id, shift_id, kind, amount_paise, reason, by_membership, by_name, created_at')
+    .select(
+      'id, shift_id, kind, purpose, category, amount_paise, reason, by_membership, by_name, created_at',
+    )
     .in('shift_id', shiftIds)
     .order('created_at', { ascending: true })
     .limit(500);
@@ -124,6 +162,10 @@ export async function fetchCashMovements(db: Db, shiftIds: string[]): Promise<Ca
     id: m.id,
     shiftId: m.shift_id,
     kind: m.kind === 'in' ? 'in' : 'out',
+    ...(PURPOSES.includes(m.purpose) && m.purpose !== 'other'
+      ? { purpose: m.purpose as CashPurpose }
+      : {}),
+    ...(m.category ? { category: m.category } : {}),
     amountPaise: m.amount_paise,
     reason: m.reason,
     by: m.by_membership,

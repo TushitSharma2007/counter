@@ -2,6 +2,7 @@
 // cash in/out with a reason, closed by counting again. What's expected in the drawer:
 // opening cash + cash taken on paid bills (not change) + cash in - cash out.
 import { businessDate, uuidv7, type OrderPayload } from './order.ts';
+import { countPaise, tidyCount, type NoteCount } from './count.ts';
 import type { Receipt } from './receipt.ts';
 
 export interface ShiftOpen {
@@ -12,7 +13,15 @@ export interface ShiftOpen {
   openedBy: string | null;
   openedByName: string;
   openingCashPaise: number;
+  /** Counted note by note, when it was. */
+  openingCount?: NoteCount;
 }
+
+/**
+ * What a cash movement was for. A top-up brings change in; a withdrawal is the owner taking cash;
+ * an expense is paid from the drawer (and is also kept in Expenses).
+ */
+export type CashPurpose = 'other' | 'top_up' | 'withdrawal' | 'expense';
 
 export interface CashMovement {
   id: string;
@@ -23,6 +32,10 @@ export interface CashMovement {
   by: string | null;
   byName: string;
   at: string;
+  /** Missing on movements made before day close v2: 'other'. */
+  purpose?: CashPurpose;
+  /** An expense's category, e.g. "Milk". */
+  category?: string;
 }
 
 export interface ShiftClose {
@@ -33,6 +46,10 @@ export interface ShiftClose {
   countedCashPaise: number;
   expectedCashPaise: number;
   note: string | null;
+  closingCount?: NoteCount;
+  /** What reached the UPI app / bank, and the card machine's total; null when not checked. */
+  countedUpiPaise?: number | null;
+  countedCardPaise?: number | null;
 }
 
 /** What the outbox sends to `record_shift`, in the order it happened. */
@@ -57,12 +74,17 @@ function checkAmount(paise: number, allowZero: boolean): void {
 export function openShift(input: {
   deviceId: string;
   openingCashPaise: number;
+  /** When counted note by note: must add up to the opening cash. */
+  openingCount?: NoteCount;
   by: Who;
   now: string;
   dayCloseHour?: number;
   newId?: () => string;
 }): ShiftOpen {
   checkAmount(input.openingCashPaise, true);
+  if (input.openingCount && countPaise(input.openingCount) !== input.openingCashPaise) {
+    throw new RangeError('The note count doesn’t add up to the opening cash');
+  }
   return {
     id: (input.newId ?? uuidv7)(),
     deviceId: input.deviceId,
@@ -71,6 +93,7 @@ export function openShift(input: {
     openedBy: input.by.membershipId,
     openedByName: input.by.name,
     openingCashPaise: input.openingCashPaise,
+    ...(input.openingCount ? { openingCount: tidyCount(input.openingCount) } : {}),
   };
 }
 
@@ -79,6 +102,8 @@ export function cashMovement(input: {
   kind: CashMovement['kind'];
   amountPaise: number;
   reason: string;
+  purpose?: CashPurpose;
+  category?: string;
   by: Who;
   now: string;
   newId?: () => string;
@@ -86,6 +111,17 @@ export function cashMovement(input: {
   checkAmount(input.amountPaise, false);
   const reason = input.reason.trim();
   if (reason.length === 0 || reason.length > 200) throw new RangeError('A reason is needed');
+  const purpose = input.purpose ?? 'other';
+  if (
+    (purpose === 'top_up' && input.kind !== 'in') ||
+    ((purpose === 'withdrawal' || purpose === 'expense') && input.kind !== 'out')
+  ) {
+    throw new RangeError(`A ${purpose} can't be cash ${input.kind}`);
+  }
+  const category = input.category?.trim() ?? '';
+  if (purpose === 'expense' && (category.length === 0 || category.length > 40)) {
+    throw new RangeError('An expense needs its category');
+  }
   return {
     id: (input.newId ?? uuidv7)(),
     shiftId: input.shiftId,
@@ -95,6 +131,8 @@ export function cashMovement(input: {
     by: input.by.membershipId,
     byName: input.by.name,
     at: input.now,
+    ...(purpose === 'other' ? {} : { purpose }),
+    ...(purpose === 'expense' ? { category } : {}),
   };
 }
 
@@ -122,6 +160,15 @@ export interface ShiftSummary {
   refundsPaise: number;
   /** Receipts in cash (dues and advances) less cash refunds: part of the drawer. */
   receiptsCashPaise: number;
+  /** Dues and advances taken by UPI / card (less refunds): they reach the bank, not the drawer. */
+  receiptsUpiPaise: number;
+  receiptsCardPaise: number;
+  /** What should have reached the bank by UPI, and by card: sales plus receipts. */
+  expectedUpiPaise: number;
+  expectedCardPaise: number;
+  topUpPaise: number;
+  withdrawalPaise: number;
+  drawerExpensePaise: number;
   cashInPaise: number;
   cashOutPaise: number;
   expectedCashPaise: number;
@@ -129,7 +176,7 @@ export interface ShiftSummary {
 
 export function summariseShift(
   shift: Pick<ShiftOpen, 'openingCashPaise'>,
-  movements: readonly Pick<CashMovement, 'kind' | 'amountPaise'>[],
+  movements: readonly Pick<CashMovement, 'kind' | 'amountPaise' | 'purpose'>[],
   bills: readonly ShiftBill[],
   receipts: readonly Pick<Receipt, 'kind' | 'mode' | 'amountPaise'>[] = [],
 ): ShiftSummary {
@@ -147,6 +194,13 @@ export function summariseShift(
     advancesReceivedPaise: 0,
     refundsPaise: 0,
     receiptsCashPaise: 0,
+    receiptsUpiPaise: 0,
+    receiptsCardPaise: 0,
+    expectedUpiPaise: 0,
+    expectedCardPaise: 0,
+    topUpPaise: 0,
+    withdrawalPaise: 0,
+    drawerExpensePaise: 0,
     cashInPaise: 0,
     cashOutPaise: 0,
     expectedCashPaise: 0,
@@ -171,14 +225,21 @@ export function summariseShift(
   for (const m of movements) {
     if (m.kind === 'in') s.cashInPaise += m.amountPaise;
     else s.cashOutPaise += m.amountPaise;
+    if (m.purpose === 'top_up') s.topUpPaise += m.amountPaise;
+    else if (m.purpose === 'withdrawal') s.withdrawalPaise += m.amountPaise;
+    else if (m.purpose === 'expense') s.drawerExpensePaise += m.amountPaise;
   }
   for (const r of receipts) {
     if (r.kind === 'due') s.duesReceivedPaise += r.amountPaise;
     else if (r.kind === 'advance') s.advancesReceivedPaise += r.amountPaise;
     else s.refundsPaise += r.amountPaise;
-    if (r.mode === 'cash')
-      s.receiptsCashPaise += r.kind === 'refund' ? -r.amountPaise : r.amountPaise;
+    const signed = r.kind === 'refund' ? -r.amountPaise : r.amountPaise;
+    if (r.mode === 'cash') s.receiptsCashPaise += signed;
+    else if (r.mode === 'upi') s.receiptsUpiPaise += signed;
+    else s.receiptsCardPaise += signed;
   }
+  s.expectedUpiPaise = s.upiSalesPaise + s.receiptsUpiPaise;
+  s.expectedCardPaise = s.cardSalesPaise + s.receiptsCardPaise;
   s.expectedCashPaise =
     shift.openingCashPaise +
     s.cashSalesPaise +
@@ -193,10 +254,19 @@ export function closeShift(input: {
   countedCashPaise: number;
   expectedCashPaise: number;
   note?: string;
+  closingCount?: NoteCount;
+  countedUpiPaise?: number | null;
+  countedCardPaise?: number | null;
   by: Who;
   now: string;
 }): ShiftClose {
   checkAmount(input.countedCashPaise, true);
+  if (input.closingCount && countPaise(input.closingCount) !== input.countedCashPaise) {
+    throw new RangeError('The note count doesn’t add up to the cash counted');
+  }
+  for (const v of [input.countedUpiPaise, input.countedCardPaise]) {
+    if (v !== undefined && v !== null) checkAmount(v, true);
+  }
   const note = input.note?.trim() ?? '';
   if (note.length > 500) throw new RangeError('The note is too long');
   return {
@@ -207,6 +277,9 @@ export function closeShift(input: {
     countedCashPaise: input.countedCashPaise,
     expectedCashPaise: input.expectedCashPaise,
     note: note === '' ? null : note,
+    ...(input.closingCount ? { closingCount: tidyCount(input.closingCount) } : {}),
+    countedUpiPaise: input.countedUpiPaise ?? null,
+    countedCardPaise: input.countedCardPaise ?? null,
   };
 }
 

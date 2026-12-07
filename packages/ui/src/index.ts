@@ -19,6 +19,7 @@ export {
   DialogTrigger,
   type DialogContentProps,
 } from './components/Dialog.tsx';
+export { DenominationPad, type DenominationPadProps } from './components/DenominationPad.tsx';
 export { FoodMark, type FoodType } from './components/FoodMark.tsx';
 export { Icon, ICON_STROKE, type IconProps } from './components/Icon.tsx';
 export { Input, type InputProps } from './components/Input.tsx';

@@ -44,6 +44,17 @@ export {
   type TakenBy,
 } from './logic/order.ts';
 export {
+  countPaise,
+  NOTES,
+  reconcile,
+  tidyCount,
+  type CheckedMode,
+  type ModeCheck,
+  type Note,
+  type NoteCount,
+  type Reconciliation,
+} from './logic/count.ts';
+export {
   advanceHeld,
   applyAdvance,
   makeReceipt,
@@ -58,6 +69,7 @@ export {
   openShift,
   summariseShift,
   type CashMovement,
+  type CashPurpose,
   type ShiftBill,
   type ShiftClose,
   type ShiftEvent,

@@ -1,21 +1,41 @@
 import type { StoredShift } from '@repo/db';
-import { cashDifference, type CashMovement, type ShiftSummary } from '@repo/pos-core';
+import {
+  NOTES,
+  reconcile,
+  type CashMovement,
+  type CashPurpose,
+  type NoteCount,
+  type ShiftSummary,
+} from '@repo/pos-core';
 import {
   Button,
   cx,
+  DenominationPad,
   formatINR,
   Icon,
   Input,
   NumberPad,
+  parseRupees,
   PriceTag,
+  Segmented,
   Sheet,
   SheetContent,
   toast,
 } from '@repo/ui';
 import { ArrowLeft } from 'lucide-react';
 import { useState } from 'react';
+import { CashCheck } from '../components/CashCheck.tsx';
 import { LedgerRow } from '../components/Ledger.tsx';
-import { CASH_REASONS, differenceText } from '../lib/cash.ts';
+import {
+  CASH_REASONS,
+  DRAWER_EXPENSES,
+  movementKind,
+  movementLabel,
+  PURPOSES,
+  safeCount,
+  type CountMode,
+} from '../lib/cash.ts';
+import type { CloseInput, MoveInput } from './drawer.ts';
 
 const time = new Intl.DateTimeFormat('en-IN', {
   hour: 'numeric',
@@ -45,8 +65,8 @@ export function DrawerSheet({
   shift: StoredShift;
   summary: ShiftSummary;
   onClose: () => void;
-  onMove: (kind: CashMovement['kind'], amountPaise: number, reason: string) => Promise<void>;
-  onCloseDay: (countedCashPaise: number, note: string) => Promise<void>;
+  onMove: (movement: MoveInput) => Promise<void>;
+  onCloseDay: (counted: CloseInput) => Promise<void>;
 }) {
   const [view, setView] = useState<View>('summary');
 
@@ -95,8 +115,8 @@ export function DrawerSheet({
               {shift.movements.map((m) => (
                 <LedgerRow
                   key={m.id}
-                  label={m.reason}
-                  detail={`${m.kind === 'in' ? 'Cash in' : 'Cash out'} · ${time.format(new Date(m.at))} · ${m.byName}`}
+                  label={movementLabel(m)}
+                  detail={`${movementKind(m)} · ${time.format(new Date(m.at))} · ${m.byName}`}
                   paise={m.amountPaise}
                   sign={m.kind === 'in' ? '+' : '−'}
                 />
@@ -148,6 +168,12 @@ export function DrawerSheet({
                   </dd>
                 </div>
               ) : null}
+              {summary.drawerExpensePaise > 0 ? (
+                <div>
+                  <dt className="text-sm text-ink-2">Expenses paid</dt>
+                  <dd className="num font-medium">{formatINR(summary.drawerExpensePaise)}</dd>
+                </div>
+              ) : null}
               <div>
                 <dt className="text-sm text-ink-2">Bills</dt>
                 <dd className="num font-medium">{summary.bills}</dd>
@@ -177,11 +203,11 @@ export function DrawerSheet({
             onBack={() => {
               setView('summary');
             }}
-            onSave={async (amount, reason) => {
-              await onMove(view, amount, reason);
+            onSave={async (movement) => {
+              await onMove(movement);
               toast({
-                title: view === 'in' ? 'Cash in noted' : 'Cash out noted',
-                description: `${formatINR(amount)} · ${reason}`,
+                title: `${movementKind(movement)} noted`,
+                description: `${formatINR(movement.amountPaise)} · ${movementLabel(movement)}`,
                 tone: 'success',
               });
               setView('summary');
@@ -191,12 +217,12 @@ export function DrawerSheet({
 
         {view === 'close' ? (
           <CloseForm
-            expectedPaise={summary.expectedCashPaise}
+            summary={summary}
             onBack={() => {
               setView('summary');
             }}
-            onSave={async (counted, note) => {
-              await onCloseDay(counted, note);
+            onSave={async (counted) => {
+              await onCloseDay(counted);
               setView('summary');
             }}
           />
@@ -215,6 +241,44 @@ function BackButton({ onBack }: { onBack: () => void }) {
   );
 }
 
+function Chips({
+  label,
+  options,
+  value,
+  onPick,
+}: {
+  label: string;
+  options: readonly string[];
+  value: string;
+  onPick: (v: string) => void;
+}) {
+  return (
+    <fieldset className="flex flex-col gap-2">
+      <legend className="mb-2 text-sm font-medium">{label}</legend>
+      <div className="flex flex-wrap gap-2">
+        {options.map((r) => (
+          <button
+            key={r}
+            type="button"
+            aria-pressed={value === r}
+            onClick={() => {
+              onPick(r);
+            }}
+            className={cx(
+              'h-11 rounded-md border px-3 text-sm font-medium',
+              value === r
+                ? 'border-accent bg-accent-soft'
+                : 'border-line-strong bg-surface active:bg-sunken',
+            )}
+          >
+            {r}
+          </button>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
 function MoveForm({
   kind,
   onBack,
@@ -222,18 +286,38 @@ function MoveForm({
 }: {
   kind: CashMovement['kind'];
   onBack: () => void;
-  onSave: (amountPaise: number, reason: string) => Promise<void>;
+  onSave: (movement: MoveInput) => Promise<void>;
 }) {
+  const [purpose, setPurpose] = useState<CashPurpose>(kind === 'in' ? 'top_up' : 'expense');
   const [amount, setAmount] = useState('');
+  const [category, setCategory] = useState('');
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const paise = Number(amount || '0') * 100;
-  const ok = paise > 0 && reason.trim().length > 0 && !busy;
+  const typed = reason.trim();
+  // Top-ups and withdrawals say what they are; a note is optional. An expense's category is its
+  // reason unless something is typed (e.g. who was paid); anything else needs a reason.
+  const finalReason =
+    purpose === 'top_up'
+      ? typed || 'Change top-up'
+      : purpose === 'withdrawal'
+        ? typed || 'Owner took cash'
+        : purpose === 'expense'
+          ? typed || category
+          : typed;
+  const ok =
+    paise > 0 && finalReason.length > 0 && (purpose !== 'expense' || category !== '') && !busy;
 
   const save = () => {
     if (!ok) return;
     setBusy(true);
-    onSave(paise, reason.trim()).catch(() => {
+    onSave({
+      kind,
+      purpose,
+      ...(purpose === 'expense' ? { category } : {}),
+      amountPaise: paise,
+      reason: finalReason,
+    }).catch(() => {
       setBusy(false);
       toast({ title: 'Couldn’t save', tone: 'danger' });
     });
@@ -242,6 +326,16 @@ function MoveForm({
   return (
     <div className="flex flex-col gap-4">
       <BackButton onBack={onBack} />
+      <Segmented
+        label={kind === 'in' ? 'Cash in for' : 'Cash out for'}
+        size="lg"
+        value={purpose}
+        options={PURPOSES[kind]}
+        onChange={(next) => {
+          setPurpose(next);
+          setReason('');
+        }}
+      />
       <div className="flex items-baseline justify-between border-b border-line pb-3">
         <span className="text-ink-2">{kind === 'in' ? 'Put into the drawer' : 'Taken out'}</span>
         <PriceTag paise={paise} size="xl" />
@@ -253,39 +347,42 @@ function MoveForm({
         doubleZero
         maxLength={6}
       />
-      <fieldset className="flex flex-col gap-2">
-        <legend className="mb-2 text-sm font-medium">Reason</legend>
-        <div className="flex flex-wrap gap-2">
-          {CASH_REASONS[kind].map((r) => (
-            <button
-              key={r}
-              type="button"
-              aria-pressed={reason === r}
-              onClick={() => {
-                setReason(r);
-              }}
-              className={cx(
-                'h-11 rounded-md border px-3 text-sm font-medium',
-                reason === r
-                  ? 'border-accent bg-accent-soft'
-                  : 'border-line-strong bg-surface active:bg-sunken',
-              )}
-            >
-              {r}
-            </button>
-          ))}
-        </div>
-        <Input
-          label="Or type a reason"
-          hideLabel
-          placeholder="Or type a reason"
-          value={reason}
-          maxLength={200}
-          onChange={(e) => {
-            setReason(e.target.value);
-          }}
+      {purpose === 'expense' ? (
+        <Chips
+          label="What was it for?"
+          options={DRAWER_EXPENSES}
+          value={category}
+          onPick={setCategory}
         />
-      </fieldset>
+      ) : null}
+      {purpose === 'other' ? (
+        <Chips label="Reason" options={CASH_REASONS[kind]} value={reason} onPick={setReason} />
+      ) : null}
+      <Input
+        label={
+          purpose === 'other'
+            ? 'Or type a reason'
+            : purpose === 'expense'
+              ? 'Paid to, or a note (optional)'
+              : 'Note (optional)'
+        }
+        hideLabel={purpose === 'other'}
+        placeholder={
+          purpose === 'other'
+            ? 'Or type a reason'
+            : purpose === 'expense'
+              ? 'e.g. Sanchi milk, 20 litres'
+              : ''
+        }
+        value={purpose === 'other' && CASH_REASONS[kind].some((r) => r === reason) ? '' : reason}
+        maxLength={200}
+        onChange={(e) => {
+          setReason(e.target.value);
+        }}
+      />
+      {purpose === 'expense' ? (
+        <p className="text-sm text-ink-2">It also goes into Expenses for the owner.</p>
+      ) : null}
       <Button variant="accent" size="lg" disabled={!ok} onClick={save}>
         {kind === 'in' ? 'Note cash in' : 'Note cash out'} · {formatINR(paise)}
       </Button>
@@ -293,65 +390,140 @@ function MoveForm({
   );
 }
 
+/** A rupee field for UPI and card: blank means "not checked". */
+function received(text: string): number | null | undefined {
+  if (text.trim() === '') return null;
+  return parseRupees(text);
+}
+
 function CloseForm({
-  expectedPaise,
+  summary,
   onBack,
   onSave,
 }: {
-  expectedPaise: number;
+  summary: ShiftSummary;
   onBack: () => void;
-  onSave: (countedPaise: number, note: string) => Promise<void>;
+  onSave: (counted: CloseInput) => Promise<void>;
 }) {
+  const [mode, setMode] = useState<CountMode>('notes');
   const [counted, setCounted] = useState('');
+  const [count, setCount] = useState<NoteCount>({});
+  const [upi, setUpi] = useState('');
+  const [card, setCard] = useState('');
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
-  const paise = Number(counted || '0') * 100;
-  const difference = cashDifference(paise, expectedPaise);
-  const ok = counted !== '' && !busy;
+
+  const cashPaise = mode === 'notes' ? (safeCount(count) ?? 0) : Number(counted || '0') * 100;
+  const cashDone = mode === 'notes' ? Object.values(count).some((n) => n > 0) : counted !== '';
+  const upiPaise = received(upi);
+  const cardPaise = received(card);
+  const check = reconcile(
+    {
+      cashPaise: summary.expectedCashPaise,
+      upiPaise: summary.expectedUpiPaise,
+      cardPaise: summary.expectedCardPaise,
+    },
+    {
+      cashPaise: cashDone ? cashPaise : null,
+      upiPaise: upiPaise ?? null,
+      cardPaise: cardPaise ?? null,
+    },
+  );
+  const ok = cashDone && upiPaise !== undefined && cardPaise !== undefined && !busy;
+  const short = check.final.differencePaise < 0;
 
   const save = () => {
     if (!ok) return;
     setBusy(true);
-    onSave(paise, note).catch(() => {
+    onSave({
+      countedCashPaise: cashPaise,
+      ...(mode === 'notes' ? { closingCount: count } : {}),
+      countedUpiPaise: upiPaise,
+      countedCardPaise: cardPaise,
+      note,
+    }).catch(() => {
       setBusy(false);
       toast({ title: 'Couldn’t close the day', tone: 'danger' });
     });
   };
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-5">
       <BackButton onBack={onBack} />
-      <p className="text-ink-2">Count every note and coin in the drawer, then enter the total.</p>
-      <div>
-        <div className="flex items-baseline justify-between border-b border-line py-2">
-          <span className="text-ink-2">Counted</span>
-          <PriceTag paise={paise} size="xl" />
+      <section aria-labelledby="close-cash" className="flex flex-col gap-3">
+        <div className="flex items-baseline justify-between">
+          <h3 id="close-cash" className="font-display text-xl font-semibold">
+            Cash in the drawer
+          </h3>
+          <PriceTag paise={cashPaise} size="lg" />
         </div>
-        <div className="flex items-baseline justify-between py-2">
-          <span className="text-ink-2">
-            {counted === '' ? 'Difference' : differenceText(difference)}
-          </span>
-          <PriceTag
-            paise={Math.abs(difference)}
-            size="lg"
-            className={cx(
-              counted === '' && 'text-ink-3',
-              counted !== '' && difference < 0 && 'text-danger',
-              counted !== '' && difference === 0 && 'text-success',
-            )}
+        <Segmented
+          label="How to count"
+          value={mode}
+          onChange={setMode}
+          options={[
+            { value: 'notes', label: 'Count notes' },
+            { value: 'total', label: 'Enter the total' },
+          ]}
+        />
+        {mode === 'notes' ? (
+          <DenominationPad
+            label="Cash counted, note by note"
+            denominations={NOTES}
+            value={count}
+            onChange={setCount}
+          />
+        ) : (
+          <NumberPad
+            label="Counted cash"
+            value={counted}
+            onChange={setCounted}
+            doubleZero
+            maxLength={6}
+          />
+        )}
+      </section>
+
+      <section aria-labelledby="close-bank" className="flex flex-col gap-3">
+        <div>
+          <h3 id="close-bank" className="font-display text-xl font-semibold">
+            UPI and card
+          </h3>
+          <p className="text-sm text-ink-2">
+            From the UPI app and the card machine&rsquo;s settlement. Leave blank to skip.
+          </p>
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <Input
+            label="UPI received"
+            prefix="₹"
+            numeric
+            inputMode="decimal"
+            value={upi}
+            onChange={(e) => {
+              setUpi(e.target.value);
+            }}
+            {...(upiPaise === undefined ? { error: 'Enter the amount in rupees' } : {})}
+          />
+          <Input
+            label="Card total"
+            prefix="₹"
+            numeric
+            inputMode="decimal"
+            value={card}
+            onChange={(e) => {
+              setCard(e.target.value);
+            }}
+            {...(cardPaise === undefined ? { error: 'Enter the amount in rupees' } : {})}
           />
         </div>
-      </div>
-      <NumberPad
-        label="Counted cash"
-        value={counted}
-        onChange={setCounted}
-        doubleZero
-        maxLength={6}
-      />
+      </section>
+
+      <CashCheck check={check} />
+
       <Input
         label="Note for the owner (optional)"
-        placeholder={difference < 0 ? 'e.g. gave ₹50 change from my pocket' : ''}
+        placeholder={short ? 'e.g. gave ₹50 change from my pocket' : ''}
         value={note}
         maxLength={500}
         onChange={(e) => {

@@ -315,10 +315,16 @@ function ExpensesPage() {
                       <li key={e.id} className="border-b border-line last:border-0">
                         <button
                           type="button"
+                          disabled={e.fromDrawer}
+                          title={
+                            e.fromDrawer
+                              ? 'Paid from the cash drawer; kept with that day'
+                              : undefined
+                          }
                           onClick={() => {
                             setDraft({ existing: e, spentOn: e.spentOn, outletId: e.outletId });
                           }}
-                          className="flex w-full items-center gap-3 py-2.5 text-left active:bg-sunken"
+                          className="flex w-full items-center gap-3 py-2.5 text-left active:bg-sunken disabled:active:bg-transparent"
                         >
                           <div className="min-w-0 flex-1">
                             <p className="font-medium">

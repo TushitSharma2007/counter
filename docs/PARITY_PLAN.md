@@ -10,7 +10,7 @@ Key: **Have** = built and live · **Part** = partly built · **New** = to build.
 |---|---|---|
 | Dine-in / Delivery / Pick up | Have | Counter also has a "counter" order type |
 | Customer mobile, name | Have | |
-| Customer address and locality (delivery) | **New** | Saved per customer and picked again next time; feeds a locality report |
+| Customer address and locality (delivery) | Not needed | Deliveries go through Zomato and Swiggy, not the outlet's own riders (owner, 7 Dec) |
 | Item search, category rail, item grid | Have | |
 | Save · Save & Print · Save & eBill | Part | Print and WhatsApp share exist. Add "Save" (unpaid, open bill) and an eBill: a bill link sent by WhatsApp/SMS |
 | KOT · KOT & Print | **New** | See §2 |
@@ -44,21 +44,21 @@ Key: **Have** = built and live · **Part** = partly built · **New** = to build.
 | Petpooja | Counter |
 |---|---|
 | Orders list: all / dine-in / delivery / pick-up; saved, printed, cancelled, paid; edit, reprint, cancel | Part: Bills list with reprint and void; **edit a paid bill** built 7 Dec (change payment mode with a manager PIN, or void and bill again with changes). Add filters |
-| Online orders tab | Later: Zomato/Swiggy are paid integrations |
+| Online orders tab | **To build**: Zomato and Swiggy orders (see §11) |
 | Get past orders | Have (bills by date) |
-| Delivery boys, assign an order, assignee-wise summary | **New** |
+| Delivery boys, assign an order, assignee-wise summary | Not needed: Zomato/Swiggy deliver (owner, 7 Dec) |
 
 ## 4. Payments and cash
 
 | Petpooja | Counter |
 |---|---|
 | Cash flow (cash in/out) | Have (shift cash in/out) |
-| Expense, with reason, explanation, employee and "paid from" | Have: expenses. Add "paid from cash drawer" so it reduces expected cash |
-| Withdrawal (owner takes cash) | **New**, as a cash movement type |
-| Cash top-up | **New**, as a cash movement type |
+| Expense, with reason, explanation, employee and "paid from" | **Have** (8 Dec): expenses, and "Cash out → Expense" at the counter takes it from the drawer and puts it in Expenses too |
+| Withdrawal (owner takes cash) | **Have** (8 Dec): "Cash out → Owner took cash" |
+| Cash top-up | **Have** (8 Dec): "Cash in → Change top-up" |
 | Currency conversion | Not needed for an Indian kiosk; skip unless asked |
 | Due payment (customer pays later) | **Have** (7 Dec): "On due" at payment (whole or split part), Dues at the counter to take it back (any mode, part payments), the Dues list in Customers with CSV |
-| **Denomination count** (the workbook's opening/closing sheet) | **New**: see §7.1 |
+| **Denomination count** (the workbook's opening/closing sheet) | **Have** (8 Dec): see §7.1 |
 
 ## 5. Menu, inventory and costing
 
@@ -100,7 +100,8 @@ Key: **Have** = built and live · **Part** = partly built · **New** = to build.
 - **Opening and closing cash** are counted **by note and coin**: ₹500, 200, 100, 50, 20, 10, 5, 2, 1 × count = value, which gives a total.
 - **POS figure vs actual,** side by side for cash, UPI and card. Actual cash = closing count − opening count (adjusted for expenses and withdrawals paid from the drawer). Actual UPI comes from the bank/UPI app.
 - **Difference** per mode, highlighted when it isn't zero, plus a FINAL row.
-- **In Counter:** a denomination pad in day close (type counts, it multiplies), the POS figures filled in automatically, UPI-received typed in, the differences shown, and the result saved in the log book.
+- **In Counter (built 8 Dec):** a denomination pad when starting and closing the day (type the count or tap −/+, it multiplies); UPI received and the card machine's total typed at close (blank = not checked); a POS / Actual / Difference table per mode with a Final row on the close screen, the closed-day screen, the printed slip and the log book. Both note counts are kept.
+- **How "actual" works here:** the drawer's POS figure already includes opening cash, receipts, top-ups, withdrawals and drawer expenses, so actual cash is simply the closing count (no subtraction needed). POS UPI/card = sales plus dues and advances taken that way.
 
 ### 7.2 Cup stock reconciliation (the "FINAL CUP CLOSING" sheet)
 
@@ -141,8 +142,8 @@ The daily summary content is the executive sales report, cash reconciliation, cu
 ## 10. Build order (each step: plan → migration + RLS + pgTAP → pure logic + tests → screens → e2e)
 
 1. **KOTs + Live View + order statuses.** This changes billing most, so it goes first.
-2. **Save (unpaid) bills, due payments, advance orders, edit a paid bill** (built 7 Dec), delivery address/locality, delivery boys (next).
-3. **Day close v2:** denomination count, POS vs actual per mode, withdrawals and top-ups, expenses paid from the drawer.
+2. **Save (unpaid) bills, due payments, advance orders, edit a paid bill** (built 7 Dec). Delivery address and riders dropped: deliveries go through Zomato and Swiggy (§11).
+3. **Day close v2** (built 8 Dec): denomination count, POS vs actual per mode, withdrawals and top-ups, expenses paid from the drawer.
 4. **Inventory v2:**
    - recipe cost and margins;
    - SOPs;
@@ -154,3 +155,17 @@ The daily summary content is the executive sales report, cash reconciliation, cu
 5. **Reports v2:** the full list in §6, xlsx export, executive report.
 6. **Automation:** scheduled daily summary (email + Telegram now; WhatsApp when the API is set up) and Google Sheets sync.
 7. **Tables map, split bill, discount presets, feedback, customer display, captain role, Hindi.**
+
+## 11. Zomato and Swiggy (decided 7 Dec 2026: the outlets don't deliver themselves)
+
+- **The catch:** Zomato and Swiggy have no public order API. Orders reach a POS only through their approved integration partners. Two routes:
+  1. **Middleware** such as UrbanPiper: one API for both platforms. Paid per outlet, and needs an agreement with the café.
+  2. **Becoming a partner ourselves:** apply to each platform's POS integration programme. Slow, and needs a business entity and their approval.
+
+  Either way it sits behind an `AggregatorAdapter`, like payments.
+- **Until then (free):** "Zomato" and "Swiggy" as order sources at the counter.
+  - Record the platform's order ID, and bill at the platform's price.
+  - Payment mode is "Online (Zomato/Swiggy)", settled later by the platform.
+  - Commission % per platform per outlet.
+  - Reports show sales per platform, and what should arrive after commission against what the platform actually paid.
+  - KOTs and stock work as for any order.

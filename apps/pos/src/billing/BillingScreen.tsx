@@ -582,6 +582,7 @@ function Billing({
         {...(drawer.lastCountedPaise === undefined
           ? {}
           : { lastCountedPaise: drawer.lastCountedPaise })}
+        {...(drawer.lastCount === undefined ? {} : { lastCount: drawer.lastCount })}
       />
     );
   }
@@ -850,12 +851,12 @@ function Billing({
           onClose={() => {
             setDrawerOpen(false);
           }}
-          onMove={async (kind, amount, reason) => {
-            await drawer.move(kind, amount, reason);
+          onMove={async (movement) => {
+            await drawer.move(movement);
             sync.kick();
           }}
-          onCloseDay={async (counted, note) => {
-            await drawer.close(counted, note, (day) => {
+          onCloseDay={async (counted) => {
+            await drawer.close(counted, (day) => {
               setDrawerOpen(false);
               setClosedDay(day);
             });

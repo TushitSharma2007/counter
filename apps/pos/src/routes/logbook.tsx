@@ -5,14 +5,15 @@ import {
   type LogBookDay,
   type LogBookShift,
 } from '@repo/db';
-import type { CashMovement } from '@repo/pos-core';
+import { reconcile, type CashMovement } from '@repo/pos-core';
 import { Button, cx, formatINR, Icon, Select, StatusPill } from '@repo/ui';
 import { useQuery } from '@tanstack/react-query';
 import { createFileRoute, Link, redirect } from '@tanstack/react-router';
 import { ArrowLeft, BookOpen } from 'lucide-react';
 import { useState } from 'react';
+import { CashCheck } from '../components/CashCheck.tsx';
 import { LedgerRow } from '../components/Ledger.tsx';
-import { differenceText } from '../lib/cash.ts';
+import { differenceText, movementKind, movementLabel, noteCountText } from '../lib/cash.ts';
 import { db } from '../lib/db.ts';
 import { requireBackOffice } from '../lib/subscription.ts';
 import { loadDevice } from '../lib/device.ts';
@@ -207,7 +208,21 @@ function DayPage({ day, outletName }: { day: LogBookDay; outletName: string }) {
 }
 
 function ShiftPage({ shift, movements }: { shift: LogBookShift; movements: CashMovement[] }) {
-  const difference = shift.closed?.differencePaise ?? 0;
+  const closed = shift.closed;
+  const check = closed
+    ? reconcile(
+        {
+          cashPaise: shift.expectedCashPaise,
+          upiPaise: shift.expectedUpiPaise,
+          cardPaise: shift.expectedCardPaise,
+        },
+        {
+          cashPaise: closed.countedCashPaise,
+          upiPaise: closed.countedUpiPaise,
+          cardPaise: closed.countedCardPaise,
+        },
+      )
+    : null;
   return (
     <section
       aria-label={`${shift.deviceCode} ${shift.deviceLabel}`}
@@ -227,7 +242,11 @@ function ShiftPage({ shift, movements }: { shift: LogBookShift; movements: CashM
 
       <div className="grid gap-x-8 gap-y-4 lg:grid-cols-[1fr_14rem]">
         <div className="self-start rounded-lg border border-line bg-surface px-4">
-          <LedgerRow label="Opening cash" paise={shift.openingCashPaise} />
+          <LedgerRow
+            label="Opening cash"
+            {...(shift.openingCount ? { detail: noteCountText(shift.openingCount) } : {})}
+            paise={shift.openingCashPaise}
+          />
           <LedgerRow label="Cash sales" paise={shift.cashSalesPaise} sign="+" />
           {shift.receiptsCashPaise !== 0 ? (
             <LedgerRow
@@ -240,24 +259,22 @@ function ShiftPage({ shift, movements }: { shift: LogBookShift; movements: CashM
           {movements.map((m) => (
             <LedgerRow
               key={m.id}
-              label={m.reason}
-              detail={`${m.kind === 'in' ? 'Cash in' : 'Cash out'} · ${time.format(new Date(m.at))} · ${m.byName}`}
+              label={movementLabel(m)}
+              detail={`${movementKind(m)} · ${time.format(new Date(m.at))} · ${m.byName}`}
               paise={m.amountPaise}
               sign={m.kind === 'in' ? '+' : '−'}
             />
           ))}
           <LedgerRow label="Expected in drawer" paise={shift.expectedCashPaise} strong />
-          {shift.closed ? (
-            <>
-              <LedgerRow label="Counted" paise={shift.closed.countedCashPaise} />
-              <LedgerRow
-                label="Difference"
-                detail={differenceText(difference)}
-                paise={Math.abs(difference)}
-                strong
-                {...(difference < 0 ? { tone: 'danger' as const } : {})}
-              />
-            </>
+          {closed && check ? (
+            <div className="border-t border-line-strong py-2">
+              <CashCheck check={check} />
+              {closed.count ? (
+                <p className="num border-t border-line pt-2 text-sm text-ink-2">
+                  Counted: {noteCountText(closed.count)}
+                </p>
+              ) : null}
+            </div>
           ) : null}
         </div>
 

@@ -7,6 +7,8 @@ import {
   openShift,
   summariseShift,
   type CashMovement,
+  type CashPurpose,
+  type NoteCount,
   type ShiftSummary,
 } from '@repo/pos-core';
 import { useCallback, useEffect, useState } from 'react';
@@ -25,21 +27,39 @@ export type Drawer =
       status: 'none';
       /** What was counted at the last close, offered as today's opening cash. */
       lastCountedPaise?: number;
-      start: (openingCashPaise: number) => Promise<void>;
+      /** The last close's note count, when it was counted that way. */
+      lastCount?: NoteCount;
+      start: (openingCashPaise: number, openingCount?: NoteCount) => Promise<void>;
     }
   | {
       status: 'open';
       shift: StoredShift;
       summary: ShiftSummary;
-      move: (kind: CashMovement['kind'], amountPaise: number, reason: string) => Promise<void>;
+      move: (movement: MoveInput) => Promise<void>;
       close: (
-        countedCashPaise: number,
-        note: string,
+        counted: CloseInput,
         onClosed: (day: { shift: StoredShift; summary: ShiftSummary }) => void,
       ) => Promise<void>;
       /** After a bill or a void. */
       refresh: () => void;
     };
+
+export interface MoveInput {
+  kind: CashMovement['kind'];
+  purpose: CashPurpose;
+  /** Expenses only. */
+  category?: string;
+  amountPaise: number;
+  reason: string;
+}
+
+export interface CloseInput {
+  countedCashPaise: number;
+  closingCount?: NoteCount;
+  countedUpiPaise: number | null;
+  countedCardPaise: number | null;
+  note: string;
+}
 
 export async function summaryFor(shift: StoredShift): Promise<ShiftSummary> {
   const bills = await outbox.shiftBills(shift.deviceId, shift.id);
@@ -71,7 +91,7 @@ export function useDrawer({
 }): Drawer {
   const [state, setState] = useState<
     | { status: 'loading' }
-    | { status: 'none'; lastCountedPaise?: number }
+    | { status: 'none'; lastCountedPaise?: number; lastCount?: NoteCount }
     | { status: 'open'; shift: StoredShift; summary: ShiftSummary }
   >({ status: 'loading' });
 
@@ -83,9 +103,12 @@ export function useDrawer({
       }
       const last = await outbox.lastClosedShift(deviceId);
       const counted = last?.close?.countedCashPaise;
-      setState(
-        counted === undefined ? { status: 'none' } : { status: 'none', lastCountedPaise: counted },
-      );
+      const count = last?.close?.closingCount;
+      setState({
+        status: 'none',
+        ...(counted === undefined ? {} : { lastCountedPaise: counted }),
+        ...(count === undefined ? {} : { lastCount: count }),
+      });
     },
     [deviceId],
   );
@@ -113,10 +136,11 @@ export function useDrawer({
   if (state.status === 'none') {
     return {
       ...state,
-      start: async (openingCashPaise) => {
+      start: async (openingCashPaise, openingCount) => {
         const open = openShift({
           deviceId,
           openingCashPaise,
+          ...(openingCount ? { openingCount } : {}),
           by,
           now: new Date().toISOString(),
           ...(dayCloseHour === undefined ? {} : { dayCloseHour }),
@@ -131,10 +155,12 @@ export function useDrawer({
     status: 'open',
     shift,
     summary,
-    move: async (kind, amountPaise, reason) => {
+    move: async ({ kind, purpose, category, amountPaise, reason }) => {
       const movement = cashMovement({
         shiftId: shift.id,
         kind,
+        purpose,
+        ...(category === undefined ? {} : { category }),
         amountPaise,
         reason,
         by,
@@ -142,15 +168,18 @@ export function useDrawer({
       });
       await show(await outbox.addCashMovement(deviceId, movement));
     },
-    close: async (countedCashPaise, note, onClosed) => {
+    close: async (counted, onClosed) => {
       const fresh = await summaryFor(shift);
       const closed = await outbox.endShift(
         deviceId,
         closeShift({
           shiftId: shift.id,
-          countedCashPaise,
+          countedCashPaise: counted.countedCashPaise,
+          ...(counted.closingCount ? { closingCount: counted.closingCount } : {}),
+          countedUpiPaise: counted.countedUpiPaise,
+          countedCardPaise: counted.countedCardPaise,
           expectedCashPaise: fresh.expectedCashPaise,
-          note,
+          note: counted.note,
           by,
           now: new Date().toISOString(),
         }),

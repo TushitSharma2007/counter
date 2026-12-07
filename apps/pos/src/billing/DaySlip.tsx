@@ -1,7 +1,7 @@
 import type { StoredShift } from '@repo/db';
-import { cashDifference, type ShiftSummary } from '@repo/pos-core';
+import { cashDifference, reconcile, type ShiftSummary } from '@repo/pos-core';
 import { cx, formatINR } from '@repo/ui';
-import { differenceText } from '../lib/cash.ts';
+import { differenceText, movementLabel, noteCountText } from '../lib/cash.ts';
 import type { PaperWidth } from './print.ts';
 
 const when = new Intl.DateTimeFormat('en-IN', {
@@ -49,6 +49,19 @@ export function DaySlip({
 }) {
   const counted = shift.close?.countedCashPaise ?? 0;
   const difference = cashDifference(counted, summary.expectedCashPaise);
+  const check = reconcile(
+    {
+      cashPaise: summary.expectedCashPaise,
+      upiPaise: summary.expectedUpiPaise,
+      cardPaise: summary.expectedCardPaise,
+    },
+    {
+      cashPaise: counted,
+      upiPaise: shift.close?.countedUpiPaise ?? null,
+      cardPaise: shift.close?.countedCardPaise ?? null,
+    },
+  );
+  const bank = check.rows.filter((r) => r.mode !== 'cash' && r.actualPaise !== null);
   const rule = <div className="my-2 border-t border-dashed border-receipt-ink" />;
   return (
     <article
@@ -107,7 +120,12 @@ export function DaySlip({
         />
       ) : null}
       {shift.movements.map((m) => (
-        <Row key={m.id} label={m.reason} paise={m.amountPaise} sign={m.kind === 'in' ? '+' : '−'} />
+        <Row
+          key={m.id}
+          label={movementLabel(m)}
+          paise={m.amountPaise}
+          sign={m.kind === 'in' ? '+' : '−'}
+        />
       ))}
       <div className="my-1 border-t border-receipt-ink" />
       <Row label="Expected in drawer" paise={summary.expectedCashPaise} />
@@ -116,6 +134,28 @@ export function DaySlip({
         <span>Difference</span>
         <span className="num">{differenceText(difference)}</span>
       </div>
+      {shift.close?.closingCount ? (
+        <p className="mt-1">{noteCountText(shift.close.closingCount)}</p>
+      ) : null}
+      {bank.length > 0 ? (
+        <>
+          {rule}
+          {bank.map((r) => (
+            <div key={r.mode}>
+              <Row label={`${r.mode === 'upi' ? 'UPI' : 'Card'} in POS`} paise={r.posPaise} />
+              <Row label="Received" paise={r.actualPaise ?? 0} />
+              <div className="flex justify-between font-bold">
+                <span>Difference</span>
+                <span className="num">{differenceText(r.differencePaise ?? 0)}</span>
+              </div>
+            </div>
+          ))}
+          <div className="mt-1 flex justify-between border-t border-receipt-ink pt-1 font-bold">
+            <span>Final</span>
+            <span className="num">{differenceText(check.final.differencePaise)}</span>
+          </div>
+        </>
+      ) : null}
       {shift.close?.note ? <p className="mt-1">Note: {shift.close.note}</p> : null}
       {rule}
       <p className="mt-4">Signature ____________________</p>

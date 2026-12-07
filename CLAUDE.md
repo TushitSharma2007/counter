@@ -356,6 +356,7 @@ Decided 2026-11-04, after the first doc review. The sections above already refle
 | A running order and its KOTs sync as one snapshot; counter edits carry a version (highest wins), the kitchen's progress is a separate column | Two counters and the kitchen can change the same order without overwriting each other, offline included |
 | Taking a sent item off needs a reason; after the kitchen marked it ready, a manager's PIN. Unapproved ones are flagged in the audit log, never refused | Same rule as discounts: a change already told to the customer must never be lost |
 | Day close is a log book (one page per outlet per day), not a daily Telegram message | Owner decision: a record to look back through, not a notification |
+| Day close counts notes (₹500…₹1) and checks UPI and card against what was received; cash out says what it was for (expense, owner took cash, other), and a drawer expense is also written to Expenses | The café's opening/closing Excel sheet, built in; one entry so P&L and the drawer never disagree |
 | Short dedicated stamp-link domain for `/s/` and `/q/` only | It's baked into tags; the brand domain can change |
 | Counter HQ (sign up cafés, customer IDs `C-1001…`, subscriptions) runs only on the seller's PC; the secret key stays in its local server (127.0.0.1), never in a page | Owner decision: no hosted admin. A key in a browser bundle would expose every tenant |
 | Custom price per café, as subscription periods marked paid by hand | Owner decision; no payment gateway yet |

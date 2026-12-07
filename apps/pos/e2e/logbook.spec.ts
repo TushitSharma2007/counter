@@ -1,9 +1,9 @@
 import { expect, test } from '@playwright/test';
-import { ownerSignIn, pinIn, registerTablet, shot, startDay } from './helpers.ts';
+import { ownerSignIn, pinIn, registerTablet, shot } from './helpers.ts';
 
 // Needs the local stack with the demo seed: pnpm db:start (or db:reset).
 
-test('start the day, take cash out, close short, and the owner reads it in the log book', async ({
+test('count the drawer note by note, pay an expense from it, close short, and the owner reads it', async ({
   page,
   browser,
 }, info) => {
@@ -16,8 +16,11 @@ test('start the day, take cash out, close short, and the owner reads it in the l
   await registerTablet(page);
   await pinIn(page, 'Priya Sharma', '1357');
   await expect(page.getByRole('heading', { name: 'Start the day' })).toBeVisible();
+  // Opening cash counted note by note: four ₹500s.
+  await page.getByRole('radio', { name: 'Count notes' }).click();
+  await page.getByLabel('₹500 count').fill('4');
   await page.screenshot({ path: shot('start-day', info.project.name) });
-  await startDay(page, '2000');
+  await page.getByRole('button', { name: 'Start the day with ₹2,000' }).click();
 
   // One Veg Puff (₹39), paid in cash.
   await page.getByRole('button', { name: /^Veg Puff,/ }).click();
@@ -34,7 +37,7 @@ test('start the day, take cash out, close short, and the owner reads it in the l
     .getByRole('button', { name: 'New bill' })
     .click();
 
-  // ₹450 out for milk.
+  // ₹450 out for milk: an expense, which also lands in Expenses.
   await page.getByRole('button', { name: 'Cash drawer' }).click();
   const drawer = page.getByRole('dialog', { name: 'Cash drawer' });
   await expect(drawer).toContainText('₹2,039');
@@ -52,23 +55,34 @@ test('start the day, take cash out, close short, and the owner reads it in the l
     .getByRole('group', { name: 'Cash out amount' })
     .getByRole('button', { name: '0', exact: true })
     .click();
-  await out.getByLabel('Or type a reason').fill(reason);
+  await expect(out.getByRole('radio', { name: 'Expense' })).toBeChecked();
+  await out.getByRole('button', { name: 'Milk & dairy' }).click();
+  await out.getByLabel('Paid to, or a note (optional)').fill(reason);
   await out.getByRole('button', { name: 'Note cash out · ₹450' }).click();
   await expect(drawer).toContainText('₹1,589');
+  await expect(drawer).toContainText(`Milk & dairy · ${reason}`);
   await page.screenshot({ path: shot('drawer', info.project.name) });
 
-  // Close: ₹1,580 counted, so ₹9 short.
+  // Close: ₹1,580 counted note by note, so ₹9 short; no UPI came in, the card machine isn't checked.
   await drawer.getByRole('button', { name: 'Close the day' }).click();
   const closing = page.getByRole('dialog', { name: 'Close the day' });
-  const pad = closing.getByRole('group', { name: 'Counted cash' });
-  for (const key of ['1', '5', '8'])
-    await pad.getByRole('button', { name: key, exact: true }).click();
-  await pad.getByRole('button', { name: '0', exact: true }).click();
-  await expect(closing).toContainText('₹9 short');
+  await closing.getByLabel('₹500 count').fill('3');
+  await closing.getByLabel('₹50 count').fill('1');
+  await closing.getByRole('button', { name: 'One more ₹10', exact: true }).click();
+  await closing.getByRole('button', { name: 'One more ₹10', exact: true }).click();
+  await closing.getByRole('button', { name: 'One more ₹10', exact: true }).click();
+  await closing.getByLabel('UPI received').fill('0');
+  const check = closing.getByRole('table', { name: 'POS against actual' });
+  await expect(check.getByRole('row', { name: /^Cash/ })).toContainText('₹9 short');
+  await expect(check.getByRole('row', { name: /^UPI/ })).toContainText('Matches');
+  await expect(check.getByRole('row', { name: /^Card/ })).toContainText('Not checked');
+  await expect(check.getByRole('row', { name: /^Final/ })).toContainText('₹9 short');
+  await page.screenshot({ path: shot('close-day', info.project.name) });
   await closing.getByLabel('Note for the owner (optional)').fill('Gave change from my pocket');
   await closing.getByRole('button', { name: 'Close the day' }).click();
 
   await expect(page.getByRole('heading', { name: 'Day closed' })).toBeVisible();
+  await expect(page.getByText('Counted: ₹500 × 3 · ₹50 × 1 · ₹10 × 3')).toBeVisible();
   await page.screenshot({ path: shot('day-closed', info.project.name) });
   await page.getByRole('button', { name: 'Done' }).click();
   // The next day offers what was counted as the opening cash.
@@ -87,6 +101,13 @@ test('start the day, take cash out, close short, and the owner reads it in the l
   await expect(entry).toContainText('₹9 short');
   await expect(entry).toContainText('Gave change from my pocket');
   await expect(entry).toContainText('Priya Sharma');
+  await expect(entry).toContainText('₹500 × 4');
+  await expect(entry).toContainText('Not checked');
   await laptop.screenshot({ path: shot('logbook', 'desktop'), fullPage: true });
+
+  // The milk is in Expenses too, kept with the drawer.
+  await laptop.goto('/expenses');
+  await laptop.getByRole('tab', { name: 'Expenses' }).click();
+  await expect(laptop.getByRole('button', { name: new RegExp(reason) })).toBeDisabled();
   await laptopContext.close();
 });
