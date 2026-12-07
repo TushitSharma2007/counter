@@ -1,6 +1,15 @@
 import { brand } from '@repo/config/brand';
 import { Avatar, cx, Icon, SyncIndicator } from '@repo/ui';
-import { PauseCircle, ReceiptText, Search, Wallet, X, type LucideIcon } from 'lucide-react';
+import {
+  ChefHat,
+  ClipboardList,
+  PauseCircle,
+  ReceiptText,
+  Search,
+  Wallet,
+  X,
+  type LucideIcon,
+} from 'lucide-react';
 import type { SyncView } from '../billing/sync.ts';
 import type { RefObject } from 'react';
 
@@ -15,6 +24,11 @@ export interface TopBarProps {
   searchRef: RefObject<HTMLInputElement | null>;
   heldCount: number;
   onOpenHeld: () => void;
+  /** With kitchen tickets on: orders sent to the kitchen and not paid yet, at this outlet. */
+  runningCount?: number;
+  onOpenRunning?: () => void;
+  /** The live kitchen view for this outlet. */
+  onOpenLive?: () => void;
   /** Counter tablets: the day's cash drawer. */
   onOpenDrawer?: () => void;
   staff: { id: string; name: string; role: string };
@@ -34,6 +48,9 @@ export function TopBar({
   searchRef,
   heldCount,
   onOpenHeld,
+  runningCount = 0,
+  onOpenRunning,
+  onOpenLive,
   onOpenDrawer,
   staff,
   endAction,
@@ -116,6 +133,33 @@ export function TopBar({
             </span>
           ) : null}
         </button>
+        {onOpenRunning ? (
+          <button
+            type="button"
+            onClick={onOpenRunning}
+            aria-label="Running orders"
+            className="flex h-11 items-center gap-2 rounded-md px-3 text-sm font-medium text-canvas/90 active:bg-canvas/10"
+          >
+            <Icon icon={ClipboardList} size={18} />
+            <span className="hidden sm:inline">Running</span>
+            {runningCount > 0 ? (
+              <span className="num grid h-5 min-w-5 place-items-center rounded-full bg-canvas px-1 text-xs font-semibold text-ink">
+                {runningCount}
+              </span>
+            ) : null}
+          </button>
+        ) : null}
+        {onOpenLive ? (
+          <button
+            type="button"
+            onClick={onOpenLive}
+            aria-label="Kitchen live view"
+            className="flex h-11 items-center gap-2 rounded-md px-3 text-sm font-medium text-canvas/90 active:bg-canvas/10"
+          >
+            <Icon icon={ChefHat} size={18} />
+            <span className="hidden sm:inline">Live</span>
+          </button>
+        ) : null}
         <button
           type="button"
           onClick={onOpenHeld}

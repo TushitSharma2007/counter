@@ -30,19 +30,32 @@ export function useSync({ deviceId, secret }: SyncTarget): SyncView {
   const [counts, setCounts] = useState({ queued: 0, failed: 0 });
   const [syncing, setSyncing] = useState(false);
   const running = useRef(false);
+  /** Something changed while a sync was running: go again as soon as it ends. */
+  const again = useRef(false);
 
   const refresh = useCallback(async () => {
     setCounts(await outbox.pending(deviceId));
   }, [deviceId]);
 
   const run = useCallback(async () => {
-    if (running.current || !navigator.onLine) return;
+    if (!navigator.onLine) return;
+    if (running.current) {
+      again.current = true;
+      return;
+    }
     running.current = true;
     setSyncing(true);
+    // A change that arrived mid-sync goes out now, not in 20 seconds.
+    const goAgain = () => again.current && navigator.onLine;
     try {
-      await syncOutbox(db, outbox, deviceId, secret);
-    } catch {
-      // Network or auth hiccup: the bills stay queued and we try again shortly.
+      do {
+        again.current = false;
+        try {
+          await syncOutbox(db, outbox, deviceId, secret);
+        } catch {
+          // Network or auth hiccup: the bills stay queued and we try again shortly.
+        }
+      } while (goAgain());
     } finally {
       running.current = false;
       setSyncing(false);

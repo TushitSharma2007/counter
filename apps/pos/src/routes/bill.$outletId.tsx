@@ -83,6 +83,7 @@ function PersonalBilling() {
       selfApprover={{ membershipId: me.data.membershipId, name: me.data.name }}
       staff={{ id: me.data.userId, name: me.data.name, role: me.data.role }}
       endAction={{ label: 'Outlets', icon: Store, onClick: back }}
+      onOpenLive={() => void navigate({ to: '/live/$outletId', params: { outletId } })}
     />
   );
 }

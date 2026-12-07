@@ -43,12 +43,16 @@ export function ApproveDiscountDialog({
   );
 }
 
-function ApproveBody({
+/** Pick the manager approving, then their PIN (checked on this device). */
+export function ApproveBody({
   approvers,
   onApproved,
+  noManager,
 }: {
   approvers: Approver[];
   onApproved: (approver: CartApprover) => void;
+  /** What to say when no manager here has a PIN on this tablet. */
+  noManager?: string;
 }) {
   const [approver, setApprover] = useState(approvers.length === 1 ? approvers[0] : undefined);
   const [pin, setPin] = useState('');
@@ -58,8 +62,8 @@ function ApproveBody({
   if (approvers.length === 0) {
     return (
       <p className="rounded-md bg-warning-soft p-3 text-warning">
-        No manager at this outlet has a PIN on this tablet. Lower the discount to{' '}
-        {DISCOUNT_LIMIT_BP / 100}% or less, or ask the owner.
+        {noManager ??
+          `No manager at this outlet has a PIN on this tablet. Lower the discount to ${String(DISCOUNT_LIMIT_BP / 100)}% or less, or ask the owner.`}
       </p>
     );
   }

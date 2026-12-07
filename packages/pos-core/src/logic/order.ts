@@ -139,7 +139,8 @@ export function buildOrder(input: BuildOrderInput): OrderPayload {
   const newId = input.newId ?? (() => uuidv7());
   const fy = financialYear(input.now);
   return {
-    id: newId(),
+    // A running order keeps its id as the bill: its KOTs and the bill stay linked.
+    id: input.cart.orderId ?? newId(),
     deviceId: input.device.id,
     outletId: input.outlet.id,
     financialYear: fy,

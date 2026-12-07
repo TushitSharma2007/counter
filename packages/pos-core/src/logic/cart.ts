@@ -54,6 +54,10 @@ export interface Cart {
   table: string;
   billDiscount?: BillDiscount;
   discountApprovedBy?: Approver;
+  /** Set once anything is sent to the kitchen: the running order (and later the bill) id. */
+  orderId?: string;
+  /** Quantities already on kitchen tickets (KOTs), by line. These can't be taken off here. */
+  sent?: Record<string, number>;
 }
 
 export const EMPTY_CART: Cart = {
@@ -70,6 +74,12 @@ export type CartAction =
   | { type: 'decrement'; key: string }
   | { type: 'remove'; key: string }
   | { type: 'clear' }
+  /** After paying or sending a running order away: an empty bill, whatever was on it. */
+  | { type: 'reset' }
+  /** These quantities just went to the kitchen on a KOT for this order. */
+  | { type: 'sent'; orderId: string; items: { key: string; qty: number }[] }
+  /** Sent quantities taken off their tickets (with a reason, elsewhere): off the bill too. */
+  | { type: 'unsend'; key: string; qty: number }
   | { type: 'restore'; cart: Cart }
   | { type: 'orderType'; value: OrderType }
   | { type: 'customerPhone'; value: string }
@@ -106,17 +116,48 @@ export function cartReducer(cart: Cart, action: CartAction): Cart {
         ...cart,
         lines: cart.lines.map((l) => (l.key === action.key ? { ...l, qty: l.qty + 1 } : l)),
       };
-    case 'decrement':
+    case 'decrement': {
+      // What the kitchen has a ticket for comes off only through a KOT change.
+      const line = cart.lines.find((l) => l.key === action.key);
+      if (!line || line.qty <= sentQty(cart, action.key)) return cart;
       return {
         ...cart,
         lines: cart.lines
           .map((l) => (l.key === action.key ? { ...l, qty: l.qty - 1 } : l))
           .filter((l) => l.qty > 0),
       };
-    case 'remove':
+    }
+    case 'remove': {
+      const sent = sentQty(cart, action.key);
+      if (sent > 0) {
+        return {
+          ...cart,
+          lines: cart.lines.map((l) => (l.key === action.key ? { ...l, qty: sent } : l)),
+        };
+      }
       return { ...cart, lines: cart.lines.filter((l) => l.key !== action.key) };
+    }
     case 'clear':
+      if (hasSent(cart)) return cart;
       return { ...EMPTY_CART, orderType: cart.orderType };
+    case 'reset':
+      return { ...EMPTY_CART, orderType: cart.orderType };
+    case 'sent': {
+      const sent = { ...cart.sent };
+      for (const item of action.items) sent[item.key] = (sent[item.key] ?? 0) + item.qty;
+      return { ...cart, orderId: action.orderId, sent };
+    }
+    case 'unsend': {
+      const sent = { ...cart.sent };
+      sent[action.key] = Math.max(0, (sent[action.key] ?? 0) - action.qty);
+      return {
+        ...cart,
+        sent,
+        lines: cart.lines
+          .map((l) => (l.key === action.key ? { ...l, qty: l.qty - action.qty } : l))
+          .filter((l) => l.qty > 0),
+      };
+    }
     case 'restore':
       return action.cart;
     case 'orderType':
@@ -156,6 +197,15 @@ export function cartReducer(cart: Cart, action: CartAction): Cart {
         : without(cart, 'discountApprovedBy');
     }
   }
+}
+
+function sentQty(cart: Cart, key: string): number {
+  return cart.sent?.[key] ?? 0;
+}
+
+/** True once any of this bill is on a kitchen ticket. */
+export function hasSent(cart: Cart): boolean {
+  return Object.values(cart.sent ?? {}).some((qty) => qty > 0);
 }
 
 /** Any change to a discount needs approving again. */

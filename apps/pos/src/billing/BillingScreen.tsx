@@ -8,6 +8,10 @@ import {
   discountNeedsApproval,
   financialYear,
   DEFAULT_TAX,
+  kotNeedsApproval,
+  unsentItems,
+  type Cart,
+  type Kot,
   type OrderPayload,
   type PaymentPart,
   type ShiftSummary,
@@ -34,6 +38,21 @@ import { ALL, CategoryChips, CategoryRail, ItemGrid } from './Menu.tsx';
 import { OptionsDialog, type OptionsChoice } from './OptionsDialog.tsx';
 import { PayDialog } from './PayDialog.tsx';
 import { useBilling } from './state.ts';
+import { KotSlip } from '../kitchen/KotSlip.tsx';
+import { KitchenChangeDialog, type KitchenChange } from './KitchenChangeDialog.tsx';
+import { printsKots } from './print-kots.ts';
+import {
+  cancelRunning,
+  markBilled,
+  saveRunning,
+  sendKot,
+  takeOff,
+  useRunning,
+  type KotContext,
+  type RunningEntry,
+} from './running.ts';
+import { RunningSheet } from './RunningSheet.tsx';
+import { runningLabel } from '../kitchen/labels.ts';
 
 export interface BillingScreenProps {
   outletId: string;
@@ -54,6 +73,8 @@ export interface BillingScreenProps {
   banner?: ReactNode;
   /** Counter tablets keep a cash drawer: start the day, cash in/out, close the day. */
   keepsDrawer?: boolean;
+  /** Opens the outlet's live kitchen view. */
+  onOpenLive?: () => void;
 }
 
 /**
@@ -84,21 +105,43 @@ function Billing({
   endAction,
   banner,
   keepsDrawer = false,
+  onOpenLive,
   menu,
 }: BillingScreenProps & { menu: Menu }) {
   const context = menu.billing;
-  const tax = context
-    ? {
-        ...DEFAULT_TAX,
-        gstScheme: context.org.gstScheme,
-        pricesIncludeTax: context.org.pricesIncludeTax,
-      }
-    : DEFAULT_TAX;
+  const gstScheme = context?.org.gstScheme;
+  const pricesIncludeTax = context?.org.pricesIncludeTax;
+  const tax = useMemo(
+    () =>
+      gstScheme === undefined || pricesIncludeTax === undefined
+        ? DEFAULT_TAX
+        : { ...DEFAULT_TAX, gstScheme, pricesIncludeTax },
+    [gstScheme, pricesIncludeTax],
+  );
+  const kitchenOn = context?.outlet.kotsEnabled ?? false;
   const sync = useSync({
     deviceId: device.id,
     ...(device.secret ? { secret: device.secret } : {}),
   });
   const { cart, dispatch, totals, count, held, hold, resume } = useBilling(tax);
+  const kotContext: KotContext = {
+    device: { id: device.id, code: device.code },
+    outletId: context?.outlet.id ?? '',
+    by: billedBy,
+    dayCloseHour: context?.org.dayCloseHour ?? 4,
+  };
+  const running = useRunning(
+    kotContext,
+    { deviceId: device.id, ...(device.secret ? { secret: device.secret } : {}) },
+    tax,
+    kitchenOn && context !== undefined,
+  );
+  /** The running order on screen: its tickets as last saved here, kept fresh from the server. */
+  const [screenKots, setScreenKots] = useState<Kot[]>([]);
+  const onScreen = cart.orderId ? running.entries.find((e) => e.id === cart.orderId) : undefined;
+  const activeKots = onScreen?.kots ?? screenKots;
+  const [runningOpen, setRunningOpen] = useState(false);
+  const [change, setChange] = useState<KitchenChange>();
   const drawer = useDrawer({
     enabled: keepsDrawer,
     deviceId: device.id,
@@ -127,6 +170,97 @@ function Billing({
     queryFn: () => lookupCustomer(db, menu.orgId, cart.customerPhone),
   });
   const needsApproval = !cart.discountApprovedBy && discountNeedsApproval(totals, staff.role);
+
+  const printKot = (kot: Kot, order: Cart, kotChange?: Kot['changes'][number]) => {
+    const width = savedPaperWidth();
+    print(
+      <KotSlip
+        kot={kot}
+        order={{
+          orderType: order.orderType,
+          table: order.orderType === 'dine_in' && order.table.trim() ? order.table.trim() : null,
+        }}
+        outletName={outletName}
+        {...(kotChange ? { change: kotChange } : {})}
+      />,
+      width,
+    );
+  };
+
+  /** Sends what's new to the kitchen. Returns the bill as it now stands. */
+  const sendToKitchen = async (from: Cart): Promise<Cart> => {
+    const sent = await sendKot(kotContext, from, activeKots);
+    setScreenKots((list) => [...list.filter((k) => k.orderId === sent.kot.orderId), sent.kot]);
+    if (printsKots()) printKot(sent.kot, from);
+    toast({ title: `KOT ${String(sent.kot.seq)} sent`, tone: 'success' });
+    sync.kick();
+    running.refresh();
+    return sent.cart;
+  };
+
+  /** KOT button: send, then park the order under Running and start the next one. */
+  const sendAndPark = async () => {
+    if (!context || unsentItems(cart).length === 0) return;
+    await sendToKitchen(cart);
+    setBillOpen(false);
+    setScreenKots([]);
+    dispatch({ type: 'reset' });
+  };
+
+  const resumeRunning = async (entry: RunningEntry) => {
+    if (cart.orderId) await saveRunning(kotContext, cart, activeKots);
+    else if (cart.lines.length > 0) hold();
+    if (entry.elsewhere) await saveRunning(kotContext, entry.cart, entry.kots);
+    setScreenKots(entry.kots);
+    dispatch({ type: 'restore', cart: entry.cart });
+    setRunningOpen(false);
+    running.refresh();
+    sync.kick();
+  };
+
+  const openTakeOff = (key: string) => {
+    const line = cart.lines.find((l) => l.key === key);
+    const sentQty = cart.sent?.[key] ?? 0;
+    if (!line || sentQty === 0) return;
+    setChange({ kind: 'line', key, name: line.name, sentQty });
+  };
+  const changeNeedsApproval =
+    change?.kind === 'line'
+      ? activeKots.some(
+          (k) => !k.cancelled && kotNeedsApproval(k) && k.items.some((i) => i.key === change.key),
+        )
+      : change?.kind === 'order'
+        ? activeKots.some((k) => !k.cancelled && kotNeedsApproval(k))
+        : false;
+  const confirmChange = async (v: {
+    qty: number;
+    reason: string;
+    approvedBy?: { membershipId: string; name: string };
+  }) => {
+    if (!change) return;
+    if (change.kind === 'line') {
+      const done = await takeOff(kotContext, cart, activeKots, {
+        key: change.key,
+        qty: v.qty,
+        reason: v.reason,
+        ...(v.approvedBy ? { approvedBy: v.approvedBy } : {}),
+      });
+      setScreenKots((list) => list.map((k) => done.changed.find((c) => c.id === k.id) ?? k));
+      dispatch({ type: 'restore', cart: done.cart });
+      if (printsKots()) for (const k of done.changed) printKot(k, cart, k.changes.at(-1));
+      toast({ title: `${change.name} taken off the kitchen ticket` });
+    } else {
+      const cancelled = await cancelRunning(kotContext, cart, activeKots, v.reason, v.approvedBy);
+      if (printsKots()) for (const k of cancelled) printKot(k, cart, k.changes.at(-1));
+      setScreenKots([]);
+      dispatch({ type: 'reset' });
+      setBillOpen(false);
+      toast({ title: 'Order cancelled', description: 'The kitchen has been told.' });
+    }
+    setChange(undefined);
+    sync.kick();
+    running.refresh();
+  };
   /** Pay, once any discount above the cashier's limit has a manager's approval. */
   const startPay = () => {
     if (cart.lines.length === 0) return;
@@ -195,6 +329,8 @@ function Billing({
     billOpen ||
     billsOpen ||
     paidBill !== undefined ||
+    runningOpen ||
+    change !== undefined ||
     optionsFor !== undefined;
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -225,10 +361,12 @@ function Billing({
   const paid = async (payments: PaymentPart[]) => {
     if (!context) return;
     const shiftId = drawer.status === 'open' ? drawer.shift.id : undefined;
+    // With KOTs on, whatever the kitchen hasn't had yet goes on a ticket with the bill.
+    const billCart = kitchenOn && unsentItems(cart).length > 0 ? await sendToKitchen(cart) : cart;
     const now = new Date().toISOString();
     const stored = await outbox.addBill(device.id, financialYear(now), (seq) =>
       buildOrder({
-        cart,
+        cart: billCart,
         totals,
         tax,
         payments,
@@ -241,9 +379,14 @@ function Billing({
         dayCloseHour: context.org.dayCloseHour,
       }),
     );
+    if (billCart.orderId) {
+      await markBilled(kotContext, billCart, activeKots);
+      running.refresh();
+    }
     setPaying(false);
     setBillOpen(false);
-    dispatch({ type: 'clear' });
+    setScreenKots([]);
+    dispatch({ type: 'reset' });
     setPaidBill(stored);
     sync.kick();
     // Their visit count changes once this bill syncs.
@@ -264,11 +407,45 @@ function Billing({
         setDiscountOpen(true);
       }}
       onHold={() => {
-        hold();
         setBillOpen(false);
+        if (cart.orderId) {
+          void saveRunning(kotContext, cart, activeKots).then(() => {
+            running.refresh();
+            sync.kick();
+          });
+          setScreenKots([]);
+          dispatch({ type: 'reset' });
+          toast({ title: 'Order parked', description: 'Find it under Running in the top bar.' });
+          return;
+        }
+        hold();
         toast({ title: 'Bill held', description: 'Find it under Held in the top bar.' });
       }}
       showTitle={showTitle}
+      title={
+        onScreen
+          ? `${runningLabel(onScreen.header)} · ${onScreen.kots
+              .filter((k) => !k.cancelled)
+              .map((k) => `KOT ${String(k.seq)}`)
+              .join(', ')}`
+          : cart.orderId
+            ? 'Running order'
+            : 'New bill'
+      }
+      {...(kitchenOn
+        ? {
+            kitchen: {
+              onSend: () => void sendAndPark(),
+              onTakeOff: openTakeOff,
+              onCancelOrder: () => {
+                setChange({
+                  kind: 'order',
+                  label: onScreen ? runningLabel(onScreen.header) : 'this order',
+                });
+              },
+            },
+          }
+        : {})}
       className={className}
     />
   );
@@ -339,6 +516,15 @@ function Billing({
         onOpenHeld={() => {
           setHeldOpen(true);
         }}
+        {...(kitchenOn
+          ? {
+              runningCount: running.entries.length,
+              onOpenRunning: () => {
+                setRunningOpen(true);
+              },
+              ...(onOpenLive ? { onOpenLive } : {}),
+            }
+          : {})}
         {...(drawer.status === 'open'
           ? {
               onOpenDrawer: () => {
@@ -424,7 +610,8 @@ function Billing({
           setLineKeyOpen(undefined);
         }}
         onRemove={() => {
-          if (lineKeyOpen) dispatch({ type: 'remove', key: lineKeyOpen });
+          if (lineKeyOpen && (cart.sent?.[lineKeyOpen] ?? 0) > 0) openTakeOff(lineKeyOpen);
+          else if (lineKeyOpen) dispatch({ type: 'remove', key: lineKeyOpen });
           setLineKeyOpen(undefined);
         }}
       />
@@ -521,6 +708,30 @@ function Billing({
         />
       ) : null}
       {portal}
+      {kitchenOn ? (
+        <>
+          <RunningSheet
+            open={runningOpen}
+            entries={running.entries}
+            currentId={cart.orderId}
+            deviceId={device.id}
+            onClose={() => {
+              setRunningOpen(false);
+            }}
+            onResume={(entry) => void resumeRunning(entry)}
+          />
+          <KitchenChangeDialog
+            change={change}
+            needsApproval={changeNeedsApproval}
+            approvers={approvers}
+            {...(selfApprover ? { self: selfApprover } : {})}
+            onClose={() => {
+              setChange(undefined);
+            }}
+            onConfirm={(v) => void confirmChange(v)}
+          />
+        </>
+      ) : null}
       <HeldSheet
         open={heldOpen}
         held={held}

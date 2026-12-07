@@ -345,6 +345,50 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"kots": {
+                  Row: {
+                    "business_date": string,"cancelled": boolean,"changes": NonNullable<Json>,"created_at": string,"created_by": string | null,"created_by_name": string,"device_code": string,"device_id": string,"id": string,"items": NonNullable<Json>,"kitchen_status": Database["public"]['Enums']["kitchen_status"],"kot_seq": number,"order_id": string,"org_id": string,"outlet_id": string,"preparing_at": string | null,"ready_at": string | null,"served_at": string | null,"updated_at": string,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "business_date": string,"cancelled"?: boolean,"changes"?: NonNullable<Json>,"created_at": string,"created_by"?: string | null,"created_by_name": string,"device_code": string,"device_id": string,"id": string,"items": NonNullable<Json>,"kitchen_status"?: Database["public"]['Enums']["kitchen_status"],"kot_seq": number,"order_id": string,"org_id": string,"outlet_id": string,"preparing_at"?: string | null,"ready_at"?: string | null,"served_at"?: string | null,"updated_at"?: string,"version": number
+                  }
+                  Update: {
+                    "business_date"?: string,"cancelled"?: boolean,"changes"?: NonNullable<Json>,"created_at"?: string,"created_by"?: string | null,"created_by_name"?: string,"device_code"?: string,"device_id"?: string,"id"?: string,"items"?: NonNullable<Json>,"kitchen_status"?: Database["public"]['Enums']["kitchen_status"],"kot_seq"?: number,"order_id"?: string,"org_id"?: string,"outlet_id"?: string,"preparing_at"?: string | null,"ready_at"?: string | null,"served_at"?: string | null,"updated_at"?: string,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "kots_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "memberships"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "kots_device_id_org_id_fkey"
+      columns: ["device_id","org_id"]
+isOneToOne: false
+      referencedRelation: "devices"
+      referencedColumns: ["id","org_id"]
+    },{
+      foreignKeyName: "kots_order_id_org_id_fkey"
+      columns: ["order_id","org_id"]
+isOneToOne: false
+      referencedRelation: "running_orders"
+      referencedColumns: ["id","org_id"]
+    },{
+      foreignKeyName: "kots_outlet_id_org_id_fkey"
+      columns: ["outlet_id","org_id"]
+isOneToOne: false
+      referencedRelation: "outlets"
+      referencedColumns: ["id","org_id"]
+    },{
+      foreignKeyName: "kots_outlet_id_org_id_fkey"
+      columns: ["outlet_id","org_id"]
+isOneToOne: false
+      referencedRelation: "stock_levels"
+      referencedColumns: ["outlet_id","org_id"]
+    }
+                  ]
                 },"loyalty_cards": {
                   Row: {
                     "created_at": string,"customer_id": string,"id": string,"last_stamp_at": string | null,"lifetime_stamps": number,"org_id": string,"phone": string,"points": number,"stamps": number,"version": number,"welcome_given": boolean
@@ -711,14 +755,14 @@ isOneToOne: false
                   ]
                 },"outlets": {
                   Row: {
-                    "address": string | null,"city": string | null,"code": string,"created_at": string,"id": string,"is_active": boolean,"name": string,"org_id": string,"upi_vpa": string | null
+                    "address": string | null,"city": string | null,"code": string,"created_at": string,"id": string,"is_active": boolean,"kots_enabled": boolean,"name": string,"org_id": string,"upi_vpa": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "address"?: string | null,"city"?: string | null,"code": string,"created_at"?: string,"id"?: string,"is_active"?: boolean,"name": string,"org_id": string,"upi_vpa"?: string | null
+                    "address"?: string | null,"city"?: string | null,"code": string,"created_at"?: string,"id"?: string,"is_active"?: boolean,"kots_enabled"?: boolean,"name": string,"org_id": string,"upi_vpa"?: string | null
                   }
                   Update: {
-                    "address"?: string | null,"city"?: string | null,"code"?: string,"created_at"?: string,"id"?: string,"is_active"?: boolean,"name"?: string,"org_id"?: string,"upi_vpa"?: string | null
+                    "address"?: string | null,"city"?: string | null,"code"?: string,"created_at"?: string,"id"?: string,"is_active"?: boolean,"kots_enabled"?: boolean,"name"?: string,"org_id"?: string,"upi_vpa"?: string | null
                   }
                   Relationships: [
                     {
@@ -857,6 +901,44 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "item_variants"
       referencedColumns: ["id","org_id"]
+    }
+                  ]
+                },"running_orders": {
+                  Row: {
+                    "cancel_reason": string | null,"closed_at": string | null,"customer_phone": string | null,"device_id": string,"id": string,"opened_at": string,"opened_by": string | null,"opened_by_name": string,"order_type": string,"org_id": string,"outlet_id": string,"rev": number,"status": string,"table_label": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cancel_reason"?: string | null,"closed_at"?: string | null,"customer_phone"?: string | null,"device_id": string,"id": string,"opened_at": string,"opened_by"?: string | null,"opened_by_name": string,"order_type": string,"org_id": string,"outlet_id": string,"rev"?: number,"status"?: string,"table_label"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "cancel_reason"?: string | null,"closed_at"?: string | null,"customer_phone"?: string | null,"device_id"?: string,"id"?: string,"opened_at"?: string,"opened_by"?: string | null,"opened_by_name"?: string,"order_type"?: string,"org_id"?: string,"outlet_id"?: string,"rev"?: number,"status"?: string,"table_label"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "running_orders_device_id_org_id_fkey"
+      columns: ["device_id","org_id"]
+isOneToOne: false
+      referencedRelation: "devices"
+      referencedColumns: ["id","org_id"]
+    },{
+      foreignKeyName: "running_orders_opened_by_fkey"
+      columns: ["opened_by"]
+isOneToOne: false
+      referencedRelation: "memberships"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "running_orders_outlet_id_org_id_fkey"
+      columns: ["outlet_id","org_id"]
+isOneToOne: false
+      referencedRelation: "outlets"
+      referencedColumns: ["id","org_id"]
+    },{
+      foreignKeyName: "running_orders_outlet_id_org_id_fkey"
+      columns: ["outlet_id","org_id"]
+isOneToOne: false
+      referencedRelation: "stock_levels"
+      referencedColumns: ["outlet_id","org_id"]
     }
                   ]
                 },"shifts": {
@@ -1062,6 +1144,9 @@ isOneToOne: false
 "device_last_bill_seq":
 { Args: { "p_device_id": string,"p_financial_year": string,"p_secret"?: string }; Returns: number
                            },
+"device_last_kot_seq":
+{ Args: { "p_business_date": string,"p_device_id": string,"p_secret"?: string }; Returns: number
+                           },
 "device_open_shift":
 { Args: { "p_device_id": string,"p_secret"?: string }; Returns: Json
                            },
@@ -1140,6 +1225,9 @@ isOneToOne: false
 "my_subscription":
 { Args: { "p_org": string }; Returns: Json
                            },
+"outlet_live":
+{ Args: { "p_device"?: string,"p_outlet": string,"p_secret"?: string }; Returns: Json
+                           },
 "pair_device":
 { Args: { "p_code": string }; Returns: Json
                            },
@@ -1173,6 +1261,12 @@ isOneToOne: false
 "save_modifier_group":
 { Args: { "p": Json }; Returns: string
                            },
+"save_running_order":
+{ Args: { "p": Json,"p_secret"?: string }; Returns: Json
+                           },
+"set_kot_status":
+{ Args: { "p": Json,"p_secret"?: string }; Returns: Json
+                           },
 "set_staff_pin":
 { Args: { "p_membership_id": string,"p_pin": string }; Returns: undefined
                            },
@@ -1193,7 +1287,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "app_role": "owner"|"manager"|"cashier"|"kitchen"|"loyalty_staff","food_type": "veg"|"nonveg"|"egg","order_status": "paid"|"void","payment_mode": "cash"|"upi"|"card"|"due"
+            "app_role": "owner"|"manager"|"cashier"|"kitchen"|"loyalty_staff","food_type": "veg"|"nonveg"|"egg","kitchen_status": "new"|"preparing"|"ready"|"served","order_status": "paid"|"void","payment_mode": "cash"|"upi"|"card"|"due"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -1309,7 +1403,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "app_role": ["owner", "manager", "cashier", "kitchen", "loyalty_staff"],"food_type": ["veg", "nonveg", "egg"],"order_status": ["paid", "void"],"payment_mode": ["cash", "upi", "card", "due"]
+            "app_role": ["owner", "manager", "cashier", "kitchen", "loyalty_staff"],"food_type": ["veg", "nonveg", "egg"],"kitchen_status": ["new", "preparing", "ready", "served"],"order_status": ["paid", "void"],"payment_mode": ["cash", "upi", "card", "due"]
           }
         }
 } as const

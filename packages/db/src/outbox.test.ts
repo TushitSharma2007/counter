@@ -227,3 +227,119 @@ describe('cash drawer', () => {
     expect(await outbox.pending('device-1')).toEqual({ queued: 0, failed: 0 });
   });
 });
+
+describe('running orders and KOTs', () => {
+  const header = (id: string, status: 'open' | 'billed' | 'cancelled' = 'open') => ({
+    id,
+    outletId: 'outlet-1',
+    deviceId: 'device-1',
+    orderType: 'dine_in' as const,
+    table: '4',
+    customerPhone: null,
+    openedAt: '2026-12-07T06:00:00Z',
+    openedBy: { membershipId: 'm-1', name: 'Priya Sharma' },
+    status,
+    rev: 1,
+  });
+  const kot = (orderId: string, seq: number) => ({
+    id: `kot-${orderId}-${String(seq)}`,
+    orderId,
+    deviceId: 'device-1',
+    deviceCode: 'T1',
+    outletId: 'outlet-1',
+    businessDate: '2026-12-07',
+    seq,
+    createdAt: '2026-12-07T06:00:00Z',
+    createdBy: { membershipId: 'm-1', name: 'Priya Sharma' },
+    items: [],
+    version: 1,
+    cancelled: false,
+    changes: [],
+    kitchenStatus: 'new' as const,
+  });
+  const cart = {
+    lines: [],
+    orderType: 'dine_in' as const,
+    customerPhone: '',
+    paymentMode: 'cash' as const,
+    table: '4',
+  };
+
+  it('numbers KOTs per device per business day, never twice, and catches up with the server', async () => {
+    const outbox = fresh();
+    const send = (orderId: string, day = '2026-12-07') =>
+      outbox.sendKot('device-1', day, (seq) => ({
+        kot: kot(orderId, seq),
+        order: {
+          id: orderId,
+          header: header(orderId),
+          kots: [kot(orderId, seq)],
+          cart,
+          updatedAt: 'now',
+        },
+      }));
+    const sent = await Promise.all([send('a'), send('b'), send('c')]);
+    expect(sent.map((s) => s.kot.seq).sort()).toEqual([1, 2, 3]);
+    expect((await send('d', '2026-12-08')).kot.seq).toBe(1);
+    await outbox.catchUpKotCounter('device-1', '2026-12-07', 20);
+    expect((await send('e')).kot.seq).toBe(21);
+    expect((await outbox.openRunningOrders('device-1')).length).toBe(5);
+  });
+
+  it('sends running orders before bills, and keeps one changed on the way queued', async () => {
+    const outbox = fresh();
+    await outbox.saveRunningOrder('device-1', {
+      id: 'o1',
+      header: header('o1'),
+      kots: [kot('o1', 1)],
+      cart,
+      updatedAt: 'now',
+    });
+    await outbox.addBill('device-1', '2627', (seq) => payload(seq));
+    const calls: string[] = [];
+    const { db } = fakeDb((fn) => {
+      calls.push(fn);
+      return { error: null };
+    });
+    // A change lands while the first copy is being sent.
+    const original = db.rpc.bind(db);
+    (db as unknown as { rpc: unknown }).rpc = async (fn: string, args: unknown) => {
+      if (fn === 'save_running_order' && calls.length === 0) {
+        await outbox.saveRunningOrder('device-1', {
+          id: 'o1',
+          header: { ...header('o1'), rev: 2, table: '5' },
+          kots: [kot('o1', 1)],
+          cart,
+          updatedAt: 'later',
+        });
+      }
+      return original(fn as never, args as never);
+    };
+    await syncOutbox(db, outbox, 'device-1');
+    expect(calls).toEqual(['save_running_order', 'upsert_order']);
+    expect((await outbox.runningOrder('o1'))?.status).toBe('queued');
+    await syncOutbox(db, outbox, 'device-1');
+    expect((await outbox.runningOrder('o1'))?.status).toBe('synced');
+    expect((await outbox.pending('device-1')).queued).toBe(0);
+  });
+
+  it('closes a billed or cancelled order here', async () => {
+    const outbox = fresh();
+    await outbox.saveRunningOrder('device-1', {
+      id: 'o2',
+      header: header('o2'),
+      kots: [],
+      cart,
+      updatedAt: 'now',
+    });
+    await outbox.saveRunningOrder('device-1', {
+      id: 'o2',
+      header: header('o2', 'cancelled'),
+      kots: [],
+      cart,
+      updatedAt: 'later',
+    });
+    expect(await outbox.openRunningOrders('device-1')).toEqual([]);
+    expect((await outbox.runningOrder('o2'))?.localRev).toBe(2);
+  });
+});

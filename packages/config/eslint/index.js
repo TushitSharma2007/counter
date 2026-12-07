@@ -39,6 +39,8 @@ export default defineConfig([
     '**/playwright-report/',
     '**/test-results/',
     '**/routeTree.gen.ts',
+    // Runtime files another tool on this PC drops in (gitignored, not part of the repo).
+    '.github/modernize/',
     'packages/types/db.ts',
     'supabase/functions/',
     // Plain-JavaScript app shells (Electron, Android); the apps they open are linted.

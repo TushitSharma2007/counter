@@ -11,12 +11,19 @@ import { Button, cx, Input, Segmented, Sheet, SheetContent, Switch, toast } from
 import { useState } from 'react';
 import { db } from '../lib/db.ts';
 
-type Role = 'manager' | 'cashier';
+type Role = 'manager' | 'cashier' | 'kitchen';
 
 const ROLE_OPTIONS: { value: Role; label: string }[] = [
   { value: 'cashier', label: 'Cashier' },
+  { value: 'kitchen', label: 'Kitchen' },
   { value: 'manager', label: 'Manager' },
 ];
+
+const ROLE_TEXT: Record<Role, string> = {
+  cashier: 'Bills at the counter.',
+  kitchen: 'Signs in with their PIN and sees the live kitchen tickets. Can’t bill.',
+  manager: 'Bills, marks items sold out, resets cashier PINs and adds tablets at their outlets.',
+};
 
 export interface StaffEditorProps {
   open: boolean;
@@ -47,7 +54,9 @@ function EditorBody({ member, orgId, outlets, canEdit, onClose, onSaved }: Staff
   const isOwnerRow = member?.role === 'owner';
   const [name, setName] = useState(member?.name ?? '');
   const [phone, setPhone] = useState(member?.phone ?? '');
-  const [role, setRole] = useState<Role>(member?.role === 'manager' ? 'manager' : 'cashier');
+  const [role, setRole] = useState<Role>(
+    member?.role === 'manager' || member?.role === 'kitchen' ? member.role : 'cashier',
+  );
   const [outletIds, setOutletIds] = useState<string[]>(
     member?.outletIds ?? (outlets.length === 1 && outlets[0] ? [outlets[0].id] : []),
   );
@@ -188,11 +197,7 @@ function EditorBody({ member, orgId, outlets, canEdit, onClose, onSaved }: Staff
             <fieldset className="flex flex-col gap-2">
               <legend className="mb-1.5 text-sm font-medium text-ink-2">Role</legend>
               <Segmented label="Role" value={role} options={ROLE_OPTIONS} onChange={setRole} />
-              <p className="text-sm text-ink-2">
-                {role === 'manager'
-                  ? 'Bills, marks items sold out, resets cashier PINs and adds tablets at their outlets.'
-                  : 'Bills at the counter.'}
-              </p>
+              <p className="text-sm text-ink-2">{ROLE_TEXT[role]}</p>
             </fieldset>
 
             <fieldset className="flex flex-col gap-2">

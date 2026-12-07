@@ -66,7 +66,7 @@ export async function updateStaff(
     membershipId: string;
     name?: string;
     phone?: string | null;
-    role?: 'manager' | 'cashier';
+    role?: 'manager' | 'cashier' | 'kitchen';
     outletIds?: string[];
     isActive?: boolean;
   },

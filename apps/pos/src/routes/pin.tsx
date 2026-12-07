@@ -175,7 +175,7 @@ function PinScreen() {
         mode,
         since: new Date().toISOString(),
       });
-      await navigate({ to: '/counter' });
+      await navigate({ to: selected.role === 'kitchen' ? '/kitchen' : '/counter' });
     }
   };
 

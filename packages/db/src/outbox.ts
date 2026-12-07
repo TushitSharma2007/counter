@@ -1,7 +1,16 @@
 // The offline outbox (CLAUDE.md §7). Every paid bill is written here first, numbered in the same
 // IndexedDB transaction, then sent to the server in the background. Billing never waits for the
 // network. A bill the server refuses is kept and marked for attention, never dropped.
-import type { CashMovement, OrderPayload, ShiftClose, ShiftEvent, ShiftOpen } from '@repo/pos-core';
+import type {
+  Cart,
+  CashMovement,
+  Kot,
+  OrderPayload,
+  RunningOrderHeader,
+  ShiftClose,
+  ShiftEvent,
+  ShiftOpen,
+} from '@repo/pos-core';
 import { Dexie, type EntityTable } from 'dexie';
 import type { Json } from '@repo/types';
 import type { Db } from './client.ts';
@@ -51,6 +60,27 @@ export interface StoredShiftEvent {
   error?: string;
 }
 
+/**
+ * A running order as this device keeps it: the order, its kitchen tickets, and the bill on screen
+ * (with discounts and anything not sent yet). Sent to the server as a whole, whenever it changes.
+ */
+export interface StoredRunningOrder {
+  id: string;
+  /** The device keeping it here (it may have been opened on another one). */
+  deviceId: string;
+  header: RunningOrderHeader;
+  kots: Kot[];
+  cart: Cart;
+  /** Goes up with every change here; the server copy is current once it reaches `syncedRev`. */
+  localRev: number;
+  syncedRev: number;
+  status: SyncStatus;
+  error?: string;
+  updatedAt: string;
+  /** 1 while open, 0 once billed or cancelled (IndexedDB can't index booleans). */
+  isOpen: 0 | 1;
+}
+
 interface Counter {
   /** `${deviceId}:${financialYear}` */
   key: string;
@@ -62,6 +92,7 @@ class OutboxDb extends Dexie {
   counters!: EntityTable<Counter, 'key'>;
   shifts!: EntityTable<StoredShift, 'id'>;
   shiftEvents!: EntityTable<StoredShiftEvent, 'id'>;
+  runningOrders!: EntityTable<StoredRunningOrder, 'id'>;
 
   constructor(name: string) {
     super(name);
@@ -72,6 +103,9 @@ class OutboxDb extends Dexie {
     this.version(2).stores({
       shifts: 'id, [deviceId+isOpen]',
       shiftEvents: 'id, deviceId, at',
+    });
+    this.version(3).stores({
+      runningOrders: 'id, deviceId, [deviceId+isOpen], status',
     });
   }
 }
@@ -120,6 +154,79 @@ export class Outbox {
     });
   }
 
+  /**
+   * Numbers a KOT on this device for its business day and saves it with its running order, in one
+   * transaction. `build` gets the next KOT number and returns the order as it should be stored.
+   */
+  async sendKot(
+    deviceId: string,
+    businessDate: string,
+    build: (seq: number) => {
+      order: Omit<StoredRunningOrder, 'localRev' | 'syncedRev' | 'status' | 'isOpen' | 'deviceId'>;
+      kot: Kot;
+    },
+  ): Promise<{ order: StoredRunningOrder; kot: Kot }> {
+    return this.store.transaction('rw', this.store.runningOrders, this.store.counters, async () => {
+      const key = `kot:${deviceId}:${businessDate}`;
+      const last = (await this.store.counters.get(key))?.last ?? 0;
+      const { order, kot } = build(last + 1);
+      if (kot.seq !== last + 1) throw new Error('KOT built with the wrong number');
+      await this.store.counters.put({ key, last: last + 1 });
+      const stored = await this.putRunningOrder(deviceId, order);
+      return { order: stored, kot };
+    });
+  }
+
+  /** Saves a running order's latest state here and queues it for the server. */
+  async saveRunningOrder(
+    deviceId: string,
+    order: Omit<StoredRunningOrder, 'localRev' | 'syncedRev' | 'status' | 'isOpen' | 'deviceId'>,
+  ): Promise<StoredRunningOrder> {
+    return this.store.transaction('rw', this.store.runningOrders, () =>
+      this.putRunningOrder(deviceId, order),
+    );
+  }
+
+  private async putRunningOrder(
+    deviceId: string,
+    order: Omit<StoredRunningOrder, 'localRev' | 'syncedRev' | 'status' | 'isOpen' | 'deviceId'>,
+  ): Promise<StoredRunningOrder> {
+    const existing = await this.store.runningOrders.get(order.id);
+    const stored: StoredRunningOrder = {
+      ...order,
+      deviceId,
+      localRev: (existing?.localRev ?? 0) + 1,
+      syncedRev: existing?.syncedRev ?? 0,
+      status: 'queued',
+      isOpen: order.header.status === 'open' ? 1 : 0,
+    };
+    await this.store.runningOrders.put(stored);
+    return stored;
+  }
+
+  async runningOrder(id: string): Promise<StoredRunningOrder | undefined> {
+    return this.store.runningOrders.get(id);
+  }
+
+  /** This device's open running orders, oldest first. */
+  async openRunningOrders(deviceId: string): Promise<StoredRunningOrder[]> {
+    const open = await this.store.runningOrders.where({ deviceId, isOpen: 1 }).toArray();
+    return open.sort((a, b) => a.header.openedAt.localeCompare(b.header.openedAt));
+  }
+
+  /** After the server says where this device's KOT numbers got to today. */
+  async catchUpKotCounter(
+    deviceId: string,
+    businessDate: string,
+    serverLast: number,
+  ): Promise<void> {
+    await this.store.transaction('rw', this.store.counters, async () => {
+      const key = `kot:${deviceId}:${businessDate}`;
+      const last = (await this.store.counters.get(key))?.last ?? 0;
+      if (serverLast > last) await this.store.counters.put({ key, last: serverLast });
+    });
+  }
+
   async requestVoid(billId: string, request: Omit<VoidRequest, 'status'>): Promise<void> {
     await this.store.bills.update(billId, { void: { ...request, status: 'queued' } });
   }
@@ -142,13 +249,17 @@ export class Outbox {
   async pending(deviceId: string): Promise<{ queued: number; failed: number }> {
     const bills = await this.store.bills.where('deviceId').equals(deviceId).toArray();
     const events = await this.store.shiftEvents.where('deviceId').equals(deviceId).toArray();
+    const orders = await this.store.runningOrders.where('deviceId').equals(deviceId).toArray();
     return {
       queued:
         bills.filter((b) => b.status === 'queued' || b.void?.status === 'queued').length +
-        events.filter((e) => e.status === 'queued').length,
+        events.filter((e) => e.status === 'queued').length +
+        // A paid order's tickets go with its bill: count it once, as the bill.
+        orders.filter((o) => o.status === 'queued' && o.isOpen === 1).length,
       failed:
         bills.filter((b) => b.status === 'failed' || b.void?.status === 'failed').length +
-        events.filter((e) => e.status === 'failed').length,
+        events.filter((e) => e.status === 'failed').length +
+        orders.filter((o) => o.status === 'failed').length,
     };
   }
 
@@ -292,6 +403,37 @@ export async function syncOutbox(
       await outbox.store.shiftEvents.update(entry.id, { status: 'synced' });
     }
   }
+  // Running orders (and their KOTs) before bills, so a bill finds its order already there.
+  const orders = await outbox.store.runningOrders.where('deviceId').equals(deviceId).toArray();
+  for (const order of orders.filter((o) => o.status === 'queued')) {
+    const { error } = await db.rpc('save_running_order', {
+      p: { deviceId, order: order.header, kots: order.kots } as unknown as Json,
+      ...(secret ? { p_secret: secret } : {}),
+    });
+    if (error && !PERMANENT.has(error.code)) {
+      result.offline = true;
+      return result;
+    }
+    if (error) result.failed += 1;
+    else result.sent += 1;
+    // Changed again while this was on its way: leave it queued for the next round.
+    await outbox.store.transaction('rw', outbox.store.runningOrders, async () => {
+      const now = await outbox.store.runningOrders.get(order.id);
+      if (!now) return;
+      if (error) {
+        await outbox.store.runningOrders.update(order.id, {
+          status: 'failed',
+          error: error.message,
+        });
+      } else if (now.localRev === order.localRev) {
+        await outbox.store.runningOrders.update(order.id, {
+          status: 'synced',
+          syncedRev: order.localRev,
+        });
+      }
+    });
+  }
+
   const all = await outbox.store.bills.where('deviceId').equals(deviceId).sortBy('createdAt');
 
   for (const bill of all.filter((b) => b.status === 'queued')) {
@@ -360,6 +502,22 @@ export async function serverLastBillSeq(
   const { data, error } = await db.rpc('device_last_bill_seq', {
     p_device_id: deviceId,
     p_financial_year: financialYear,
+    ...(secret ? { p_secret: secret } : {}),
+  });
+  if (error) throw error;
+  return data;
+}
+
+/** Where the server says this device's KOT numbers got to on a business day. */
+export async function serverLastKotSeq(
+  db: Db,
+  deviceId: string,
+  businessDate: string,
+  secret?: string,
+): Promise<number> {
+  const { data, error } = await db.rpc('device_last_kot_seq', {
+    p_device_id: deviceId,
+    p_business_date: businessDate,
     ...(secret ? { p_secret: secret } : {}),
   });
   if (error) throw error;

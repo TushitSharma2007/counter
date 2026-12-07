@@ -13,6 +13,8 @@ export interface OutletDetails {
   address: string | null;
   city: string | null;
   upiVpa: string | null;
+  /** Kitchen tickets (KOTs) and the live kitchen view. */
+  kotsEnabled: boolean;
 }
 
 export interface BusinessDetails {
@@ -26,7 +28,7 @@ export interface BusinessDetails {
 export async function fetchOutletDetails(db: Db, outletId: string): Promise<OutletDetails> {
   const { data, error } = await db
     .from('outlets')
-    .select('id, name, address, city, upi_vpa')
+    .select('id, name, address, city, upi_vpa, kots_enabled')
     .eq('id', outletId)
     .single();
   if (error) throw error;
@@ -36,6 +38,7 @@ export async function fetchOutletDetails(db: Db, outletId: string): Promise<Outl
     address: data.address,
     city: data.city,
     upiVpa: data.upi_vpa,
+    kotsEnabled: data.kots_enabled,
   };
 }
 
@@ -47,6 +50,7 @@ export async function updateOutletDetails(db: Db, o: OutletDetails): Promise<voi
       address: blank(o.address),
       city: blank(o.city),
       upi_vpa: blank(o.upiVpa),
+      kots_enabled: o.kotsEnabled,
     })
     .eq('id', o.id);
   if (error) throw error;

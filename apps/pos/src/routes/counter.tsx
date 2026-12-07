@@ -13,6 +13,8 @@ export const Route = createFileRoute('/counter')({
     if (!loadDevice()) throw redirect({ to: '/' });
     const actor = getActor();
     if (!actor) throw redirect({ to: '/pin' });
+    // Kitchen staff don't bill: their screen is the live tickets.
+    if (actor.role === 'kitchen') throw redirect({ to: '/kitchen' });
     // An online sign-in whose session has gone (expired, signed out elsewhere) must PIN in again.
     if (actor.mode === 'online') {
       const { data } = await db.auth.getSession();
@@ -55,6 +57,7 @@ function Counter() {
       staff={{ id: actor.membershipId, name: actor.name, role: actor.role }}
       endAction={{ label: 'Lock', icon: Lock, onClick: () => void lock() }}
       keepsDrawer
+      onOpenLive={() => void navigate({ to: '/kitchen' })}
       banner={
         actor.mode === 'offline' ? (
           <p className="flex shrink-0 items-center gap-2 bg-warning-soft px-4 py-1.5 text-sm text-warning">

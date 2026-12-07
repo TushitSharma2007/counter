@@ -17,6 +17,7 @@ import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as ExpensesRouteImport } from './routes/expenses'
 import { Route as HomeRouteImport } from './routes/home'
 import { Route as InventoryRouteImport } from './routes/inventory'
+import { Route as KitchenRouteImport } from './routes/kitchen'
 import { Route as LogbookRouteImport } from './routes/logbook'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as MenuRouteImport } from './routes/menu'
@@ -28,6 +29,7 @@ import { Route as StaffRouteImport } from './routes/staff'
 import { Route as WelcomeRouteImport } from './routes/welcome'
 import { Route as BillOutletIdRouteImport } from './routes/bill.$outletId'
 import { Route as DeviceSetupRouteImport } from './routes/device.setup'
+import { Route as LiveOutletIdRouteImport } from './routes/live.$outletId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -67,6 +69,11 @@ const HomeRoute = HomeRouteImport.update({
 const InventoryRoute = InventoryRouteImport.update({
   id: '/inventory',
   path: '/inventory',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const KitchenRoute = KitchenRouteImport.update({
+  id: '/kitchen',
+  path: '/kitchen',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LogbookRoute = LogbookRouteImport.update({
@@ -124,6 +131,11 @@ const DeviceSetupRoute = DeviceSetupRouteImport.update({
   path: '/device/setup',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LiveOutletIdRoute = LiveOutletIdRouteImport.update({
+  id: '/live/$outletId',
+  path: '/live/$outletId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -134,6 +146,7 @@ export interface FileRoutesByFullPath {
   '/expenses': typeof ExpensesRoute
   '/home': typeof HomeRoute
   '/inventory': typeof InventoryRoute
+  '/kitchen': typeof KitchenRoute
   '/logbook': typeof LogbookRoute
   '/login': typeof LoginRoute
   '/menu': typeof MenuRoute
@@ -145,6 +158,7 @@ export interface FileRoutesByFullPath {
   '/welcome': typeof WelcomeRoute
   '/bill/$outletId': typeof BillOutletIdRoute
   '/device/setup': typeof DeviceSetupRoute
+  '/live/$outletId': typeof LiveOutletIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -155,6 +169,7 @@ export interface FileRoutesByTo {
   '/expenses': typeof ExpensesRoute
   '/home': typeof HomeRoute
   '/inventory': typeof InventoryRoute
+  '/kitchen': typeof KitchenRoute
   '/logbook': typeof LogbookRoute
   '/login': typeof LoginRoute
   '/menu': typeof MenuRoute
@@ -166,6 +181,7 @@ export interface FileRoutesByTo {
   '/welcome': typeof WelcomeRoute
   '/bill/$outletId': typeof BillOutletIdRoute
   '/device/setup': typeof DeviceSetupRoute
+  '/live/$outletId': typeof LiveOutletIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -177,6 +193,7 @@ export interface FileRoutesById {
   '/expenses': typeof ExpensesRoute
   '/home': typeof HomeRoute
   '/inventory': typeof InventoryRoute
+  '/kitchen': typeof KitchenRoute
   '/logbook': typeof LogbookRoute
   '/login': typeof LoginRoute
   '/menu': typeof MenuRoute
@@ -188,6 +205,7 @@ export interface FileRoutesById {
   '/welcome': typeof WelcomeRoute
   '/bill/$outletId': typeof BillOutletIdRoute
   '/device/setup': typeof DeviceSetupRoute
+  '/live/$outletId': typeof LiveOutletIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -200,6 +218,7 @@ export interface FileRouteTypes {
     | '/expenses'
     | '/home'
     | '/inventory'
+    | '/kitchen'
     | '/logbook'
     | '/login'
     | '/menu'
@@ -211,6 +230,7 @@ export interface FileRouteTypes {
     | '/welcome'
     | '/bill/$outletId'
     | '/device/setup'
+    | '/live/$outletId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -221,6 +241,7 @@ export interface FileRouteTypes {
     | '/expenses'
     | '/home'
     | '/inventory'
+    | '/kitchen'
     | '/logbook'
     | '/login'
     | '/menu'
@@ -232,6 +253,7 @@ export interface FileRouteTypes {
     | '/welcome'
     | '/bill/$outletId'
     | '/device/setup'
+    | '/live/$outletId'
   id:
     | '__root__'
     | '/'
@@ -242,6 +264,7 @@ export interface FileRouteTypes {
     | '/expenses'
     | '/home'
     | '/inventory'
+    | '/kitchen'
     | '/logbook'
     | '/login'
     | '/menu'
@@ -253,6 +276,7 @@ export interface FileRouteTypes {
     | '/welcome'
     | '/bill/$outletId'
     | '/device/setup'
+    | '/live/$outletId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -264,6 +288,7 @@ export interface RootRouteChildren {
   ExpensesRoute: typeof ExpensesRoute
   HomeRoute: typeof HomeRoute
   InventoryRoute: typeof InventoryRoute
+  KitchenRoute: typeof KitchenRoute
   LogbookRoute: typeof LogbookRoute
   LoginRoute: typeof LoginRoute
   MenuRoute: typeof MenuRoute
@@ -275,6 +300,7 @@ export interface RootRouteChildren {
   WelcomeRoute: typeof WelcomeRoute
   BillOutletIdRoute: typeof BillOutletIdRoute
   DeviceSetupRoute: typeof DeviceSetupRoute
+  LiveOutletIdRoute: typeof LiveOutletIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -333,6 +359,13 @@ declare module '@tanstack/react-router' {
       path: '/inventory'
       fullPath: '/inventory'
       preLoaderRoute: typeof InventoryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/kitchen': {
+      id: '/kitchen'
+      path: '/kitchen'
+      fullPath: '/kitchen'
+      preLoaderRoute: typeof KitchenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/logbook': {
@@ -412,6 +445,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DeviceSetupRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/live/$outletId': {
+      id: '/live/$outletId'
+      path: '/live/$outletId'
+      fullPath: '/live/$outletId'
+      preLoaderRoute: typeof LiveOutletIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -424,6 +464,7 @@ const rootRouteChildren: RootRouteChildren = {
   ExpensesRoute: ExpensesRoute,
   HomeRoute: HomeRoute,
   InventoryRoute: InventoryRoute,
+  KitchenRoute: KitchenRoute,
   LogbookRoute: LogbookRoute,
   LoginRoute: LoginRoute,
   MenuRoute: MenuRoute,
@@ -435,6 +476,7 @@ const rootRouteChildren: RootRouteChildren = {
   WelcomeRoute: WelcomeRoute,
   BillOutletIdRoute: BillOutletIdRoute,
   DeviceSetupRoute: DeviceSetupRoute,
+  LiveOutletIdRoute: LiveOutletIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

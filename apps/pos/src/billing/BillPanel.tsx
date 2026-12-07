@@ -1,7 +1,23 @@
 import type { CustomerGlance } from '@repo/db';
-import { discountAmount, type BillTotals, type Cart, type CartAction } from '@repo/pos-core';
+import {
+  discountAmount,
+  hasSent,
+  unsentItems,
+  type BillTotals,
+  type Cart,
+  type CartAction,
+} from '@repo/pos-core';
 import { Button, cx, formatINR, Icon, PriceTag, Segmented } from '@repo/ui';
-import { Armchair, Minus, PauseCircle, Percent, Phone, Plus, ReceiptText } from 'lucide-react';
+import {
+  Armchair,
+  ChefHat,
+  Minus,
+  PauseCircle,
+  Percent,
+  Phone,
+  Plus,
+  ReceiptText,
+} from 'lucide-react';
 import { ORDER_TYPES, PAYMENT_MODES } from './options.ts';
 
 const visitDay = new Intl.DateTimeFormat('en-IN', {
@@ -24,6 +40,16 @@ export interface BillPanelProps {
   customer?: CustomerGlance | null;
   /** Off inside the phone sheet, which already has a title. */
   showTitle?: boolean;
+  /** "New bill", or the running order on screen ("Table 4 · KOT 3"). */
+  title?: string;
+  /** With kitchen tickets on at this outlet. */
+  kitchen?: {
+    /** Send what's new on the bill to the kitchen. */
+    onSend: () => void;
+    /** Sent items come off only through the kitchen ticket, with a reason. */
+    onTakeOff: (key: string) => void;
+    onCancelOrder: () => void;
+  };
   className?: string;
 }
 
@@ -39,17 +65,29 @@ export function BillPanel({
   onDiscount,
   customer,
   showTitle = true,
+  title = 'New bill',
+  kitchen,
   className,
 }: BillPanelProps) {
   const empty = cart.lines.length === 0;
+  const running = hasSent(cart);
+  const unsent = kitchen ? unsentItems(cart).length : 0;
   const gst = totals.cgstPaise + totals.sgstPaise;
 
   return (
     <aside aria-label="Bill" className={cx('flex min-h-0 flex-col bg-surface', className)}>
       <div className="flex flex-col gap-3 border-b border-line px-4 pt-3 pb-3">
         <div className={cx('flex items-center justify-between', !showTitle && empty && 'hidden')}>
-          {showTitle ? <h2 className="text-md font-semibold">New bill</h2> : <span />}
-          {!empty ? (
+          {showTitle ? <h2 className="text-md font-semibold">{title}</h2> : <span />}
+          {running && kitchen ? (
+            <button
+              type="button"
+              onClick={kitchen.onCancelOrder}
+              className="h-9 rounded-md px-2 text-sm font-medium text-danger active:bg-danger-soft"
+            >
+              Cancel order
+            </button>
+          ) : !empty ? (
             <button
               type="button"
               onClick={() => {
@@ -130,6 +168,8 @@ export function BillPanel({
             .filter(Boolean)
             .join(' · ');
           const off = line.discount ? discountAmount(line.discount, line.unitPaise * line.qty) : 0;
+          const sent = cart.sent?.[line.key] ?? 0;
+          const atSent = sent > 0 && line.qty <= sent;
           return (
             <li
               key={line.key}
@@ -149,6 +189,18 @@ export function BillPanel({
                   {line.qty > 1 ? `${detail ? ' · ' : ''}${formatINR(line.unitPaise)} each` : ''}
                 </p>
                 {line.note ? <p className="truncate text-sm text-ink">Note: {line.note}</p> : null}
+                {sent > 0 ? (
+                  <p className="flex items-center gap-1 text-sm text-ink-2">
+                    <Icon icon={ChefHat} size={14} />
+                    <span className="num">{sent}</span> sent
+                    {line.qty > sent ? (
+                      <span className="num font-semibold text-accent">
+                        {' '}
+                        · {line.qty - sent} new
+                      </span>
+                    ) : null}
+                  </p>
+                ) : null}
                 {off > 0 ? (
                   <p className="num text-sm text-success">
                     −{formatINR(off, { decimals: 'auto' })} off
@@ -158,9 +210,12 @@ export function BillPanel({
               <div className="flex w-[8.5rem] items-center justify-between">
                 <button
                   type="button"
-                  aria-label={`One less ${line.name}`}
+                  aria-label={
+                    atSent ? `Take ${line.name} off the kitchen ticket` : `One less ${line.name}`
+                  }
                   onClick={() => {
-                    dispatch({ type: 'decrement', key: line.key });
+                    if (atSent && kitchen) kitchen.onTakeOff(line.key);
+                    else dispatch({ type: 'decrement', key: line.key });
                   }}
                   className="grid size-12 place-items-center rounded-md border border-line-strong active:bg-sunken"
                 >
@@ -255,6 +310,18 @@ export function BillPanel({
             <Icon icon={Percent} size={18} />
             <span className="hidden 2xl:inline">Discount</span>
           </Button>
+          {kitchen ? (
+            <Button
+              size="lg"
+              disabled={unsent === 0}
+              onClick={kitchen.onSend}
+              className="px-3"
+              aria-label="Send KOT"
+            >
+              <Icon icon={ChefHat} size={18} />
+              KOT
+            </Button>
+          ) : null}
           <Button
             variant="accent"
             size="lg"

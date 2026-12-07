@@ -7,7 +7,11 @@ import { loadDevice } from '../lib/device.ts';
 // counter if someone is signed in); an owner's or manager's own phone to their outlets; else sign-in.
 export const Route = createFileRoute('/')({
   beforeLoad: async () => {
-    if (loadDevice()) throw redirect({ to: getActor() ? '/counter' : '/pin' });
+    if (loadDevice()) {
+      const actor = getActor();
+      // Each login gets its own screen: kitchen staff the live tickets, everyone else the counter.
+      throw redirect({ to: !actor ? '/pin' : actor.role === 'kitchen' ? '/kitchen' : '/counter' });
+    }
     const { data } = await db.auth.getSession();
     throw redirect({ to: data.session ? '/home' : '/login' });
   },

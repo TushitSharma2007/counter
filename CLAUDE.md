@@ -96,7 +96,8 @@ org (tenant / business)
 user ── membership(org_id, role, outlet_ids[])
 ```
 
-- **Roles:** `owner`, `manager`, `cashier`, `loyalty_staff` (loyalty-only tenants). (`kitchen` remains in the database enum but is unused: there is no kitchen display.)
+- **Roles:** `owner`, `manager`, `cashier`, `kitchen`, `loyalty_staff` (loyalty-only tenants). Kitchen staff sign in with a PIN and land on the live kitchen view; they can't bill.
+- **Each login gets its own screen:** kitchen PIN → live kitchen tickets (`/kitchen`); cashier or manager PIN → billing (`/counter`); owner/manager email → My outlets (`/home`), with billing and the live kitchen per outlet.
 - Owners see all outlets. Managers and cashiers see only the outlets assigned to them.
 - **Staff login:** email/phone + password for owners and managers. Cashiers use a **4–6 digit PIN on a registered device** for fast switching at the counter. A shared kiosk tablet must never stay logged in as the owner.
   - Supabase Auth has no PIN login, so an edge function (`auth-pin`) verifies *registered device token + PIN* and issues that cashier's session.
@@ -125,7 +126,7 @@ user ── membership(org_id, role, outlet_ids[])
    - Attach a customer by phone, which auto-links their loyalty card (§6). The cashier sees the cardholder's **name** before confirming.
    - Print / share the bill: browser print with **58 mm and 80 mm** layouts (ESC/POS over Bluetooth/USB later), WhatsApp share link through `wa.me` (free).
    - Hold/park orders, reprint, void with a reason (manager PIN).
-4. *(Removed: no kitchen display or KOT screen in this product. Owner decision, 2026-11-10.)*
+4. **KOTs and the live kitchen view** (reinstated 2026-12-07): the counter sends kitchen tickets (KOT 1, 2, 3… per device per business day) before or with the bill; a running order is the bill-to-be and the bill takes its id. Sent items come off only through the ticket, with a reason (a manager approves once the kitchen has made it). Every counter and kitchen screen at the outlet sees running orders and tickets live, and the kitchen moves them new → preparing → ready → served. Offline first, like bills. Outlet setting `kots_enabled`; KOT printing is a per-device switch.
 5. **Shifts & day close (log book)**: opening cash, cash in/out with reasons, expected vs counted cash, short/over, payment-mode split. Each close is kept in a **log book** the owner and managers browse by outlet and day, like a ledger. No daily Telegram message.
 6. **Live owner dashboard**: today's sales across outlets, orders per hour, top items, payment mix, outlet comparison. Updates live.
 
@@ -349,7 +350,9 @@ Decided 2026-11-04, after the first doc review. The sections above already refle
 | Bills sync with the device's own credential (counter tablet key, or the owner's login on a personal phone), not the cashier's session | A cashier who signed in offline has no session, but their bills must still sync |
 | Voids are approved with a manager's PIN checked on the device (offline-capable); the server checks the approver manages that outlet and writes the audit log | Voids must work at a busy counter with no internet |
 | No khata (customer credit / due) in this product | Owner decision: bills are paid in full at the counter. The database enum keeps an unused `due` value. |
-| No kitchen display (KDS/KOT); the `kitchen` role is unused | Owner decision, 2026-11-10 |
+| ~~No kitchen display (KDS/KOT)~~ Reversed 2026-12-07: KOTs, running orders and a live kitchen view, with the `kitchen` role | Owner decision, 2026-11-10; reversed by the owner on 2026-12-07 to match everything Petpooja offers (see `docs/PARITY_PLAN.md`) |
+| A running order and its KOTs sync as one snapshot; counter edits carry a version (highest wins), the kitchen's progress is a separate column | Two counters and the kitchen can change the same order without overwriting each other, offline included |
+| Taking a sent item off needs a reason; after the kitchen marked it ready, a manager's PIN. Unapproved ones are flagged in the audit log, never refused | Same rule as discounts: a change already told to the customer must never be lost |
 | Day close is a log book (one page per outlet per day), not a daily Telegram message | Owner decision: a record to look back through, not a notification |
 | Short dedicated stamp-link domain for `/s/` and `/q/` only | It's baked into tags; the brand domain can change |
 | Counter HQ (sign up cafés, customer IDs `C-1001…`, subscriptions) runs only on the seller's PC; the secret key stays in its local server (127.0.0.1), never in a page | Owner decision: no hosted admin. A key in a browser bundle would expose every tenant |

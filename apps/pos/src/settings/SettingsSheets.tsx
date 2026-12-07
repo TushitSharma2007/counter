@@ -132,6 +132,18 @@ function OutletForm({ initial, onClose }: { initial: OutletDetails; onClose: () 
             setO({ ...o, upiVpa: e.target.value });
           }}
         />
+        <Switch
+          checked={o.kotsEnabled}
+          onChange={(kotsEnabled) => {
+            setO({ ...o, kotsEnabled });
+          }}
+          label="Kitchen tickets (KOT)"
+          text={
+            o.kotsEnabled
+              ? 'Counters send KOTs, and the kitchen sees them live'
+              : 'No KOTs: bills only'
+          }
+        />
         {error ? <p className="text-sm text-danger">{error}</p> : null}
       </div>
     </SheetContent>

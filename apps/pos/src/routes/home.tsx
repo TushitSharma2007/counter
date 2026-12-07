@@ -4,6 +4,7 @@ import { Avatar, cx, formatINR, Icon, StatusPill } from '@repo/ui';
 import { useQuery } from '@tanstack/react-query';
 import { createFileRoute, Link, redirect, useNavigate } from '@tanstack/react-router';
 import {
+  ChefHat,
   Building2,
   ChartNoAxesColumn,
   BookOpen,
@@ -139,6 +140,14 @@ function Home() {
                   <p className="text-sm text-ink-2">Bill here from this phone</p>
                 </div>
                 <Icon icon={ChevronRight} className="text-ink-2" />
+              </Link>
+              <Link
+                to="/live/$outletId"
+                params={{ outletId: outlet.id }}
+                aria-label={`Kitchen live view, ${outlet.code}`}
+                className="grid size-12 shrink-0 place-items-center rounded-md text-ink-2 active:bg-sunken"
+              >
+                <Icon icon={ChefHat} size={20} />
               </Link>
               {me.data?.role === 'owner' && !locked ? (
                 <button

@@ -63,9 +63,11 @@ export {
 export {
   Outbox,
   serverLastBillSeq,
+  serverLastKotSeq,
   serverOpenShift,
   syncOutbox,
   type StoredBill,
+  type StoredRunningOrder,
   type StoredShift,
   type StoredShiftEvent,
   type SyncResult,
@@ -142,3 +144,11 @@ export {
   type CustomerList,
   type Segment,
 } from './customers.ts';
+export {
+  fetchOutletLive,
+  setKotStatus,
+  watchOutletLive,
+  type DeviceAuth,
+  type LiveKot,
+  type LiveOrder,
+} from './live.ts';

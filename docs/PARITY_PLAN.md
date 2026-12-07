@@ -1,0 +1,156 @@
+# Counter vs Petpooja: what we have, what's missing, build order
+
+This plan comes from the Petpooja POS screens and the "10 NO. FINAL OUTLE.xlsx" workbook at Coffee Century's 10 No. outlet (photographed 3 Dec 2026). The aim is to match every feature they use and then go past it. We don't copy their look.
+
+Key: **Have** = built and live · **Part** = partly built · **New** = to build.
+
+## 1. Billing screen
+
+| Petpooja | Counter | Notes |
+|---|---|---|
+| Dine-in / Delivery / Pick up | Have | Counter also has a "counter" order type |
+| Customer mobile, name | Have | |
+| Customer address and locality (delivery) | **New** | Saved per customer and picked again next time; feeds a locality report |
+| Item search, category rail, item grid | Have | |
+| Save · Save & Print · Save & eBill | Part | Print and WhatsApp share exist. Add "Save" (unpaid, open bill) and an eBill: a bill link sent by WhatsApp/SMS |
+| KOT · KOT & Print | **New** | See §2 |
+| Hold | Have | |
+| Split | Have | Split payment exists. Add **split bill** (one table, several bills) |
+| Advance order | **New** | Future date/time, advance paid, shows on the day |
+| Not paid / Cash / Card / UPI / More, "It's paid" | Part | Add "Not paid" (pay later the same day, closed before day close) and **Due** (see §4) |
+| Discount per item | Have, and better | Tap a line in the bill → % or ₹ discount with a reason. Petpooja can't do this. |
+| Bill discount, role limits, manager PIN | Have | |
+| Item notes | Have | |
+| Tables | Part | Table number exists. Add a **table map**: tables per outlet, occupied/free, move or merge tables |
+
+## 2. KOTs — built 7 Dec 2026 (reverses the 10 Nov decision to have no KOT or kitchen display)
+
+- **A KOT is a ticket for the kitchen or bar.** It is printed or shown on screen when items are sent, before the bill.
+- **CRUD:**
+  - create a KOT from the cart;
+  - add more items as a new KOT on the same order;
+  - edit a KOT (change qty, remove an item with a reason; a cancel needs a manager PIN once it's printed);
+  - cancel the KOT;
+  - reprint it.
+- **Numbering:** one KOT number series per outlet per day (KOT 1, 2, 3…).
+- **Live View** (like Petpooja's): a card per open order with a running timer and statuses: *New → Preparing → Ready → Dispatched/Served*.
+  - Custom order statuses per outlet.
+  - Works on any screen, so a spare tablet can be the kitchen display.
+- **Printing:** KOT print layout (58/80 mm, large item text). Print routing per category (coffee to the bar, food to the kitchen) is a later step.
+- **Reports:** KOT cancellations and edits go in the audit log and a report.
+
+## 3. Orders list and live view
+
+| Petpooja | Counter |
+|---|---|
+| Orders list: all / dine-in / delivery / pick-up; saved, printed, cancelled, paid; edit, reprint, cancel | Part: Bills list with reprint and void. Add filters, the saved/unpaid state and **edit a paid bill** (manager PIN, audit log, old version kept) |
+| Online orders tab | Later: Zomato/Swiggy are paid integrations |
+| Get past orders | Have (bills by date) |
+| Delivery boys, assign an order, assignee-wise summary | **New** |
+
+## 4. Payments and cash
+
+| Petpooja | Counter |
+|---|---|
+| Cash flow (cash in/out) | Have (shift cash in/out) |
+| Expense, with reason, explanation, employee and "paid from" | Have: expenses. Add "paid from cash drawer" so it reduces expected cash |
+| Withdrawal (owner takes cash) | **New**, as a cash movement type |
+| Cash top-up | **New**, as a cash movement type |
+| Currency conversion | Not needed for an Indian kiosk; skip unless asked |
+| Due payment (customer pays later) | **New**: reverses the "no khata" decision. A due ledger per customer, part payments, and a due report |
+| **Denomination count** (the workbook's opening/closing sheet) | **New**: see §7.1 |
+
+## 5. Menu, inventory and costing
+
+| Petpooja | Counter |
+|---|---|
+| Menu, item on/off, tax, discount presets | Have, except **discount presets** (named discounts such as "Staff 20%") |
+| Counter management (several billing counters per outlet) | Have (one device = one counter, own bill series) |
+| Inventory: raw materials, recipes, auto deduction | Have: recipes per item, per size and per add-on; stock taken out when a bill syncs |
+| **Cost management** | Part. Cost per movement exists. Add a **recipe cost and margin per item** (₹ cost, food-cost %) and a cost-of-sales report |
+| SOP per menu item | **New**: preparation steps (text) stored with the recipe and shown on the KOT/kitchen view |
+| Production execution (raw → semi-finished, e.g. cold brew concentrate, syrups) | **New**: intermediate items with their own recipes; producing them moves stock |
+| Opening–closing stock report | **New**: per material and per day: opening, purchased, used by sales, wasted, transferred, expected closing, counted, difference |
+| Indent management (calculate what to order) | **New**: pick items or use par levels → the materials and quantities to order, and send it to the store/vendor |
+| Store (central store → outlets) | Part: transfers exist. Add a central store as a location |
+
+## 6. Reports (Petpooja's list → ours)
+
+- **Have:**
+  - category summary, item summary, sales summary (bill-wise), employee (staff-wise) summary, payment mix, hourly;
+  - discount report, void report, GST summary.
+- **New:**
+  - order report (order-wise status and collection);
+  - **executive sales report** (one page: sales, orders, average bill, payment modes, discounts, cancellations, expenses, cash position);
+  - group summary;
+  - **variation summary** (sizes sold);
+  - cover/pax summary (dine-in);
+  - tip summary;
+  - counter (device) summary;
+  - locality-wise summary;
+  - NC (no-charge) items and price-changed-at-billing list;
+  - assignee (delivery) summary;
+  - cancelled KOTs.
+- **All reports:** time-wise view, print, and Excel export (xlsx, not only CSV).
+
+## 7. The Excel workbook, built in (to confirm with the café)
+
+### 7.1 Daily cash reconciliation (the OPENING/CLOSING sheet)
+
+- **Opening and closing cash** are counted **by note and coin**: ₹500, 200, 100, 50, 20, 10, 5, 2, 1 × count = value, which gives a total.
+- **POS figure vs actual,** side by side for cash, UPI and card. Actual cash = closing count − opening count (adjusted for expenses and withdrawals paid from the drawer). Actual UPI comes from the bank/UPI app.
+- **Difference** per mode, highlighted when it isn't zero, plus a FINAL row.
+- **In Counter:** a denomination pad in day close (type counts, it multiplies), the POS figures filled in automatically, UPI-received typed in, the differences shown, and the result saved in the log book.
+
+### 7.2 Cup stock reconciliation (the "FINAL CUP CLOSING" sheet)
+
+- **Cups are tracked by size:** 360, 350, 240 and 150 ml, per day.
+- **Our reading of the columns** (the first four confirmed 7 Dec; the expected-vs-actual pair is still being checked with the café):
+  - DIS = cups issued to the counter that day (e.g. 71/100/125/92 = 388);
+  - P.C / PET = cups used according to POS sales;
+  - W.C = wasted cups;
+  - R.C / F.C = remaining / final counted;
+  - T.O.C / A.T.C = expected vs actual total closing.
+- **The sheet:** each size gets an expected vs counted line, and red marks a mismatch. A monthly sheet adds up the days.
+- **In Counter:** cups are just inventory materials (one per size), and every recipe takes its cup. The opening–closing stock report (§5) then produces exactly this sheet automatically, with a daily cup count screen for staff.
+
+## 8. Daily summaries and live Google Sheets
+
+| Want | How (free where possible) | Catch |
+|---|---|---|
+| Daily summary by **email** | Scheduled edge function (pg_cron) + Resend/Brevo free tier | Needs a sending domain verified (free) |
+| Daily summary on **WhatsApp**, automatic | WhatsApp Cloud API through `NotificationAdapter` | **Not free.** Meta charges per business-initiated message (small per message in India). Needs Meta Business verification and a dedicated number not used on normal WhatsApp. Free alternative now: Telegram bot, or a one-tap `wa.me` share from the owner's phone. |
+| **Google Sheets** that keep themselves updated | Google Sheets API with a free service account. The café shares its sheet with the service account's email; a scheduled job writes the day's numbers every N minutes and at day close (sales, payment modes, cash count, cup closing, stock, expenses). | The Sheets API has per-minute quotas, so we write in batches every 5–15 min, not per bill |
+| Excel download | xlsx export of every report and the reconciliation sheets | none |
+
+The daily summary content is the executive sales report, cash reconciliation, cup closing, low stock and top items.
+
+**Decided 7 Dec 2026:** daily summaries go by Telegram and email for now (WhatsApp Cloud API later, when paid). The Google Sheets belong to the seller's own Google account.
+
+## 9. Also on Petpooja's screens
+
+- **Feedback:** a customer rating after the bill (via the eBill link).
+- **LED display / dual screen:** a customer-facing screen showing the bill and the UPI QR. This is a second browser window on the same PC.
+- **Captain app:** waiters take orders on a phone and send KOTs to the counter. In our model this is a manager/cashier device with the "captain" role.
+- **Language profiles:** Hindi (i18n keys).
+- **Shortcuts:** keyboard shortcuts list.
+- **Manual sync:** a "Sync now" button next to the sync indicator.
+- **Service renewal:** have (HQ subscription).
+- **Alerts:** low stock, a big discount, a bill edited after printing, cash mismatch at day close.
+
+## 10. Build order (each step: plan → migration + RLS + pgTAP → pure logic + tests → screens → e2e)
+
+1. **KOTs + Live View + order statuses.** This changes billing most, so it goes first.
+2. **Save (unpaid) bills, due payments, advance orders, edit a paid bill**, delivery address/locality, delivery boys.
+3. **Day close v2:** denomination count, POS vs actual per mode, withdrawals and top-ups, expenses paid from the drawer.
+4. **Inventory v2:**
+   - recipe cost and margins;
+   - SOPs;
+   - production (semi-finished items);
+   - opening–closing stock;
+   - cup closing;
+   - indent;
+   - central store.
+5. **Reports v2:** the full list in §6, xlsx export, executive report.
+6. **Automation:** scheduled daily summary (email + Telegram now; WhatsApp when the API is set up) and Google Sheets sync.
+7. **Tables map, split bill, discount presets, feedback, customer display, captain role, Hindi.**
