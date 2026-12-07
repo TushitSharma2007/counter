@@ -1,8 +1,9 @@
 import { minutesSince } from '@repo/pos-core';
-import { PriceTag, Sheet, SheetContent, StatusPill, Switch } from '@repo/ui';
+import { formatINR, PriceTag, Sheet, SheetContent, StatusPill, Switch } from '@repo/ui';
 import { useState } from 'react';
 import { runningLabel } from '../kitchen/labels.ts';
 import { useNow } from '../lib/now.ts';
+import { collectAt } from './collect-at.ts';
 import { printsKots, setPrintsKots } from './print-kots.ts';
 import type { RunningEntry } from './running.ts';
 
@@ -11,7 +12,11 @@ function kitchenSummary(entry: RunningEntry): {
   tone: 'success' | 'warning' | 'neutral';
 } {
   const live = entry.kots.filter((k) => !k.cancelled);
-  if (live.length === 0) return { text: 'Nothing sent', tone: 'neutral' };
+  if (live.length === 0) {
+    return entry.header.scheduledFor
+      ? { text: 'Advance', tone: 'warning' }
+      : { text: 'Nothing sent', tone: 'neutral' };
+  }
   if (live.every((k) => k.kitchenStatus === 'served')) return { text: 'Served', tone: 'success' };
   if (live.every((k) => k.kitchenStatus === 'ready' || k.kitchenStatus === 'served')) {
     return { text: 'Ready', tone: 'success' };
@@ -40,6 +45,18 @@ export function RunningSheet({
 }) {
   const [printing, setPrinting] = useState(printsKots);
   const now = useNow();
+  // Orders for a later day (nothing in the kitchen yet) wait apart, soonest first.
+  const isAdvance = (e: RunningEntry) =>
+    Boolean(e.header.scheduledFor) && e.kots.every((k) => k.cancelled);
+  const groups = [
+    { title: 'In progress', entries: entries.filter((e) => !isAdvance(e)) },
+    {
+      title: 'Advance orders',
+      entries: entries
+        .filter(isAdvance)
+        .sort((a, b) => (a.header.scheduledFor ?? '').localeCompare(b.header.scheduledFor ?? '')),
+    },
+  ];
   return (
     <Sheet
       open={open}
@@ -50,7 +67,7 @@ export function RunningSheet({
       <SheetContent
         side="right"
         title="Running orders"
-        description="Sent to the kitchen, not paid yet. Tap one to add items or take payment."
+        description="Not paid yet: sent to the kitchen, or for a later day. Tap one to add items or take payment."
         footer={
           <Switch
             checked={printing}
@@ -69,56 +86,98 @@ export function RunningSheet({
       >
         {entries.length === 0 ? (
           <p className="py-8 text-ink-2">
-            No running orders. Add items and tap KOT to send them to the kitchen.
+            No running orders. Send items to the kitchen with KOT, or save an advance order for a
+            later day.
           </p>
         ) : (
-          <ul>
-            {entries.map((entry) => {
-              const status = kitchenSummary(entry);
-              const live = entry.kots.filter((k) => !k.cancelled);
-              const mins = minutesSince(entry.header.openedAt, now);
-              return (
-                <li key={entry.id} className="border-b border-line last:border-0">
-                  <button
-                    type="button"
-                    disabled={entry.id === currentId}
-                    onClick={() => {
-                      onResume(entry);
-                    }}
-                    className="flex w-full items-center gap-3 py-3 text-left active:bg-sunken disabled:opacity-60"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <p className="flex items-center gap-2 font-semibold">
-                        {runningLabel(entry.header)}
-                        <StatusPill tone={status.tone} className="!h-6">
-                          {status.text}
-                        </StatusPill>
-                        {entry.id === currentId ? (
-                          <span className="text-sm font-normal text-ink-2">On screen</span>
-                        ) : null}
-                      </p>
-                      <p className="truncate text-sm text-ink-2">
-                        {entry.cart.lines.map((l) => `${String(l.qty)} × ${l.name}`).join(', ')}
-                      </p>
-                      <p className="text-sm text-ink-2">
-                        <span className="num">
-                          {live.map((k) => `KOT ${String(k.seq)}`).join(', ') || 'No KOT'}
-                        </span>
-                        {' · '}
-                        <span className="num">{mins}</span> min
-                        {entry.header.deviceId === deviceId
-                          ? ''
-                          : ` · opened on ${live[0]?.deviceCode ?? 'another counter'}`}
-                      </p>
-                    </div>
-                    <PriceTag paise={entry.totalPaise} />
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
+          <>
+            {groups.map((group) =>
+              group.entries.length === 0 ? null : (
+                <section key={group.title} aria-label={group.title}>
+                  {groups[1]?.entries.length ? (
+                    <h3 className="pt-3 text-sm font-semibold text-ink-2">{group.title}</h3>
+                  ) : null}
+                  <ul>
+                    {group.entries.map((entry) => (
+                      <Row
+                        key={entry.id}
+                        entry={entry}
+                        now={now}
+                        deviceId={deviceId}
+                        current={entry.id === currentId}
+                        onResume={onResume}
+                      />
+                    ))}
+                  </ul>
+                </section>
+              ),
+            )}
+          </>
         )}
       </SheetContent>
     </Sheet>
+  );
+}
+
+function Row({
+  entry,
+  now,
+  deviceId,
+  current,
+  onResume,
+}: {
+  entry: RunningEntry;
+  now: number;
+  deviceId: string;
+  current: boolean;
+  onResume: (entry: RunningEntry) => void;
+}) {
+  const status = kitchenSummary(entry);
+  const live = entry.kots.filter((k) => !k.cancelled);
+  const mins = minutesSince(entry.header.openedAt, now);
+  const who = entry.header.customerName ?? entry.header.customerPhone;
+  return (
+    <li className="border-b border-line last:border-0">
+      <button
+        type="button"
+        disabled={current}
+        onClick={() => {
+          onResume(entry);
+        }}
+        className="flex w-full items-center gap-3 py-3 text-left active:bg-sunken disabled:opacity-60"
+      >
+        <div className="min-w-0 flex-1">
+          <p className="flex items-center gap-2 font-semibold">
+            {runningLabel(entry.header)}
+            {who ? <span className="truncate font-normal">{who}</span> : null}
+            <StatusPill tone={status.tone} className="!h-6">
+              {status.text}
+            </StatusPill>
+            {current ? <span className="text-sm font-normal text-ink-2">On screen</span> : null}
+          </p>
+          <p className="truncate text-sm text-ink-2">
+            {entry.cart.lines.map((l) => `${String(l.qty)} × ${l.name}`).join(', ')}
+          </p>
+          <p className="text-sm text-ink-2">
+            {entry.header.scheduledFor ? (
+              <>Collect {collectAt.format(new Date(entry.header.scheduledFor))}</>
+            ) : (
+              <>
+                <span className="num">
+                  {live.map((k) => `KOT ${String(k.seq)}`).join(', ') || 'No KOT'}
+                </span>
+                {' · '}
+                <span className="num">{mins}</span> min
+              </>
+            )}
+            {entry.advancePaise > 0 ? ` · ${formatINR(entry.advancePaise)} advance paid` : ''}
+            {entry.header.deviceId === deviceId
+              ? ''
+              : ` · opened on ${live[0]?.deviceCode ?? 'another counter'}`}
+          </p>
+        </div>
+        <PriceTag paise={entry.totalPaise} />
+      </button>
+    </li>
   );
 }

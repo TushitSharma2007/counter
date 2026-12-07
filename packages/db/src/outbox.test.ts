@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto';
-import type { OrderPayload } from '@repo/pos-core';
+import type { OrderPayload, Receipt } from '@repo/pos-core';
 import { describe, expect, it, vi } from 'vitest';
 import type { Db } from './client.ts';
 import { Outbox, syncOutbox } from './outbox.ts';
@@ -341,5 +341,49 @@ describe('running orders and KOTs', () => {
     });
     expect(await outbox.openRunningOrders('device-1')).toEqual([]);
     expect((await outbox.runningOrder('o2'))?.localRev).toBe(2);
+  });
+});
+
+describe('receipts', () => {
+  const receipt = (id: string, kind: Receipt['kind'], orderId: string | null): Receipt => ({
+    id,
+    deviceId: 'device-1',
+    shiftId: 'shift-9',
+    businessDate: '2026-12-07',
+    kind,
+    customerPhone: '9826012345',
+    orderId,
+    mode: 'cash',
+    amountPaise: 5_000,
+    note: null,
+    by: { membershipId: 'm-1', name: 'Priya Sharma' },
+    at: '2026-12-07T06:00:00Z',
+  });
+
+  it('keeps them by drawer and by order, and sends them before bills', async () => {
+    const outbox = fresh();
+    await outbox.addBill('device-1', '2627', payload);
+    await outbox.addReceipt(receipt('r1', 'advance', 'order-1'));
+    await outbox.addReceipt(receipt('r2', 'due', null));
+    expect(await outbox.shiftReceipts('shift-9')).toHaveLength(2);
+    expect((await outbox.orderReceipts('order-1')).map((r) => r.id)).toEqual(['r1']);
+    expect(await outbox.pending('device-1')).toEqual({ queued: 3, failed: 0 });
+
+    const { db, rpc } = fakeDb(() => ({ error: null }));
+    await syncOutbox(db, outbox, 'device-1', 'secret');
+    expect(rpc.mock.calls.map((c) => c[0])).toEqual([
+      'record_receipt',
+      'record_receipt',
+      'upsert_order',
+    ]);
+    expect(await outbox.pending('device-1')).toEqual({ queued: 0, failed: 0 });
+  });
+
+  it('keeps one the server refuses, marked for attention', async () => {
+    const outbox = fresh();
+    await outbox.addReceipt(receipt('r1', 'due', null));
+    const { db } = fakeDb(() => ({ error: { code: '22023', message: 'Not this drawer' } }));
+    await syncOutbox(db, outbox, 'device-1', 'secret');
+    expect(await outbox.pending('device-1')).toEqual({ queued: 0, failed: 1 });
   });
 });

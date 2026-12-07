@@ -31,6 +31,7 @@ export {
 export {
   buildOrder,
   businessDate,
+  cartFromBill,
   financialYear,
   formatBillNumber,
   uuidv7,
@@ -38,8 +39,18 @@ export {
   type OrderLine,
   type OrderPayload,
   type OrderPayment,
+  type PaidBy,
   type PaymentPart,
+  type TakenBy,
 } from './logic/order.ts';
+export {
+  advanceHeld,
+  applyAdvance,
+  makeReceipt,
+  mergeReceipts,
+  type Receipt,
+  type ReceiptKind,
+} from './logic/receipt.ts';
 export {
   cashDifference,
   cashMovement,

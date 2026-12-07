@@ -59,6 +59,10 @@ export interface RunningOrderHeader {
   orderType: Cart['orderType'];
   table: string | null;
   customerPhone: string | null;
+  customerName?: string | null;
+  /** An advance order: when the customer collects it. */
+  scheduledFor?: string | null;
+  note?: string | null;
   openedAt: string;
   openedBy: { membershipId: string | null; name: string };
   status: 'open' | 'billed' | 'cancelled';
@@ -243,6 +247,7 @@ export function cartFromKots(header: RunningOrderHeader, kots: Kot[]): Cart {
     lines: [...lines.values()],
     orderType: header.orderType,
     customerPhone: header.customerPhone ?? '',
+    ...(header.customerName ? { customerName: header.customerName } : {}),
     paymentMode: 'cash',
     table: header.table ?? '',
     orderId: header.id,
@@ -316,6 +321,7 @@ export function resumeCart(header: RunningOrderHeader, kots: Kot[], draft?: Cart
     ...base,
     lines,
     customerPhone: draft.customerPhone || base.customerPhone,
+    ...(draft.customerName ? { customerName: draft.customerName } : {}),
     paymentMode: draft.paymentMode,
     ...(draft.billDiscount ? { billDiscount: draft.billDiscount } : {}),
     ...(draft.discountApprovedBy ? { discountApprovedBy: draft.discountApprovedBy } : {}),

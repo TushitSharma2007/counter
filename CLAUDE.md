@@ -122,7 +122,7 @@ user ── membership(org_id, role, outlet_ids[])
    - Category rail + item grid, built for **one-handed tablet use**.
    - Cart with modifiers, qty, notes, item- and bill-level discounts (role-limited).
    - Order types: counter / takeaway / dine-in (table optional) / delivery (manual).
-   - Payments: cash (change calculation), UPI (dynamic QR shown **full-screen on the same tablet**, turned toward the customer; no separate customer-facing screen assumed), card (manual), **split payment**. No khata/credit: bills are paid in full at the counter.
+   - Payments: cash (change calculation), UPI (dynamic QR shown **full-screen on the same tablet**, turned toward the customer; no separate customer-facing screen assumed), card (manual), **split payment**, **on due** (the customer pays later; needs their phone and name; paid back at any counter under Dues) and **advance orders** (an order for a later day with an advance taken now, which pays first on its bill).
    - Attach a customer by phone, which auto-links their loyalty card (§6). The cashier sees the cardholder's **name** before confirming.
    - Print / share the bill: browser print with **58 mm and 80 mm** layouts (ESC/POS over Bluetooth/USB later), WhatsApp share link through `wa.me` (free).
    - Hold/park orders, reprint, void with a reason (manager PIN).
@@ -349,7 +349,9 @@ Decided 2026-11-04, after the first doc review. The sections above already refle
 | No item photos anywhere in the app | Owner decision: menus are text, codes and food marks; keeps the app light and fast |
 | Bills sync with the device's own credential (counter tablet key, or the owner's login on a personal phone), not the cashier's session | A cashier who signed in offline has no session, but their bills must still sync |
 | Voids are approved with a manager's PIN checked on the device (offline-capable); the server checks the approver manages that outlet and writes the audit log | Voids must work at a busy counter with no internet |
-| No khata (customer credit / due) in this product | Owner decision: bills are paid in full at the counter. The database enum keeps an unused `due` value. |
+| ~~No khata (customer credit / due) in this product~~ Reversed 2026-12-07: bills can go on due; dues and advances are *receipts* (made on the device, offline-first) and cash ones count in that drawer | Owner decision, 2026-11-10; reversed by the owner on 2026-12-07 for Petpooja parity |
+| A paid bill is never rewritten: a wrong payment mode is corrected with a manager's approval (audit log keeps the old one); changed items mean void and bill again under a new number that says which bill it replaces | GST serial numbers are final once printed |
+| A running order keeps the bill on screen (`draft`) on the server, not just its KOTs | Any counter can pick up a saved or advance order, even one with nothing sent to the kitchen |
 | ~~No kitchen display (KDS/KOT)~~ Reversed 2026-12-07: KOTs, running orders and a live kitchen view, with the `kitchen` role | Owner decision, 2026-11-10; reversed by the owner on 2026-12-07 to match everything Petpooja offers (see `docs/PARITY_PLAN.md`) |
 | A running order and its KOTs sync as one snapshot; counter edits carry a version (highest wins), the kitchen's progress is a separate column | Two counters and the kitchen can change the same order without overwriting each other, offline included |
 | Taking a sent item off needs a reason; after the kitchen marked it ready, a manager's PIN. Unapproved ones are flagged in the audit log, never refused | Same rule as discounts: a change already told to the customer must never be lost |

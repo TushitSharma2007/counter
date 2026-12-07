@@ -68,7 +68,7 @@ test('bills keep going offline, sync when back, and a manager can void one', asy
   const detail = page.getByRole('dialog', { name: first });
   await expect(detail.getByRole('article', { name: `Receipt ${first}` })).toBeVisible();
   await page.screenshot({ path: shot('bill-detail', info.project.name) });
-  await detail.getByRole('button', { name: 'Void this bill' }).click();
+  await detail.getByRole('button', { name: 'Void or edit items' }).click();
   const voiding = page.getByRole('dialog', { name: `Void ${first}?` });
   await voiding.getByRole('button', { name: 'Customer cancelled' }).click();
   await expect(voiding.getByRole('group', { name: 'Manager PIN for Rohan Mehta' })).toBeVisible();

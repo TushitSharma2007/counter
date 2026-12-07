@@ -1,6 +1,6 @@
 // The counter tablet's cash drawer for the day: started, cash in/out, closed. Kept in the outbox
 // (works offline) and synced with bills.
-import { serverOpenShift, type StoredShift } from '@repo/db';
+import { effectivePayments, serverOpenShift, type StoredShift } from '@repo/db';
 import {
   cashMovement,
   closeShift,
@@ -47,10 +47,11 @@ export async function summaryFor(shift: StoredShift): Promise<ShiftSummary> {
     shift.open,
     shift.movements,
     bills.map((b) => ({
-      payments: b.payload.payments,
+      payments: effectivePayments(b),
       totalPaise: b.payload.totals.totalPaise,
       voided: b.void !== undefined,
     })),
+    await outbox.shiftReceipts(shift.id),
   );
 }
 

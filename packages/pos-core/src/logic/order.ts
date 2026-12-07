@@ -1,7 +1,7 @@
 // A paid bill as it leaves the counter: numbered on the device, queued, then synced
 // (CLAUDE.md §7). Pure: ids, time and the bill counter are passed in.
 import { discountAmount, type BillTotals, type Discount, type TaxSettings } from './bill.ts';
-import type { Approver, Cart, PaymentMode } from './cart.ts';
+import { cartReducer, EMPTY_CART, type Approver, type Cart } from './cart.ts';
 
 const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
 
@@ -66,9 +66,18 @@ export interface OrderLine {
   note?: string | null;
 }
 
+/**
+ * How a bill was settled. `due`: the customer pays later (needs their phone). `advance`: taken
+ * earlier for an advance order, as a receipt.
+ */
+export type PaidBy = 'cash' | 'upi' | 'card' | 'due' | 'advance';
+
+/** Modes that put money in hand at the counter today. */
+export type TakenBy = 'cash' | 'upi' | 'card';
+
 export interface OrderPayment {
   id: string;
-  mode: Exclude<PaymentMode, 'split'>;
+  mode: PaidBy;
   amountPaise: number;
   /** Cash handed over, when it was more than the bill. */
   tenderedPaise: number | null;
@@ -85,6 +94,10 @@ export interface OrderPayload {
   createdAt: string;
   orderType: Cart['orderType'];
   customerPhone: string | null;
+  /** Typed at the counter (a due or a delivery needs one). Kept with the number. */
+  customerName?: string | null;
+  /** A paid bill that was voided to be billed again with changes. */
+  replacesOrderId?: string | null;
   /** Who billed it: a PIN-signed-in member at a counter tablet, or the owner on their phone. */
   billedBy: { membershipId: string | null; name: string };
   tax: TaxSettings;
@@ -136,6 +149,11 @@ export function buildOrder(input: BuildOrderInput): OrderPayload {
   ) {
     throw new RangeError(`Payments (${paid}) must add up to the bill (${input.totals.totalPaise})`);
   }
+  const phone = input.cart.customerPhone.length === 10 ? input.cart.customerPhone : null;
+  if (!phone && input.payments.some((p) => p.mode === 'due')) {
+    throw new RangeError('A bill on due needs the customer’s phone');
+  }
+  const name = input.cart.customerName?.trim().slice(0, 80);
   const newId = input.newId ?? (() => uuidv7());
   const fy = financialYear(input.now);
   return {
@@ -149,7 +167,9 @@ export function buildOrder(input: BuildOrderInput): OrderPayload {
     businessDate: businessDate(input.now, input.dayCloseHour),
     createdAt: input.now,
     orderType: input.cart.orderType,
-    customerPhone: input.cart.customerPhone.length === 10 ? input.cart.customerPhone : null,
+    customerPhone: phone,
+    ...(phone && name ? { customerName: name } : {}),
+    ...(input.cart.replacesOrderId ? { replacesOrderId: input.cart.replacesOrderId } : {}),
     billedBy: input.billedBy,
     tax: input.tax,
     totals: {
@@ -189,4 +209,38 @@ export function buildOrder(input: BuildOrderInput): OrderPayload {
     })),
     ...(input.shiftId ? { shiftId: input.shiftId } : {}),
   };
+}
+
+/**
+ * A paid bill back on the counter, to be billed again with changes. The old bill is voided (its
+ * serial number stays used, as GST needs); the new one says which bill it replaces.
+ */
+export function cartFromBill(bill: OrderPayload): Cart {
+  let cart: Cart = {
+    ...EMPTY_CART,
+    orderType: bill.orderType,
+    customerPhone: bill.customerPhone ?? '',
+    ...(bill.customerName ? { customerName: bill.customerName } : {}),
+    table: bill.table ?? '',
+    replacesOrderId: bill.id,
+    ...(bill.billDiscount ? { billDiscount: bill.billDiscount } : {}),
+    ...(bill.discountApprovedBy ? { discountApprovedBy: bill.discountApprovedBy } : {}),
+  };
+  for (const l of bill.lines) {
+    cart = cartReducer(cart, {
+      type: 'add',
+      qty: l.qty,
+      line: {
+        itemId: l.itemId,
+        name: l.name,
+        ...(l.variantName ? { variant: { id: l.variantName, name: l.variantName } } : {}),
+        modifiers: l.modifiers,
+        unitPaise: l.unitPaise,
+        taxRateBp: l.taxRateBp,
+        ...(l.note ? { note: l.note } : {}),
+        ...(l.discountPaise ? { discount: { kind: 'amount', paise: l.discountPaise } } : {}),
+      },
+    });
+  }
+  return cart;
 }

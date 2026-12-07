@@ -2,6 +2,7 @@
 // cash in/out with a reason, closed by counting again. What's expected in the drawer:
 // opening cash + cash taken on paid bills (not change) + cash in - cash out.
 import { businessDate, uuidv7, type OrderPayload } from './order.ts';
+import type { Receipt } from './receipt.ts';
 
 export interface ShiftOpen {
   id: string;
@@ -112,6 +113,15 @@ export interface ShiftSummary {
   cashSalesPaise: number;
   upiSalesPaise: number;
   cardSalesPaise: number;
+  /** Billed but still owed by customers. */
+  dueSalesPaise: number;
+  /** Paid out of advances taken earlier. */
+  advanceUsedPaise: number;
+  duesReceivedPaise: number;
+  advancesReceivedPaise: number;
+  refundsPaise: number;
+  /** Receipts in cash (dues and advances) less cash refunds: part of the drawer. */
+  receiptsCashPaise: number;
   cashInPaise: number;
   cashOutPaise: number;
   expectedCashPaise: number;
@@ -121,6 +131,7 @@ export function summariseShift(
   shift: Pick<ShiftOpen, 'openingCashPaise'>,
   movements: readonly Pick<CashMovement, 'kind' | 'amountPaise'>[],
   bills: readonly ShiftBill[],
+  receipts: readonly Pick<Receipt, 'kind' | 'mode' | 'amountPaise'>[] = [],
 ): ShiftSummary {
   const s: ShiftSummary = {
     bills: 0,
@@ -130,6 +141,12 @@ export function summariseShift(
     cashSalesPaise: 0,
     upiSalesPaise: 0,
     cardSalesPaise: 0,
+    dueSalesPaise: 0,
+    advanceUsedPaise: 0,
+    duesReceivedPaise: 0,
+    advancesReceivedPaise: 0,
+    refundsPaise: 0,
+    receiptsCashPaise: 0,
     cashInPaise: 0,
     cashOutPaise: 0,
     expectedCashPaise: 0,
@@ -146,14 +163,28 @@ export function summariseShift(
       // amountPaise is what the bill took; any extra cash tendered went back as change.
       if (p.mode === 'cash') s.cashSalesPaise += p.amountPaise;
       else if (p.mode === 'upi') s.upiSalesPaise += p.amountPaise;
-      else s.cardSalesPaise += p.amountPaise;
+      else if (p.mode === 'card') s.cardSalesPaise += p.amountPaise;
+      else if (p.mode === 'due') s.dueSalesPaise += p.amountPaise;
+      else s.advanceUsedPaise += p.amountPaise;
     }
   }
   for (const m of movements) {
     if (m.kind === 'in') s.cashInPaise += m.amountPaise;
     else s.cashOutPaise += m.amountPaise;
   }
-  s.expectedCashPaise = shift.openingCashPaise + s.cashSalesPaise + s.cashInPaise - s.cashOutPaise;
+  for (const r of receipts) {
+    if (r.kind === 'due') s.duesReceivedPaise += r.amountPaise;
+    else if (r.kind === 'advance') s.advancesReceivedPaise += r.amountPaise;
+    else s.refundsPaise += r.amountPaise;
+    if (r.mode === 'cash')
+      s.receiptsCashPaise += r.kind === 'refund' ? -r.amountPaise : r.amountPaise;
+  }
+  s.expectedCashPaise =
+    shift.openingCashPaise +
+    s.cashSalesPaise +
+    s.receiptsCashPaise +
+    s.cashInPaise -
+    s.cashOutPaise;
   return s;
 }
 

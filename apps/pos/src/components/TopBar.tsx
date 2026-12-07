@@ -3,6 +3,7 @@ import { Avatar, cx, Icon, SyncIndicator } from '@repo/ui';
 import {
   ChefHat,
   ClipboardList,
+  HandCoins,
   PauseCircle,
   ReceiptText,
   Search,
@@ -31,6 +32,8 @@ export interface TopBarProps {
   onOpenLive?: () => void;
   /** Counter tablets: the day's cash drawer. */
   onOpenDrawer?: () => void;
+  /** Customers paying back what they owe. */
+  onOpenDues?: () => void;
   staff: { id: string; name: string; role: string };
   /** Lock on a shared tablet; Outlets on an owner's own phone. */
   endAction: { label: string; icon: LucideIcon; onClick: () => void };
@@ -52,6 +55,7 @@ export function TopBar({
   onOpenRunning,
   onOpenLive,
   onOpenDrawer,
+  onOpenDues,
   staff,
   endAction,
 }: TopBarProps) {
@@ -173,6 +177,17 @@ export function TopBar({
             </span>
           ) : null}
         </button>
+        {onOpenDues ? (
+          <button
+            type="button"
+            onClick={onOpenDues}
+            aria-label="Customer dues"
+            className="flex h-11 items-center gap-2 rounded-md px-3 text-sm font-medium text-canvas/90 active:bg-canvas/10"
+          >
+            <Icon icon={HandCoins} size={18} />
+            <span className="hidden xl:inline">Dues</span>
+          </button>
+        ) : null}
         {onOpenDrawer ? (
           <button
             type="button"

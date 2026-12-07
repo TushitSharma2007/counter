@@ -49,6 +49,10 @@ export interface Cart {
   orderType: OrderType;
   /** Loyalty / customer phone: digits only, at most 10. */
   customerPhone: string;
+  /** The customer's name, when typed (needed for a due or a delivery). */
+  customerName?: string;
+  /** Re-billing a voided bill with changes: the bill this one replaces. */
+  replacesOrderId?: string;
   paymentMode: PaymentMode;
   /** Dine-in table, as the café names them ("4", "T4", "Garden 2"). */
   table: string;
@@ -83,6 +87,7 @@ export type CartAction =
   | { type: 'restore'; cart: Cart }
   | { type: 'orderType'; value: OrderType }
   | { type: 'customerPhone'; value: string }
+  | { type: 'customerName'; value: string }
   | { type: 'paymentMode'; value: PaymentMode }
   | { type: 'table'; value: string }
   | { type: 'lineNote'; key: string; note: string }
@@ -162,8 +167,16 @@ export function cartReducer(cart: Cart, action: CartAction): Cart {
       return action.cart;
     case 'orderType':
       return { ...cart, orderType: action.value };
-    case 'customerPhone':
-      return { ...cart, customerPhone: action.value.replace(/\D/g, '').slice(-10) };
+    case 'customerPhone': {
+      const phone = action.value.replace(/\D/g, '').slice(-10);
+      // A name belongs to its number: a different number starts without one.
+      if (phone === cart.customerPhone) return cart;
+      const next: Cart = { ...cart, customerPhone: phone };
+      delete next.customerName;
+      return next;
+    }
+    case 'customerName':
+      return { ...cart, customerName: action.value.slice(0, 80) };
     case 'paymentMode':
       return { ...cart, paymentMode: action.value };
     case 'table':

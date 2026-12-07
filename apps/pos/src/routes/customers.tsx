@@ -28,6 +28,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, Link, redirect } from '@tanstack/react-router';
 import { ArrowLeft, MessageCircle, Users } from 'lucide-react';
 import { useState } from 'react';
+import { DuesPanel } from '../customers/DuesPanel.tsx';
 import { downloadCsv, rupees } from '../lib/csv.ts';
 import { db } from '../lib/db.ts';
 import { loadDevice } from '../lib/device.ts';
@@ -69,6 +70,7 @@ function CustomersPage() {
   const [segment, setSegment] = useState<Segment | 'all'>('all');
   const [page, setPage] = useState(0);
   const [open, setOpen] = useState<Customer>();
+  const [view, setView] = useState<'everyone' | 'dues'>('everyone');
 
   const list = useQuery({
     queryKey: ['customers', orgId, search.trim(), segment, page],
@@ -99,146 +101,174 @@ function CustomersPage() {
       </header>
 
       <main className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 py-5">
-        <p className="text-ink-2">
-          Everyone whose number was taken on a bill. Ask for it at the counter to see who comes
-          back.
-        </p>
-        <div className="flex flex-wrap items-center gap-3">
-          <Input
-            label="Search customers"
-            hideLabel
-            type="search"
-            placeholder="Name or number"
-            value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
-              setPage(0);
-            }}
-            className="w-full sm:w-72"
-          />
-          <div className="overflow-x-auto">
-            <Segmented
-              label="Group"
-              value={segment}
-              options={[
-                { value: 'all', label: `All ${all > 0 ? String(all) : ''}`.trim() },
-                ...(['regular', 'new', 'occasional', 'lapsed'] as const).map((s) => ({
-                  value: s,
-                  label: `${SEGMENT[s].label}${counts[s] ? ` ${String(counts[s])}` : ''}`,
-                })),
-              ]}
-              onChange={(v) => {
-                setSegment(v);
-                setPage(0);
-              }}
-              className="min-w-[32rem]"
-            />
-          </div>
-          <Button
-            size="sm"
-            variant="secondary"
-            disabled={(list.data?.customers.length ?? 0) === 0}
-            onClick={() => {
-              downloadCsv(
-                'customers.csv',
-                ['Phone', 'Name', 'Group', 'Visits', 'Spend', 'First visit', 'Last visit', 'Note'],
-                (list.data?.customers ?? []).map((c) => [
-                  c.phone,
-                  c.name,
-                  SEGMENT[c.segment].label,
-                  c.visits,
-                  rupees(c.spendPaise),
-                  c.firstVisit,
-                  c.lastVisit,
-                  c.note,
-                ]),
-              );
-            }}
-          >
-            CSV
-          </Button>
-        </div>
-        {segment !== 'all' ? <p className="text-sm text-ink-2">{SEGMENT[segment].hint}.</p> : null}
-
-        {list.isPending ? <p className="text-ink-2">Loading…</p> : null}
-        {list.data?.customers.length === 0 ? (
-          <div className="flex flex-col items-start gap-2 py-8 text-ink-2">
-            <Icon icon={Users} size={24} />
-            <p>
-              {search || segment !== 'all'
-                ? 'Nobody matches that.'
-                : 'No customers yet. Type the customer’s number on the bill to start.'}
+        <Segmented
+          label="Show"
+          value={view}
+          options={[
+            { value: 'everyone', label: 'Everyone' },
+            { value: 'dues', label: 'Dues' },
+          ]}
+          onChange={setView}
+          className="sm:w-80"
+        />
+        {view === 'dues' ? (
+          <DuesPanel orgId={orgId} />
+        ) : (
+          <>
+            <p className="text-ink-2">
+              Everyone whose number was taken on a bill. Ask for it at the counter to see who comes
+              back.
             </p>
-          </div>
-        ) : null}
-        {list.data && list.data.customers.length > 0 ? (
-          <Table aria-label="Customers">
-            <THead>
-              <Tr>
-                <Th>Customer</Th>
-                <Th>Group</Th>
-                <Th numeric>Visits</Th>
-                <Th numeric>Spent</Th>
-                <Th numeric>Average</Th>
-                <Th>Last visit</Th>
-              </Tr>
-            </THead>
-            <TBody>
-              {list.data.customers.map((c) => (
-                <Tr
-                  key={c.phone}
-                  className="cursor-pointer hover:bg-sunken"
+            <div className="flex flex-wrap items-center gap-3">
+              <Input
+                label="Search customers"
+                hideLabel
+                type="search"
+                placeholder="Name or number"
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(0);
+                }}
+                className="w-full sm:w-72"
+              />
+              <div className="overflow-x-auto">
+                <Segmented
+                  label="Group"
+                  value={segment}
+                  options={[
+                    { value: 'all', label: `All ${all > 0 ? String(all) : ''}`.trim() },
+                    ...(['regular', 'new', 'occasional', 'lapsed'] as const).map((s) => ({
+                      value: s,
+                      label: `${SEGMENT[s].label}${counts[s] ? ` ${String(counts[s])}` : ''}`,
+                    })),
+                  ]}
+                  onChange={(v) => {
+                    setSegment(v);
+                    setPage(0);
+                  }}
+                  className="min-w-[32rem]"
+                />
+              </div>
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={(list.data?.customers.length ?? 0) === 0}
+                onClick={() => {
+                  downloadCsv(
+                    'customers.csv',
+                    [
+                      'Phone',
+                      'Name',
+                      'Group',
+                      'Visits',
+                      'Spend',
+                      'First visit',
+                      'Last visit',
+                      'Note',
+                    ],
+                    (list.data?.customers ?? []).map((c) => [
+                      c.phone,
+                      c.name,
+                      SEGMENT[c.segment].label,
+                      c.visits,
+                      rupees(c.spendPaise),
+                      c.firstVisit,
+                      c.lastVisit,
+                      c.note,
+                    ]),
+                  );
+                }}
+              >
+                CSV
+              </Button>
+            </div>
+            {segment !== 'all' ? (
+              <p className="text-sm text-ink-2">{SEGMENT[segment].hint}.</p>
+            ) : null}
+
+            {list.isPending ? <p className="text-ink-2">Loading…</p> : null}
+            {list.data?.customers.length === 0 ? (
+              <div className="flex flex-col items-start gap-2 py-8 text-ink-2">
+                <Icon icon={Users} size={24} />
+                <p>
+                  {search || segment !== 'all'
+                    ? 'Nobody matches that.'
+                    : 'No customers yet. Type the customer’s number on the bill to start.'}
+                </p>
+              </div>
+            ) : null}
+            {list.data && list.data.customers.length > 0 ? (
+              <Table aria-label="Customers">
+                <THead>
+                  <Tr>
+                    <Th>Customer</Th>
+                    <Th>Group</Th>
+                    <Th numeric>Visits</Th>
+                    <Th numeric>Spent</Th>
+                    <Th numeric>Average</Th>
+                    <Th>Last visit</Th>
+                  </Tr>
+                </THead>
+                <TBody>
+                  {list.data.customers.map((c) => (
+                    <Tr
+                      key={c.phone}
+                      className="cursor-pointer hover:bg-sunken"
+                      onClick={() => {
+                        setOpen(c);
+                      }}
+                    >
+                      <Td>
+                        <button type="button" className="text-left">
+                          <span className="block font-medium">{c.name ?? 'No name yet'}</span>
+                          <span className="num block text-sm text-ink-2">+91 {c.phone}</span>
+                        </button>
+                      </Td>
+                      <Td>
+                        <StatusPill tone={SEGMENT[c.segment].tone} className="!h-6">
+                          {SEGMENT[c.segment].label}
+                        </StatusPill>
+                      </Td>
+                      <Td numeric>{c.visits}</Td>
+                      <Td numeric>{formatINR(c.spendPaise)}</Td>
+                      <Td numeric>{formatINR(Math.round(c.spendPaise / c.visits / 100) * 100)}</Td>
+                      <Td className="whitespace-nowrap text-ink-2">{day(c.lastVisit)}</Td>
+                    </Tr>
+                  ))}
+                </TBody>
+              </Table>
+            ) : null}
+            {list.data && list.data.total > PAGE ? (
+              <div className="flex items-center gap-3">
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  disabled={page === 0}
                   onClick={() => {
-                    setOpen(c);
+                    setPage(page - 1);
                   }}
                 >
-                  <Td>
-                    <button type="button" className="text-left">
-                      <span className="block font-medium">{c.name ?? 'No name yet'}</span>
-                      <span className="num block text-sm text-ink-2">+91 {c.phone}</span>
-                    </button>
-                  </Td>
-                  <Td>
-                    <StatusPill tone={SEGMENT[c.segment].tone} className="!h-6">
-                      {SEGMENT[c.segment].label}
-                    </StatusPill>
-                  </Td>
-                  <Td numeric>{c.visits}</Td>
-                  <Td numeric>{formatINR(c.spendPaise)}</Td>
-                  <Td numeric>{formatINR(Math.round(c.spendPaise / c.visits / 100) * 100)}</Td>
-                  <Td className="whitespace-nowrap text-ink-2">{day(c.lastVisit)}</Td>
-                </Tr>
-              ))}
-            </TBody>
-          </Table>
-        ) : null}
-        {list.data && list.data.total > PAGE ? (
-          <div className="flex items-center gap-3">
-            <Button
-              size="sm"
-              variant="secondary"
-              disabled={page === 0}
-              onClick={() => {
-                setPage(page - 1);
-              }}
-            >
-              Newer
-            </Button>
-            <span className="num text-sm text-ink-2">
-              {page * PAGE + 1}–{Math.min((page + 1) * PAGE, list.data.total)} of {list.data.total}
-            </span>
-            <Button
-              size="sm"
-              variant="secondary"
-              disabled={(page + 1) * PAGE >= list.data.total}
-              onClick={() => {
-                setPage(page + 1);
-              }}
-            >
-              Older
-            </Button>
-          </div>
-        ) : null}
+                  Newer
+                </Button>
+                <span className="num text-sm text-ink-2">
+                  {page * PAGE + 1}–{Math.min((page + 1) * PAGE, list.data.total)} of{' '}
+                  {list.data.total}
+                </span>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  disabled={(page + 1) * PAGE >= list.data.total}
+                  onClick={() => {
+                    setPage(page + 1);
+                  }}
+                >
+                  Older
+                </Button>
+              </div>
+            ) : null}
+          </>
+        )}
       </main>
 
       <Sheet

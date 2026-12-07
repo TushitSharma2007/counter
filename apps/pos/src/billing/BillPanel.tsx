@@ -10,6 +10,7 @@ import {
 import { Button, cx, formatINR, Icon, PriceTag, Segmented } from '@repo/ui';
 import {
   Armchair,
+  CalendarClock,
   ChefHat,
   Minus,
   PauseCircle,
@@ -48,8 +49,13 @@ export interface BillPanelProps {
     onSend: () => void;
     /** Sent items come off only through the kitchen ticket, with a reason. */
     onTakeOff: (key: string) => void;
-    onCancelOrder: () => void;
   };
+  /** A running or advance order is on screen: it is cancelled (with a reason), not cleared. */
+  onCancelOrder?: () => void;
+  /** Save the bill as an advance order for a later day. */
+  onAdvance?: () => void;
+  /** About the order on screen, e.g. "Collect Wed 9 Dec, 5:00 pm · ₹500 advance paid". */
+  orderNote?: string;
   className?: string;
 }
 
@@ -67,6 +73,9 @@ export function BillPanel({
   showTitle = true,
   title = 'New bill',
   kitchen,
+  onCancelOrder,
+  onAdvance,
+  orderNote,
   className,
 }: BillPanelProps) {
   const empty = cart.lines.length === 0;
@@ -79,26 +88,39 @@ export function BillPanel({
       <div className="flex flex-col gap-3 border-b border-line px-4 pt-3 pb-3">
         <div className={cx('flex items-center justify-between', !showTitle && empty && 'hidden')}>
           {showTitle ? <h2 className="text-md font-semibold">{title}</h2> : <span />}
-          {running && kitchen ? (
-            <button
-              type="button"
-              onClick={kitchen.onCancelOrder}
-              className="h-9 rounded-md px-2 text-sm font-medium text-danger active:bg-danger-soft"
-            >
-              Cancel order
-            </button>
-          ) : !empty ? (
-            <button
-              type="button"
-              onClick={() => {
-                dispatch({ type: 'clear' });
-              }}
-              className="h-9 rounded-md px-2 text-sm font-medium text-danger active:bg-danger-soft"
-            >
-              Clear bill
-            </button>
-          ) : null}
+          <div className="flex items-center gap-1">
+            {onAdvance && !empty && !cart.orderId ? (
+              <button
+                type="button"
+                onClick={onAdvance}
+                className="flex h-9 items-center gap-1.5 rounded-md px-2 text-sm font-medium text-ink-2 active:bg-sunken"
+              >
+                <Icon icon={CalendarClock} size={16} />
+                Advance order
+              </button>
+            ) : null}
+            {(running || cart.orderId) && onCancelOrder ? (
+              <button
+                type="button"
+                onClick={onCancelOrder}
+                className="h-9 rounded-md px-2 text-sm font-medium text-danger active:bg-danger-soft"
+              >
+                Cancel order
+              </button>
+            ) : !empty ? (
+              <button
+                type="button"
+                onClick={() => {
+                  dispatch({ type: 'clear' });
+                }}
+                className="h-9 rounded-md px-2 text-sm font-medium text-danger active:bg-danger-soft"
+              >
+                Clear bill
+              </button>
+            ) : null}
+          </div>
         </div>
+        {orderNote ? <p className="-mt-1 text-sm text-ink-2">{orderNote}</p> : null}
         <Segmented
           label="Order type"
           value={cart.orderType}
@@ -300,6 +322,7 @@ export function BillPanel({
             <Icon icon={PauseCircle} size={18} />
             <span className="hidden 2xl:inline">Hold</span>
           </Button>
+
           <Button
             size="lg"
             disabled={empty}

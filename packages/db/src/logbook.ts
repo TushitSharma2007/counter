@@ -24,6 +24,14 @@ export interface LogBookShift {
   cashInPaise: number;
   cashOutPaise: number;
   expectedCashPaise: number;
+  /** Billed on due, and paid from advances taken earlier. */
+  dueSalesPaise: number;
+  advanceUsedPaise: number;
+  duesReceivedPaise: number;
+  advancesReceivedPaise: number;
+  refundsPaise: number;
+  /** Dues and advances taken in cash, less advances given back in cash. */
+  receiptsCashPaise: number;
 }
 
 export interface LogBookDay {
@@ -79,6 +87,12 @@ export async function fetchLogBook(db: Db, outletId: string): Promise<LogBookDay
       cashInPaise: r.cash_in_paise ?? 0,
       cashOutPaise: r.cash_out_paise ?? 0,
       expectedCashPaise: r.expected_cash_paise ?? 0,
+      dueSalesPaise: r.due_sales_paise ?? 0,
+      advanceUsedPaise: r.advance_used_paise ?? 0,
+      duesReceivedPaise: r.dues_received_paise ?? 0,
+      advancesReceivedPaise: r.advances_received_paise ?? 0,
+      refundsPaise: r.refunds_paise ?? 0,
+      receiptsCashPaise: r.receipts_cash_paise ?? 0,
     };
     const day = days.get(shift.businessDate) ?? {
       businessDate: shift.businessDate,

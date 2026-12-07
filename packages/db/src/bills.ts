@@ -26,7 +26,7 @@ export async function fetchBills(
        order_type, customer_phone, billed_by, billed_by_name, gst_scheme, prices_include_tax,
        tax_rounding, item_total_paise, taxable_paise, cgst_paise, sgst_paise, round_off_paise,
        total_paise, status, void_reason, voided_at, discount_paise, discount_reason, bill_discount,
-       table_label, approver:memberships!orders_discount_approved_by_fkey (id, profiles (full_name)),
+       table_label, customer_name, replaces_order_id, approver:memberships!orders_discount_approved_by_fkey (id, profiles (full_name)),
        device:devices!orders_device_id_org_id_fkey (code),
        voider:memberships!orders_voided_by_fkey (profiles (full_name)),
        order_items (id, item_id, name, variant_name, modifiers, unit_paise, qty, tax_rate_bp, line_total_paise, sort, discount_paise, note),
@@ -50,6 +50,8 @@ export async function fetchBills(
       createdAt: o.created_at,
       orderType: o.order_type as OrderPayload['orderType'],
       customerPhone: o.customer_phone,
+      customerName: o.customer_name,
+      replacesOrderId: o.replaces_order_id,
       billedBy: { membershipId: o.billed_by, name: o.billed_by_name },
       tax: {
         gstScheme: o.gst_scheme === 'composition' ? 'composition' : 'regular',
@@ -92,7 +94,7 @@ export async function fetchBills(
         })),
       payments: o.payments.map((p) => ({
         id: p.id,
-        mode: p.mode === 'upi' || p.mode === 'card' ? p.mode : 'cash',
+        mode: p.mode,
         amountPaise: p.amount_paise,
         tenderedPaise: p.tendered_paise,
       })),

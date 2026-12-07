@@ -1,4 +1,10 @@
-import { cashChange, type PaymentPart } from '@repo/pos-core';
+import {
+  applyAdvance,
+  cashChange,
+  type PaidBy,
+  type PaymentPart,
+  type TakenBy,
+} from '@repo/pos-core';
 import {
   Button,
   cx,
@@ -6,6 +12,7 @@ import {
   DialogContent,
   formatINR,
   Icon,
+  Input,
   NumberPad,
   PriceTag,
   Segmented,
@@ -15,14 +22,25 @@ import { useState } from 'react';
 import { PAYMENT_MODES } from './options.ts';
 import { UpiQr } from './UpiQr.tsx';
 
-type Mode = PaymentPart['mode'];
-type Choice = Mode | 'split';
+type Choice = TakenBy | 'due' | 'split';
 
-const MODE_LABEL: Record<Mode, string> = { cash: 'Cash', upi: 'UPI', card: 'Card' };
+const MODE_LABEL: Record<PaidBy, string> = {
+  cash: 'Cash',
+  upi: 'UPI',
+  card: 'Card',
+  due: 'On due',
+  advance: 'Advance',
+};
 
 const CHOICES: { value: Choice; label: string }[] = [
   ...PAYMENT_MODES,
+  { value: 'due', label: 'On due' },
   { value: 'split', label: 'Split' },
+];
+
+const PART_MODES: { value: Exclude<PaidBy, 'advance'>; label: string }[] = [
+  ...PAYMENT_MODES,
+  { value: 'due', label: 'On due' },
 ];
 
 /** Note amounts a customer is likely to hand over for this total. */
@@ -34,11 +52,27 @@ function quickAmounts(totalPaise: number): number[] {
 
 type Upi = { vpa: string; payeeName: string } | undefined;
 
+export interface Customer {
+  phone: string;
+  name: string;
+}
+
+export interface PaidExtras {
+  /** Typed here for a due: put on the bill. */
+  customer?: Customer;
+  /** The advance was more than the bill: what was handed back, and how. */
+  giveBack?: { paise: number; mode: TakenBy };
+}
+
+const PHONE = /^[6-9]\d{9}$/;
+
 export function PayDialog({
   open,
   totalPaise,
   initialMode,
   upi,
+  advancePaise = 0,
+  customer,
   onClose,
   onPaid,
 }: {
@@ -47,8 +81,12 @@ export function PayDialog({
   initialMode: Choice;
   /** The outlet's UPI ID and the name customers see; undefined when not set up. */
   upi: Upi;
+  /** Advance already taken for this order: it pays first. */
+  advancePaise?: number;
+  /** The customer on the bill, if any (a due needs one). */
+  customer: Customer;
   onClose: () => void;
-  onPaid: (payments: PaymentPart[]) => void;
+  onPaid: (payments: PaymentPart[], extras: PaidExtras) => void;
 }) {
   return (
     <Dialog
@@ -58,7 +96,14 @@ export function PayDialog({
       }}
     >
       {open ? (
-        <PayBody totalPaise={totalPaise} initialMode={initialMode} upi={upi} onPaid={onPaid} />
+        <PayBody
+          totalPaise={totalPaise}
+          initialMode={initialMode}
+          upi={upi}
+          advancePaise={advancePaise}
+          customer={customer}
+          onPaid={onPaid}
+        />
       ) : null}
     </Dialog>
   );
@@ -68,39 +113,74 @@ function PayBody({
   totalPaise,
   initialMode,
   upi,
+  advancePaise,
+  customer,
   onPaid,
 }: {
   totalPaise: number;
   initialMode: Choice;
   upi: Upi;
-  onPaid: (payments: PaymentPart[]) => void;
+  advancePaise: number;
+  customer: Customer;
+  onPaid: (payments: PaymentPart[], extras: PaidExtras) => void;
 }) {
+  const advance = applyAdvance(totalPaise, advancePaise);
+  /** What's left once the advance has paid its part. */
+  const toPay = advance.leftToPayPaise;
+  const advancePart: PaymentPart[] =
+    advance.usePaise > 0 ? [{ mode: 'advance', amountPaise: advance.usePaise }] : [];
+
   const [choice, setChoice] = useState<Choice>(initialMode);
-  const [received, setReceived] = useState(String(totalPaise / 100));
+  const [received, setReceived] = useState(String(toPay / 100));
   const receivedPaise = Number(received || '0') * 100;
-  const change = cashChange(totalPaise, receivedPaise);
+  const change = cashChange(toPay, receivedPaise);
+  const [giveBackMode, setGiveBackMode] = useState<TakenBy>('cash');
+
+  // The customer, for a due: from the bill, or typed here.
+  const [phone, setPhone] = useState(customer.phone);
+  const [name, setName] = useState(customer.name);
+  const customerOk = PHONE.test(phone) && name.trim().length > 0;
 
   // Split: parts taken so far, and the part being added.
   const [parts, setParts] = useState<PaymentPart[]>([]);
-  const remaining = totalPaise - parts.reduce((s, p) => s + p.amountPaise, 0);
-  const [partMode, setPartMode] = useState<Mode>('cash');
+  const remaining = toPay - parts.reduce((s, p) => s + p.amountPaise, 0);
+  const [partMode, setPartMode] = useState<Exclude<PaidBy, 'advance'>>('cash');
   const [partAmount, setPartAmount] = useState('');
   const partPaise = partAmount ? Number(partAmount) * 100 : remaining;
   const partOk = partPaise > 0 && partPaise <= remaining;
+  const splitHasDue = parts.some((p) => p.mode === 'due');
+  const needsCustomer =
+    toPay > 0 && (choice === 'due' || (choice === 'split' && (splitHasDue || partMode === 'due')));
 
   const canConfirm =
-    choice === 'split'
-      ? remaining === 0 && parts.length > 0
-      : choice === 'cash'
-        ? change >= 0
-        : true;
+    toPay === 0
+      ? true
+      : choice === 'split'
+        ? remaining === 0 && parts.length > 0 && (!splitHasDue || customerOk)
+        : choice === 'cash'
+          ? change >= 0
+          : choice === 'due'
+            ? customerOk
+            : true;
 
   const confirm = () => {
     if (!canConfirm) return;
-    if (choice === 'split') onPaid(parts);
+    const extras: PaidExtras = {
+      ...((choice === 'due' || (choice === 'split' && splitHasDue)) && toPay > 0
+        ? { customer: { phone, name: name.trim() } }
+        : {}),
+      ...(advance.giveBackPaise > 0
+        ? { giveBack: { paise: advance.giveBackPaise, mode: giveBackMode } }
+        : {}),
+    };
+    if (toPay === 0) onPaid(advancePart, extras);
+    else if (choice === 'split') onPaid([...advancePart, ...parts], extras);
     else if (choice === 'cash')
-      onPaid([{ mode: 'cash', amountPaise: totalPaise, tenderedPaise: receivedPaise }]);
-    else onPaid([{ mode: choice, amountPaise: totalPaise }]);
+      onPaid(
+        [...advancePart, { mode: 'cash', amountPaise: toPay, tenderedPaise: receivedPaise }],
+        extras,
+      );
+    else onPaid([...advancePart, { mode: choice, amountPaise: toPay }], extras);
   };
 
   const addPart = () => {
@@ -108,6 +188,35 @@ function PayBody({
     setParts([...parts, { mode: partMode, amountPaise: partPaise }]);
     setPartAmount('');
   };
+
+  const customerFields = (
+    <div className="grid gap-3 rounded-md bg-sunken p-4 sm:grid-cols-2">
+      <p className="text-base sm:col-span-2">
+        A due stays on the customer&rsquo;s number until they pay it back.
+      </p>
+      <Input
+        label="Customer phone"
+        inputMode="numeric"
+        autoComplete="off"
+        value={phone}
+        onChange={(e) => {
+          setPhone(e.target.value.replace(/\D/g, '').slice(0, 10));
+        }}
+        {...(phone.length === 10 && !PHONE.test(phone)
+          ? { error: 'That isn’t a mobile number' }
+          : {})}
+      />
+      <Input
+        label="Name"
+        autoComplete="off"
+        maxLength={80}
+        value={name}
+        onChange={(e) => {
+          setName(e.target.value);
+        }}
+      />
+    </div>
+  );
 
   return (
     <DialogContent
@@ -121,24 +230,66 @@ function PayBody({
           onClick={confirm}
           className="w-full text-lg sm:w-auto sm:min-w-56"
         >
-          {choice === 'cash' || choice === 'split' ? 'Bill paid' : 'Payment received'}
+          {toPay > 0 && choice === 'due'
+            ? 'Bill on due'
+            : toPay === 0 || choice === 'cash' || choice === 'split'
+              ? 'Bill paid'
+              : 'Payment received'}
         </Button>
       }
     >
       <div className="flex flex-col gap-4">
-        <div className="flex items-baseline justify-between border-b border-line pb-3">
-          <span className="text-ink-2">Total</span>
-          <PriceTag paise={totalPaise} size="xl" className="!text-[44px]" />
+        <div className="flex flex-col border-b border-line pb-3">
+          <div className="flex items-baseline justify-between">
+            <span className="text-ink-2">Total</span>
+            <PriceTag
+              paise={totalPaise}
+              size="xl"
+              className={advance.usePaise > 0 ? '' : '!text-[44px]'}
+            />
+          </div>
+          {advance.usePaise > 0 ? (
+            <>
+              <div className="flex items-baseline justify-between py-1">
+                <span className="text-ink-2">Advance paid</span>
+                <PriceTag paise={-advance.usePaise} size="lg" />
+              </div>
+              <div className="flex items-baseline justify-between">
+                <span className="font-semibold">Left to pay</span>
+                <PriceTag paise={toPay} size="xl" className="!text-[44px]" />
+              </div>
+            </>
+          ) : null}
         </div>
-        <Segmented
-          label="Payment mode"
-          size="lg"
-          value={choice}
-          options={CHOICES}
-          onChange={setChoice}
-        />
 
-        {choice === 'cash' ? (
+        {toPay === 0 ? (
+          advance.giveBackPaise > 0 ? (
+            <div className="flex flex-col gap-3 rounded-md bg-sunken p-4">
+              <p className="text-base">
+                The advance covers the bill. Give back{' '}
+                <strong className="num">{formatINR(advance.giveBackPaise)}</strong> to the customer.
+              </p>
+              <Segmented
+                label="Give back by"
+                value={giveBackMode}
+                options={PAYMENT_MODES}
+                onChange={setGiveBackMode}
+              />
+            </div>
+          ) : (
+            <p className="rounded-md bg-sunken p-4 text-base">The advance covers the bill.</p>
+          )
+        ) : (
+          <Segmented
+            label="Payment mode"
+            size="lg"
+            value={choice}
+            options={CHOICES}
+            onChange={setChoice}
+          />
+        )}
+
+        {toPay > 0 && choice === 'cash' ? (
           <div className="grid gap-4 sm:grid-cols-[1fr_17rem]">
             <div className="flex flex-col">
               <div className="flex items-baseline justify-between border-b border-line py-3">
@@ -156,7 +307,7 @@ function PayBody({
                 />
               </div>
               <div className="mt-auto grid grid-cols-2 gap-2">
-                {quickAmounts(totalPaise).map((rupees, i) => (
+                {quickAmounts(toPay).map((rupees, i) => (
                   <button
                     key={rupees}
                     type="button"
@@ -188,27 +339,28 @@ function PayBody({
           </div>
         ) : null}
 
-        {choice === 'upi' && upi ? (
+        {toPay > 0 && choice === 'upi' && upi ? (
           <UpiQr
             vpa={upi.vpa}
             payeeName={upi.payeeName}
-            amountPaise={totalPaise}
+            amountPaise={toPay}
             note={`${upi.payeeName} bill`}
           />
         ) : null}
-        {choice === 'upi' && !upi ? (
+        {toPay > 0 && choice === 'upi' && !upi ? (
           <p className="rounded-md bg-sunken p-4 text-base">
-            Ask the customer to pay {formatINR(totalPaise)} by UPI, then confirm. To show a QR with
-            the amount filled in, the owner adds this outlet&rsquo;s UPI ID in My outlets.
+            Ask the customer to pay {formatINR(toPay)} by UPI, then confirm. To show a QR with the
+            amount filled in, the owner adds this outlet&rsquo;s UPI ID in My outlets.
           </p>
         ) : null}
-        {choice === 'card' ? (
+        {toPay > 0 && choice === 'card' ? (
           <p className="rounded-md bg-sunken p-4 text-base">
-            Charge {formatINR(totalPaise)} on the card machine, then confirm.
+            Charge {formatINR(toPay)} on the card machine, then confirm.
           </p>
         ) : null}
+        {needsCustomer ? customerFields : null}
 
-        {choice === 'split' ? (
+        {toPay > 0 && choice === 'split' ? (
           <div className="grid gap-4 sm:grid-cols-[1fr_17rem]">
             <div className="flex flex-col gap-3">
               <ul aria-label="Payments so far" className="flex flex-col">
@@ -247,7 +399,7 @@ function PayBody({
                   <Segmented
                     label="Pay part by"
                     value={partMode}
-                    options={PAYMENT_MODES}
+                    options={PART_MODES}
                     onChange={setPartMode}
                   />
                   {partMode === 'upi' && upi && partOk ? (
@@ -260,7 +412,9 @@ function PayBody({
                     />
                   ) : null}
                   <Button variant="primary" size="lg" disabled={!partOk} onClick={addPart}>
-                    Add {formatINR(partOk ? partPaise : 0)} by {MODE_LABEL[partMode]}
+                    {partMode === 'due'
+                      ? `Put ${formatINR(partOk ? partPaise : 0)} on due`
+                      : `Add ${formatINR(partOk ? partPaise : 0)} by ${MODE_LABEL[partMode]}`}
                   </Button>
                   {!partOk && partAmount ? (
                     <p className="text-sm text-danger">That&rsquo;s more than is left to pay.</p>

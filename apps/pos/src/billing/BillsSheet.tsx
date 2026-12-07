@@ -1,4 +1,5 @@
-import type { BillingContext, StoredBill } from '@repo/db';
+import { effectivePayments, type BillingContext, type StoredBill } from '@repo/db';
+import type { OrderPayload } from '@repo/pos-core';
 import { Button, formatINR, Icon, Sheet, SheetContent, StatusPill, toast } from '@repo/ui';
 import { ArrowLeft, MessageCircle, Printer } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
@@ -7,6 +8,7 @@ import { Receipt } from './Receipt.tsx';
 import { whatsAppLink } from './share.ts';
 import { outbox } from './sync.ts';
 import { VoidDialog, type Approver } from './VoidDialog.tsx';
+import { ChangePaymentDialog } from './ChangePaymentDialog.tsx';
 
 const time = new Intl.DateTimeFormat('en-IN', {
   hour: 'numeric',
@@ -54,6 +56,7 @@ export function BillsSheet({
   self,
   onClose,
   onChanged,
+  onRebill,
 }: {
   open: boolean;
   deviceId: string;
@@ -62,10 +65,13 @@ export function BillsSheet({
   self?: Approver;
   onClose: () => void;
   onChanged: () => void;
+  /** A voided bill comes back on the counter to be billed again with changes. */
+  onRebill?: (bill: OrderPayload) => void;
 }) {
   const [bills, setBills] = useState<StoredBill[]>([]);
   const [selected, setSelected] = useState<StoredBill>();
   const [voiding, setVoiding] = useState<StoredBill>();
+  const [changing, setChanging] = useState<StoredBill>();
   const { print, portal } = usePrint();
 
   const show = useCallback((list: StoredBill[]) => {
@@ -123,7 +129,7 @@ export function BillsSheet({
                   const width = savedPaperWidth();
                   print(
                     <Receipt
-                      bill={selected.payload}
+                      bill={{ ...selected.payload, payments: effectivePayments(selected) }}
                       context={context}
                       width={width}
                       {...(selected.void ? { voided: selected.void } : {})}
@@ -144,22 +150,34 @@ export function BillsSheet({
             </div>
             <div className="overflow-x-auto rounded-md border border-line bg-sunken p-3">
               <Receipt
-                bill={selected.payload}
+                bill={{ ...selected.payload, payments: effectivePayments(selected) }}
                 context={context}
                 width={80}
                 {...(selected.void ? { voided: selected.void } : {})}
               />
             </div>
             {!selected.void ? (
-              <Button
-                variant="danger"
-                size="lg"
-                onClick={() => {
-                  setVoiding(selected);
-                }}
-              >
-                Void this bill
-              </Button>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {selected.payload.payments.some((p) => p.mode === 'advance') ? null : (
+                  <Button
+                    size="lg"
+                    onClick={() => {
+                      setChanging(selected);
+                    }}
+                  >
+                    Change payment
+                  </Button>
+                )}
+                <Button
+                  variant="danger"
+                  size="lg"
+                  onClick={() => {
+                    setVoiding(selected);
+                  }}
+                >
+                  Void or edit items
+                </Button>
+              </div>
             ) : (
               <p className="text-sm text-ink-2">
                 Voided by {selected.void.approvedByName}: {selected.void.reason}
@@ -211,7 +229,8 @@ export function BillsSheet({
         onClose={() => {
           setVoiding(undefined);
         }}
-        onVoid={(v) => {
+        canRebill={onRebill !== undefined}
+        onVoid={({ rebill, ...v }) => {
           const bill = voiding;
           setVoiding(undefined);
           if (!bill) return;
@@ -219,8 +238,36 @@ export function BillsSheet({
             .requestVoid(bill.id, { ...v, at: new Date().toISOString() })
             .then(async () => {
               toast({
-                title: 'Bill voided',
+                title: rebill ? 'Bill voided: bill it again' : 'Bill voided',
                 description: `${bill.payload.billNumber} · ${v.reason}`,
+                tone: 'success',
+              });
+              await load();
+              onChanged();
+              if (rebill && onRebill) {
+                setSelected(undefined);
+                onRebill(bill.payload);
+              }
+            });
+        }}
+      />
+      <ChangePaymentDialog
+        bill={changing}
+        approvers={approvers}
+        {...(self ? { self } : {})}
+        onClose={() => {
+          setChanging(undefined);
+        }}
+        onChange={(change) => {
+          const bill = changing;
+          setChanging(undefined);
+          if (!bill) return;
+          void outbox
+            .changePayments(bill.id, { ...change, at: new Date().toISOString() })
+            .then(async () => {
+              toast({
+                title: 'Payment changed',
+                description: bill.payload.billNumber,
                 tone: 'success',
               });
               await load();

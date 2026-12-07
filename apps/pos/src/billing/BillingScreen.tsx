@@ -4,11 +4,13 @@ import { TopBar, type TopBarProps } from '../components/TopBar.tsx';
 import type { Menu, MenuItem } from '@repo/db';
 import {
   buildOrder,
+  cartFromBill,
   discountAmount,
   discountNeedsApproval,
   financialYear,
   DEFAULT_TAX,
   kotNeedsApproval,
+  makeReceipt,
   unsentItems,
   type Cart,
   type Kot,
@@ -36,7 +38,10 @@ import { HeldSheet } from './HeldSheet.tsx';
 import { needsSize, searchItems, useMenu } from './menu-data.ts';
 import { ALL, CategoryChips, CategoryRail, ItemGrid } from './Menu.tsx';
 import { OptionsDialog, type OptionsChoice } from './OptionsDialog.tsx';
-import { PayDialog } from './PayDialog.tsx';
+import { PayDialog, type PaidExtras } from './PayDialog.tsx';
+import { AdvanceDialog } from './AdvanceDialog.tsx';
+import { collectAt } from './collect-at.ts';
+import { DuesSheet } from './DuesSheet.tsx';
 import { useBilling } from './state.ts';
 import { KotSlip } from '../kitchen/KotSlip.tsx';
 import { KitchenChangeDialog, type KitchenChange } from './KitchenChangeDialog.tsx';
@@ -44,6 +49,7 @@ import { printsKots } from './print-kots.ts';
 import {
   cancelRunning,
   markBilled,
+  saveAdvanceOrder,
   saveRunning,
   sendKot,
   takeOff,
@@ -134,12 +140,17 @@ function Billing({
     kotContext,
     { deviceId: device.id, ...(device.secret ? { secret: device.secret } : {}) },
     tax,
-    kitchenOn && context !== undefined,
+    // On even with KOTs off: advance orders wait here.
+    context !== undefined,
   );
   /** The running order on screen: its tickets as last saved here, kept fresh from the server. */
   const [screenKots, setScreenKots] = useState<Kot[]>([]);
   const onScreen = cart.orderId ? running.entries.find((e) => e.id === cart.orderId) : undefined;
   const activeKots = onScreen?.kots ?? screenKots;
+  /** Advance already taken for the order on screen. */
+  const heldAdvance = onScreen?.advancePaise ?? 0;
+  const [advanceOpen, setAdvanceOpen] = useState(false);
+  const [duesOpen, setDuesOpen] = useState(false);
   const [runningOpen, setRunningOpen] = useState(false);
   const [change, setChange] = useState<KitchenChange>();
   const drawer = useDrawer({
@@ -251,6 +262,24 @@ function Billing({
       toast({ title: `${change.name} taken off the kitchen ticket` });
     } else {
       const cancelled = await cancelRunning(kotContext, cart, activeKots, v.reason, v.approvedBy);
+      if (change.refundPaise && cart.orderId && cart.customerPhone.length === 10) {
+        await outbox.addReceipt(
+          makeReceipt({
+            kind: 'refund',
+            deviceId: device.id,
+            shiftId: drawer.status === 'open' ? drawer.shift.id : null,
+            customerPhone: cart.customerPhone,
+            orderId: cart.orderId,
+            mode: 'cash',
+            amountPaise: change.refundPaise,
+            note: v.reason,
+            by: billedBy,
+            now: new Date().toISOString(),
+            dayCloseHour: kotContext.dayCloseHour,
+          }),
+        );
+        if (drawer.status === 'open') drawer.refresh();
+      }
       if (printsKots()) for (const k of cancelled) printKot(k, cart, k.changes.at(-1));
       setScreenKots([]);
       dispatch({ type: 'reset' });
@@ -358,12 +387,42 @@ function Billing({
   };
 
   // Paid: number the bill on this device and queue it, in one step. It syncs in the background.
-  const paid = async (payments: PaymentPart[]) => {
+  const paid = async (payments: PaymentPart[], extras: PaidExtras = {}) => {
     if (!context) return;
     const shiftId = drawer.status === 'open' ? drawer.shift.id : undefined;
+    // A due puts the customer typed at payment on the bill.
+    const forBill: Cart = extras.customer
+      ? {
+          ...cart,
+          customerPhone: extras.customer.phone,
+          customerName: extras.customer.name,
+        }
+      : cart;
     // With KOTs on, whatever the kitchen hasn't had yet goes on a ticket with the bill.
-    const billCart = kitchenOn && unsentItems(cart).length > 0 ? await sendToKitchen(cart) : cart;
+    // A bill made again with changes was already made in the kitchen: no new ticket.
+    const billCart =
+      kitchenOn && !forBill.replacesOrderId && unsentItems(forBill).length > 0
+        ? await sendToKitchen(forBill)
+        : forBill;
     const now = new Date().toISOString();
+    // The advance was more than the bill: what was handed back comes out of the drawer.
+    if (extras.giveBack && billCart.orderId && billCart.customerPhone.length === 10) {
+      await outbox.addReceipt(
+        makeReceipt({
+          kind: 'refund',
+          deviceId: device.id,
+          shiftId: shiftId ?? null,
+          customerPhone: billCart.customerPhone,
+          orderId: billCart.orderId,
+          mode: extras.giveBack.mode,
+          amountPaise: extras.giveBack.paise,
+          note: 'Advance more than the bill',
+          by: billedBy,
+          now,
+          dayCloseHour: context.org.dayCloseHour,
+        }),
+      );
+    }
     const stored = await outbox.addBill(device.id, financialYear(now), (seq) =>
       buildOrder({
         cart: billCart,
@@ -406,6 +465,38 @@ function Billing({
       onDiscount={() => {
         setDiscountOpen(true);
       }}
+      {...(context
+        ? {
+            onAdvance: () => {
+              setAdvanceOpen(true);
+            },
+          }
+        : {})}
+      {...(cart.orderId
+        ? {
+            onCancelOrder: () => {
+              setChange({
+                kind: 'order',
+                label: onScreen ? runningLabel(onScreen.header) : 'this order',
+                sent: activeKots.some((k) => !k.cancelled),
+                ...(heldAdvance > 0 ? { refundPaise: heldAdvance } : {}),
+              });
+            },
+          }
+        : {})}
+      {...(onScreen?.header.scheduledFor || heldAdvance > 0
+        ? {
+            orderNote: [
+              onScreen?.header.scheduledFor
+                ? `Collect ${collectAt.format(new Date(onScreen.header.scheduledFor))}`
+                : null,
+              heldAdvance > 0 ? `${formatINR(heldAdvance)} advance paid` : null,
+              onScreen?.header.note ?? null,
+            ]
+              .filter(Boolean)
+              .join(' · '),
+          }
+        : {})}
       onHold={() => {
         setBillOpen(false);
         if (cart.orderId) {
@@ -430,19 +521,15 @@ function Billing({
               .join(', ')}`
           : cart.orderId
             ? 'Running order'
-            : 'New bill'
+            : cart.replacesOrderId
+              ? 'Billing again with changes'
+              : 'New bill'
       }
       {...(kitchenOn
         ? {
             kitchen: {
               onSend: () => void sendAndPark(),
               onTakeOff: openTakeOff,
-              onCancelOrder: () => {
-                setChange({
-                  kind: 'order',
-                  label: onScreen ? runningLabel(onScreen.header) : 'this order',
-                });
-              },
             },
           }
         : {})}
@@ -516,13 +603,16 @@ function Billing({
         onOpenHeld={() => {
           setHeldOpen(true);
         }}
-        {...(kitchenOn
+        runningCount={running.entries.length}
+        onOpenRunning={() => {
+          setRunningOpen(true);
+        }}
+        {...(kitchenOn && onOpenLive ? { onOpenLive } : {})}
+        {...(context
           ? {
-              runningCount: running.entries.length,
-              onOpenRunning: () => {
-                setRunningOpen(true);
+              onOpenDues: () => {
+                setDuesOpen(true);
               },
-              ...(onOpenLive ? { onOpenLive } : {}),
             }
           : {})}
         {...(drawer.status === 'open'
@@ -656,10 +746,68 @@ function Billing({
             ? { vpa: context.outlet.upiVpa, payeeName: context.org.name }
             : undefined
         }
+        advancePaise={heldAdvance}
+        customer={{
+          phone: cart.customerPhone,
+          name: cart.customerName ?? customer.data?.name ?? '',
+        }}
         onClose={() => {
           setPaying(false);
         }}
-        onPaid={(p) => void paid(p)}
+        onPaid={(p, extras) => void paid(p, extras)}
+      />
+      {context ? (
+        <DuesSheet
+          open={duesOpen}
+          orgId={menu.orgId}
+          startPhone={cart.customerPhone}
+          device={device}
+          shiftId={drawer.status === 'open' ? drawer.shift.id : undefined}
+          by={billedBy}
+          dayCloseHour={context.org.dayCloseHour}
+          onClose={() => {
+            setDuesOpen(false);
+          }}
+          onReceived={() => {
+            sync.kick();
+            if (drawer.status === 'open') drawer.refresh();
+          }}
+        />
+      ) : null}
+      <AdvanceDialog
+        open={advanceOpen}
+        totalPaise={totals.totalPaise}
+        customer={{
+          phone: cart.customerPhone,
+          name: cart.customerName ?? customer.data?.name ?? '',
+        }}
+        upi={
+          context?.outlet.upiVpa
+            ? { vpa: context.outlet.upiVpa, payeeName: context.org.name }
+            : undefined
+        }
+        onClose={() => {
+          setAdvanceOpen(false);
+        }}
+        onSave={(advance) => {
+          void saveAdvanceOrder(kotContext, cart, activeKots, {
+            ...advance,
+            ...(drawer.status === 'open' ? { shiftId: drawer.shift.id } : {}),
+          }).then(() => {
+            setAdvanceOpen(false);
+            setBillOpen(false);
+            setScreenKots([]);
+            dispatch({ type: 'reset' });
+            running.refresh();
+            sync.kick();
+            if (drawer.status === 'open') drawer.refresh();
+            toast({
+              title: 'Advance order saved',
+              description: `Collect ${collectAt.format(new Date(advance.scheduledFor))}. Find it under Running.`,
+              tone: 'success',
+            });
+          });
+        }}
       />
       {context ? (
         <>
@@ -682,6 +830,14 @@ function Billing({
             onChanged={() => {
               sync.kick();
               if (drawer.status === 'open') drawer.refresh();
+            }}
+            onRebill={(bill) => {
+              // Whatever was on screen waits under Held.
+              if (cart.orderId) void saveRunning(kotContext, cart, activeKots);
+              else if (cart.lines.length > 0) hold();
+              setScreenKots([]);
+              dispatch({ type: 'restore', cart: cartFromBill(bill) });
+              setBillsOpen(false);
             }}
           />
         </>
@@ -708,7 +864,7 @@ function Billing({
         />
       ) : null}
       {portal}
-      {kitchenOn ? (
+      {context ? (
         <>
           <RunningSheet
             open={runningOpen}

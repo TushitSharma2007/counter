@@ -1,6 +1,6 @@
 // Running orders and their kitchen tickets (KOTs), live for every counter and kitchen screen at
 // an outlet. Counters write through the outbox (outbox.ts); this reads and moves tickets along.
-import type { KitchenStatus, Kot, RunningOrderHeader } from '@repo/pos-core';
+import type { Cart, KitchenStatus, Kot, RunningOrderHeader } from '@repo/pos-core';
 import { z } from 'zod';
 import type { Db } from './client.ts';
 
@@ -15,10 +15,22 @@ export interface LiveKot extends Kot {
   servedAt: string | null;
 }
 
+/** An advance taken for the order, or given back. */
+export interface LiveAdvance {
+  id: string;
+  kind: 'advance' | 'refund';
+  mode: 'cash' | 'upi' | 'card';
+  amountPaise: number;
+  at: string;
+}
+
 export interface LiveOrder extends RunningOrderHeader {
   /** Once paid. */
   billNumber: string | null;
   kots: LiveKot[];
+  advances: LiveAdvance[];
+  /** The bill as the counter last saved it (items not sent yet, discounts). */
+  draft: Cart | null;
 }
 
 const Person = z.object({ membershipId: z.string().nullable(), name: z.string() });
@@ -32,6 +44,29 @@ const Item = z.object({
   taxRateBp: z.number(),
   qty: z.number(),
   note: z.string().optional(),
+});
+const DiscountSchema = z.union([
+  z.object({ kind: z.literal('percent'), bp: z.number() }),
+  z.object({ kind: z.literal('amount'), paise: z.number() }),
+]);
+const Approver = z.object({ membershipId: z.string(), name: z.string() });
+const CartSchema = z.object({
+  lines: z.array(
+    Item.omit({ note: true }).extend({
+      note: z.string().optional(),
+      discount: DiscountSchema.optional(),
+    }),
+  ),
+  orderType: z.enum(['counter', 'takeaway', 'dine_in', 'delivery']),
+  customerPhone: z.string(),
+  customerName: z.string().optional(),
+  replacesOrderId: z.string().optional(),
+  paymentMode: z.enum(['cash', 'upi', 'card', 'split']),
+  table: z.string(),
+  billDiscount: z.object({ discount: DiscountSchema, reason: z.string() }).optional(),
+  discountApprovedBy: Approver.optional(),
+  orderId: z.string().optional(),
+  sent: z.record(z.string(), z.number()).optional(),
 });
 const LiveKotSchema = z.object({
   id: z.string(),
@@ -71,8 +106,24 @@ const LiveOrderSchema = z.object({
   status: z.enum(['open', 'billed', 'cancelled']),
   cancelReason: z.string().nullable(),
   rev: z.number(),
+  customerName: z.string().nullable().optional(),
+  scheduledFor: z.string().nullable().optional(),
+  note: z.string().nullable().optional(),
   billNumber: z.string().nullable(),
   kots: z.array(LiveKotSchema),
+  advances: z
+    .array(
+      z.object({
+        id: z.string(),
+        kind: z.enum(['advance', 'refund']),
+        mode: z.enum(['cash', 'upi', 'card']),
+        amountPaise: z.number(),
+        at: z.string(),
+      }),
+    )
+    .default([]),
+  // A draft that doesn't read (an older app) is ignored: the order rebuilds from its tickets.
+  draft: CartSchema.nullable().optional().catch(null),
 });
 
 /** Open orders, and recent ones whose tickets are still in (or just out of) the kitchen. */
@@ -91,8 +142,9 @@ export async function fetchOutletLive(
   return z
     .array(LiveOrderSchema)
     .parse(data)
-    .map(({ cancelReason, ...order }) => ({
+    .map(({ cancelReason, draft, ...order }) => ({
       ...order,
+      draft: draft ?? null,
       ...(cancelReason ? { cancelReason } : {}),
     }));
 }

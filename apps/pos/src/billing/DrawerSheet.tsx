@@ -84,6 +84,14 @@ export function DrawerSheet({
                 paise={summary.cashSalesPaise}
                 sign="+"
               />
+              {summary.receiptsCashPaise !== 0 ? (
+                <LedgerRow
+                  label="Dues and advances"
+                  detail="Taken in cash, less advances given back"
+                  paise={Math.abs(summary.receiptsCashPaise)}
+                  sign={summary.receiptsCashPaise > 0 ? '+' : '−'}
+                />
+              ) : null}
               {shift.movements.map((m) => (
                 <LedgerRow
                   key={m.id}
@@ -126,6 +134,20 @@ export function DrawerSheet({
                 <dt className="text-sm text-ink-2">Card</dt>
                 <dd className="num font-medium">{formatINR(summary.cardSalesPaise)}</dd>
               </div>
+              {summary.dueSalesPaise > 0 ? (
+                <div>
+                  <dt className="text-sm text-ink-2">On due</dt>
+                  <dd className="num font-medium">{formatINR(summary.dueSalesPaise)}</dd>
+                </div>
+              ) : null}
+              {summary.duesReceivedPaise + summary.advancesReceivedPaise > 0 ? (
+                <div>
+                  <dt className="text-sm text-ink-2">Dues, advances taken</dt>
+                  <dd className="num font-medium">
+                    {formatINR(summary.duesReceivedPaise + summary.advancesReceivedPaise)}
+                  </dd>
+                </div>
+              ) : null}
               <div>
                 <dt className="text-sm text-ink-2">Bills</dt>
                 <dd className="num font-medium">{summary.bills}</dd>

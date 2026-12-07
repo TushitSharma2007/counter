@@ -6,6 +6,7 @@ import type {
   CashMovement,
   Kot,
   OrderPayload,
+  Receipt,
   RunningOrderHeader,
   ShiftClose,
   ShiftEvent,
@@ -26,6 +27,17 @@ export interface VoidRequest {
   error?: string;
 }
 
+/** A paid bill's payments corrected (approved by a manager). The bill itself is never changed. */
+export interface PaymentChange {
+  payments: OrderPayload['payments'];
+  reason: string;
+  approvedBy: string;
+  approvedByName: string;
+  at: string;
+  status: SyncStatus;
+  error?: string;
+}
+
 export interface StoredBill {
   id: string;
   deviceId: string;
@@ -36,6 +48,12 @@ export interface StoredBill {
   createdAt: string;
   syncedAt?: string;
   void?: VoidRequest;
+  paymentChange?: PaymentChange;
+}
+
+/** How a bill stands paid now: corrected payments if any, else as billed. */
+export function effectivePayments(bill: StoredBill): OrderPayload['payments'] {
+  return bill.paymentChange?.payments ?? bill.payload.payments;
 }
 
 /** A counter tablet's cash drawer for a day, as the tablet keeps it. */
@@ -81,6 +99,15 @@ export interface StoredRunningOrder {
   isOpen: 0 | 1;
 }
 
+/** A due paid back, an advance, or an advance given back: queued like a bill. */
+export interface StoredReceipt {
+  id: string;
+  deviceId: string;
+  receipt: Receipt;
+  status: SyncStatus;
+  error?: string;
+}
+
 interface Counter {
   /** `${deviceId}:${financialYear}` */
   key: string;
@@ -93,6 +120,7 @@ class OutboxDb extends Dexie {
   shifts!: EntityTable<StoredShift, 'id'>;
   shiftEvents!: EntityTable<StoredShiftEvent, 'id'>;
   runningOrders!: EntityTable<StoredRunningOrder, 'id'>;
+  receipts!: EntityTable<StoredReceipt, 'id'>;
 
   constructor(name: string) {
     super(name);
@@ -106,6 +134,9 @@ class OutboxDb extends Dexie {
     });
     this.version(3).stores({
       runningOrders: 'id, deviceId, [deviceId+isOpen], status',
+    });
+    this.version(4).stores({
+      receipts: 'id, deviceId, receipt.shiftId, receipt.orderId',
     });
   }
 }
@@ -227,8 +258,42 @@ export class Outbox {
     });
   }
 
+  /** Money taken (or an advance given back); syncs before bills, so a bill finds its advance. */
+  async addReceipt(receipt: Receipt): Promise<StoredReceipt> {
+    const stored: StoredReceipt = {
+      id: receipt.id,
+      deviceId: receipt.deviceId,
+      receipt,
+      status: 'queued',
+    };
+    await this.store.receipts.add(stored);
+    return stored;
+  }
+
+  /** Receipts that went into a drawer. */
+  async shiftReceipts(shiftId: string): Promise<Receipt[]> {
+    const rows = await this.store.receipts.where('receipt.shiftId').equals(shiftId).toArray();
+    return rows.map((r) => r.receipt);
+  }
+
+  /** Advances (and refunds) taken on this device for an order. */
+  async orderReceipts(orderId: string): Promise<Receipt[]> {
+    const rows = await this.store.receipts.where('receipt.orderId').equals(orderId).toArray();
+    return rows.map((r) => r.receipt);
+  }
+
+  /** Every advance (and refund) taken on this device, for its running orders. */
+  async advances(deviceId: string): Promise<Receipt[]> {
+    const rows = await this.store.receipts.where('deviceId').equals(deviceId).toArray();
+    return rows.map((r) => r.receipt).filter((r) => r.kind !== 'due');
+  }
+
   async requestVoid(billId: string, request: Omit<VoidRequest, 'status'>): Promise<void> {
     await this.store.bills.update(billId, { void: { ...request, status: 'queued' } });
+  }
+
+  async changePayments(billId: string, change: Omit<PaymentChange, 'status'>): Promise<void> {
+    await this.store.bills.update(billId, { paymentChange: { ...change, status: 'queued' } });
   }
 
   async get(billId: string): Promise<StoredBill | undefined> {
@@ -250,16 +315,29 @@ export class Outbox {
     const bills = await this.store.bills.where('deviceId').equals(deviceId).toArray();
     const events = await this.store.shiftEvents.where('deviceId').equals(deviceId).toArray();
     const orders = await this.store.runningOrders.where('deviceId').equals(deviceId).toArray();
+    const receipts = await this.store.receipts.where('deviceId').equals(deviceId).toArray();
     return {
       queued:
-        bills.filter((b) => b.status === 'queued' || b.void?.status === 'queued').length +
+        bills.filter(
+          (b) =>
+            b.status === 'queued' ||
+            b.void?.status === 'queued' ||
+            b.paymentChange?.status === 'queued',
+        ).length +
         events.filter((e) => e.status === 'queued').length +
         // A paid order's tickets go with its bill: count it once, as the bill.
-        orders.filter((o) => o.status === 'queued' && o.isOpen === 1).length,
+        orders.filter((o) => o.status === 'queued' && o.isOpen === 1).length +
+        receipts.filter((r) => r.status === 'queued').length,
       failed:
-        bills.filter((b) => b.status === 'failed' || b.void?.status === 'failed').length +
+        bills.filter(
+          (b) =>
+            b.status === 'failed' ||
+            b.void?.status === 'failed' ||
+            b.paymentChange?.status === 'failed',
+        ).length +
         events.filter((e) => e.status === 'failed').length +
-        orders.filter((o) => o.status === 'failed').length,
+        orders.filter((o) => o.status === 'failed').length +
+        receipts.filter((r) => r.status === 'failed').length,
     };
   }
 
@@ -407,7 +485,7 @@ export async function syncOutbox(
   const orders = await outbox.store.runningOrders.where('deviceId').equals(deviceId).toArray();
   for (const order of orders.filter((o) => o.status === 'queued')) {
     const { error } = await db.rpc('save_running_order', {
-      p: { deviceId, order: order.header, kots: order.kots } as unknown as Json,
+      p: { deviceId, order: order.header, kots: order.kots, cart: order.cart } as unknown as Json,
       ...(secret ? { p_secret: secret } : {}),
     });
     if (error && !PERMANENT.has(error.code)) {
@@ -432,6 +510,25 @@ export async function syncOutbox(
         });
       }
     });
+  }
+
+  // Receipts before bills: a bill paid from an advance finds the advance already there.
+  const receipts = await outbox.store.receipts.where('deviceId').equals(deviceId).toArray();
+  for (const entry of receipts.filter((r) => r.status === 'queued')) {
+    const { error } = await db.rpc('record_receipt', {
+      p: entry.receipt as unknown as Json,
+      ...(secret ? { p_secret: secret } : {}),
+    });
+    if (error && !PERMANENT.has(error.code)) {
+      result.offline = true;
+      return result;
+    }
+    if (error) result.failed += 1;
+    else result.sent += 1;
+    await outbox.store.receipts.update(
+      entry.id,
+      error ? { status: 'failed', error: error.message } : { status: 'synced' },
+    );
   }
 
   const all = await outbox.store.bills.where('deviceId').equals(deviceId).sortBy('createdAt');
@@ -464,6 +561,34 @@ export async function syncOutbox(
   }
 
   const fresh = await outbox.store.bills.where('deviceId').equals(deviceId).toArray();
+  for (const bill of fresh.filter(
+    (b) => b.status === 'synced' && b.paymentChange?.status === 'queued',
+  )) {
+    const change = bill.paymentChange;
+    if (!change) continue;
+    const { error } = await db.rpc('change_payments', {
+      p: {
+        orderId: bill.id,
+        deviceId,
+        payments: change.payments,
+        reason: change.reason,
+        approvedBy: change.approvedBy,
+        at: change.at,
+      } as unknown as Json,
+      ...(secret ? { p_secret: secret } : {}),
+    });
+    if (error && !PERMANENT.has(error.code)) {
+      result.offline = true;
+      return result;
+    }
+    await outbox.store.bills.update(bill.id, {
+      paymentChange: error
+        ? { ...change, status: 'failed', error: error.message }
+        : { ...change, status: 'synced' },
+    });
+    if (error) result.failed += 1;
+    else result.sent += 1;
+  }
   for (const bill of fresh.filter((b) => b.status === 'synced' && b.void?.status === 'queued')) {
     const request = bill.void;
     if (!request) continue;

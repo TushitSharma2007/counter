@@ -229,6 +229,14 @@ function ShiftPage({ shift, movements }: { shift: LogBookShift; movements: CashM
         <div className="self-start rounded-lg border border-line bg-surface px-4">
           <LedgerRow label="Opening cash" paise={shift.openingCashPaise} />
           <LedgerRow label="Cash sales" paise={shift.cashSalesPaise} sign="+" />
+          {shift.receiptsCashPaise !== 0 ? (
+            <LedgerRow
+              label="Dues and advances"
+              detail="Taken in cash, less advances given back"
+              paise={Math.abs(shift.receiptsCashPaise)}
+              sign={shift.receiptsCashPaise > 0 ? '+' : '−'}
+            />
+          ) : null}
           {movements.map((m) => (
             <LedgerRow
               key={m.id}
@@ -271,6 +279,23 @@ function ShiftPage({ shift, movements }: { shift: LogBookShift; movements: CashM
               {formatINR(shift.cardSalesPaise)}
             </dd>
           </div>
+          {shift.dueSalesPaise + shift.advanceUsedPaise > 0 ? (
+            <div className="col-span-2">
+              <dt className="text-sm text-ink-2">On due · From advances</dt>
+              <dd className="num font-medium">
+                {formatINR(shift.dueSalesPaise)} · {formatINR(shift.advanceUsedPaise)}
+              </dd>
+            </div>
+          ) : null}
+          {shift.duesReceivedPaise + shift.advancesReceivedPaise + shift.refundsPaise > 0 ? (
+            <div className="col-span-2">
+              <dt className="text-sm text-ink-2">Dues received · Advances taken</dt>
+              <dd className="num font-medium">
+                {formatINR(shift.duesReceivedPaise)} · {formatINR(shift.advancesReceivedPaise)}
+                {shift.refundsPaise > 0 ? ` · ${formatINR(shift.refundsPaise)} given back` : ''}
+              </dd>
+            </div>
+          ) : null}
           <div>
             <dt className="text-sm text-ink-2">Voids</dt>
             <dd className="num font-medium">

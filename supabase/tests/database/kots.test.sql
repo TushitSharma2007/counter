@@ -96,7 +96,7 @@ select is((select (items -> 0 ->> 'qty')::int from public.kots where id = '01930
   1, 'a newer version from the counter changes the ticket');
 select is((select kitchen_status::text from public.kots where id = '01930000-0000-7000-8000-0000000000c1'),
   'ready', 'without touching the kitchen''s progress');
-select is((select (details ->> 'unapproved')::boolean from public.audit_log where action = 'kot.edit'),
+select is((select (details ->> 'unapproved')::boolean from public.audit_log where org_id = 'a1000000-0000-0000-0000-000000000000' and action = 'kot.edit'),
   true, 'taking off something already made without a manager is flagged in the audit log');
 
 set local role anon;
@@ -143,7 +143,7 @@ select is(public.save_running_order(pg_temp.s('01930000-0000-7000-8000-000000000
   p_changes => '[{"at":"2026-12-07T06:20:00Z","by":{"membershipId":null,"name":"Cashier A1"},"reason":"Customer left","removed":[{"key":"puff||","name":"Veg Puff","qty":2}]}]'),
   'secret-one') ->> 'status', 'cancelled', 'a running order can be cancelled');
 reset role;
-select is((select count(*)::int from public.audit_log where action in ('kot.cancel', 'order.cancel_running')),
+select is((select count(*)::int from public.audit_log where org_id = 'a1000000-0000-0000-0000-000000000000' and action in ('kot.cancel', 'order.cancel_running')),
   2, 'cancelling the order and its KOT is in the audit log');
 
 set local role anon;

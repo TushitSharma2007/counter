@@ -23,6 +23,8 @@ const PAID_BY: Record<string, string> = {
   cash: 'Cash',
   upi: 'UPI',
   card: 'Card',
+  due: 'On due',
+  advance: 'Advance',
 };
 
 const money = (paise: number) => formatINR(paise, { decimals: 'always' });
@@ -91,7 +93,11 @@ export function Receipt({
       </p>
       {bill.table ? <p className="font-bold">Table {bill.table}</p> : null}
       <p>Billed by {bill.billedBy.name}</p>
-      {bill.customerPhone ? <p className="num">Customer +91 {bill.customerPhone}</p> : null}
+      {bill.customerPhone ? (
+        <p className="num">
+          Customer {bill.customerName ? `${bill.customerName}, ` : ''}+91 {bill.customerPhone}
+        </p>
+      ) : null}
 
       <div className="my-2 border-t border-dashed border-receipt-ink" />
       <div className="flex justify-between font-bold">
@@ -160,9 +166,11 @@ export function Receipt({
       <Row label="Total" value={formatINR(totals.totalPaise)} strong />
       {bill.payments.length > 0 ? (
         <p className="mt-1">
-          {split
-            ? `Paid ${bill.payments.map((p) => `${PAID_BY[p.mode] ?? p.mode} ${formatINR(p.amountPaise)}`).join(' + ')}`
-            : `Paid by ${PAID_BY[bill.payments[0]?.mode ?? 'cash'] ?? ''}`}
+          {bill.payments.every((p) => p.mode === 'due')
+            ? 'Not paid yet: on due'
+            : split
+              ? `Paid ${bill.payments.map((p) => `${PAID_BY[p.mode] ?? p.mode} ${formatINR(p.amountPaise)}`).join(' + ')}`
+              : `Paid by ${PAID_BY[bill.payments[0]?.mode ?? 'cash'] ?? ''}`}
           {cash?.tenderedPaise
             ? ` · given ${formatINR(cash.tenderedPaise)}, change ${formatINR(change)}`
             : ''}

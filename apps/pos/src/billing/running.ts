@@ -3,7 +3,10 @@
 // counters see them through the live view and can pick them up.
 import type { DeviceAuth, LiveOrder, StoredRunningOrder } from '@repo/db';
 import {
+  advanceHeld,
   businessDate,
+  makeReceipt,
+  mergeReceipts,
   buildKot,
   cancelKot,
   cartReducer,
@@ -15,7 +18,9 @@ import {
   type Approver,
   type Cart,
   type Kot,
+  type Receipt,
   type RunningOrderHeader,
+  type TakenBy,
   type TaxSettings,
 } from '@repo/pos-core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -43,8 +48,16 @@ function headerFor(
 ): RunningOrderHeader {
   const table = cart.orderType === 'dine_in' && cart.table.trim() ? cart.table.trim() : null;
   const customerPhone = cart.customerPhone.length === 10 ? cart.customerPhone : null;
+  const customerName = customerPhone && cart.customerName?.trim() ? cart.customerName.trim() : null;
   if (existing) {
-    return { ...existing, orderType: cart.orderType, table, customerPhone, rev: existing.rev + 1 };
+    return {
+      ...existing,
+      orderType: cart.orderType,
+      table,
+      customerPhone,
+      customerName,
+      rev: existing.rev + 1,
+    };
   }
   return {
     id: cart.orderId ?? uuidv7(),
@@ -53,6 +66,7 @@ function headerFor(
     orderType: cart.orderType,
     table,
     customerPhone,
+    customerName,
     openedAt: now,
     openedBy: ctx.by,
     status: 'open',
@@ -121,6 +135,66 @@ export async function saveRunning(ctx: KotContext, cart: Cart, kots: Kot[]): Pro
     cart,
     updatedAt: now,
   });
+}
+
+export interface AdvanceOrder {
+  customerPhone: string;
+  customerName: string;
+  /** When the customer collects it (ISO). */
+  scheduledFor: string;
+  note: string;
+  /** Nothing taken yet is allowed: 0. */
+  advancePaise: number;
+  mode: TakenBy;
+  shiftId?: string;
+}
+
+/**
+ * Saves the bill on screen as an advance order (nothing goes to the kitchen yet) and records the
+ * advance taken. It waits under Running until the day; any counter at the outlet can pick it up.
+ */
+export async function saveAdvanceOrder(
+  ctx: KotContext,
+  cart: Cart,
+  kots: Kot[],
+  advance: AdvanceOrder,
+): Promise<{ orderId: string; receipt?: Receipt }> {
+  const now = new Date().toISOString();
+  const withCustomer: Cart = {
+    ...cart,
+    customerPhone: advance.customerPhone,
+    customerName: advance.customerName.trim(),
+  };
+  const stored = cart.orderId ? await outbox.runningOrder(cart.orderId) : undefined;
+  const base = headerFor(ctx, withCustomer, stored?.header, now);
+  const note = advance.note.trim();
+  const header: RunningOrderHeader = {
+    ...base,
+    scheduledFor: advance.scheduledFor,
+    note: note === '' ? null : note.slice(0, 200),
+  };
+  await outbox.saveRunningOrder(ctx.device.id, {
+    id: header.id,
+    header,
+    kots: mergeKots(stored?.kots ?? [], kots),
+    cart: { ...withCustomer, orderId: header.id },
+    updatedAt: now,
+  });
+  if (advance.advancePaise <= 0) return { orderId: header.id };
+  const receipt = makeReceipt({
+    kind: 'advance',
+    deviceId: ctx.device.id,
+    shiftId: advance.shiftId ?? null,
+    customerPhone: advance.customerPhone,
+    orderId: header.id,
+    mode: advance.mode,
+    amountPaise: advance.advancePaise,
+    by: ctx.by,
+    now,
+    dayCloseHour: ctx.dayCloseHour,
+  });
+  await outbox.addReceipt(receipt);
+  return { orderId: header.id, receipt };
 }
 
 /** Takes sent items off their tickets, with a reason. Returns the bill and the changed tickets. */
@@ -194,6 +268,8 @@ export interface RunningEntry {
   totalPaise: number;
   /** Opened on another counter and not picked up here. */
   elsewhere: boolean;
+  /** Advance still held for this order (taken here or anywhere at the outlet). */
+  advancePaise: number;
 }
 
 /**
@@ -214,13 +290,19 @@ export function useRunning(
     queryFn: () => outbox.openRunningOrders(ctx.device.id),
   });
   const live = useOutletLive(ctx.outletId, device, enabled);
+  const advances = useQuery({
+    queryKey: ['running-advances', ctx.device.id],
+    enabled,
+    queryFn: () => outbox.advances(ctx.device.id),
+  });
 
   const entries = useMemo(
-    () => mergeRunning(local.data ?? [], live.data, tax),
-    [local.data, live.data, tax],
+    () => mergeRunning(local.data ?? [], live.data, advances.data ?? [], tax),
+    [local.data, live.data, advances.data, tax],
   );
   const refresh = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: ['running-local', ctx.device.id] });
+    void queryClient.invalidateQueries({ queryKey: ['running-advances', ctx.device.id] });
     void queryClient.invalidateQueries({ queryKey: ['outlet-live', ctx.outletId] });
   }, [queryClient, ctx.device.id, ctx.outletId]);
 
@@ -230,10 +312,18 @@ export function useRunning(
 function mergeRunning(
   local: StoredRunningOrder[],
   live: LiveOrder[] | undefined,
+  localAdvances: Receipt[],
   tax: TaxSettings,
 ): RunningEntry[] {
   const out = new Map<string, RunningEntry>();
   const serverById = new Map((live ?? []).map((o) => [o.id, o]));
+  const advanceFor = (id: string) =>
+    advanceHeld(
+      mergeReceipts<Pick<Receipt, 'id' | 'kind' | 'amountPaise'>>(
+        localAdvances.filter((r) => r.orderId === id),
+        serverById.get(id)?.advances ?? [],
+      ),
+    );
   for (const order of local) {
     const server = serverById.get(order.id);
     // Paid or cancelled on another counter: gone from here too.
@@ -247,11 +337,12 @@ function mergeRunning(
       cart,
       totalPaise: cartTotals(cart, tax).totalPaise,
       elsewhere: false,
+      advancePaise: advanceFor(order.id),
     });
   }
   for (const server of live ?? []) {
     if (server.status !== 'open' || out.has(server.id)) continue;
-    const cart = resumeCart(server, server.kots);
+    const cart = resumeCart(server, server.kots, server.draft ?? undefined);
     out.set(server.id, {
       id: server.id,
       header: server,
@@ -259,6 +350,7 @@ function mergeRunning(
       cart,
       totalPaise: cartTotals(cart, tax).totalPaise,
       elsewhere: true,
+      advancePaise: advanceFor(server.id),
     });
   }
   return [...out.values()].sort((a, b) => a.header.openedAt.localeCompare(b.header.openedAt));

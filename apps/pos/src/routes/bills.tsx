@@ -47,7 +47,13 @@ const time = new Intl.DateTimeFormat('en-IN', {
   minute: '2-digit',
   timeZone: 'Asia/Kolkata',
 });
-const MODE: Record<string, string> = { cash: 'Cash', upi: 'UPI', card: 'Card' };
+const MODE: Record<string, string> = {
+  cash: 'Cash',
+  upi: 'UPI',
+  card: 'Card',
+  due: 'On due',
+  advance: 'From advance',
+};
 
 function shiftDay(day: string, by: number): string {
   const d = new Date(`${day}T00:00:00Z`);
@@ -151,12 +157,16 @@ function BillsPage() {
             <dt className="text-sm text-ink-2">Bills</dt>
             <dd className="num font-display text-xl font-semibold">{paid.length}</dd>
           </div>
-          {['cash', 'upi', 'card'].map((mode) => (
-            <div key={mode}>
-              <dt className="text-sm text-ink-2">{MODE[mode]}</dt>
-              <dd className="num text-md font-medium">{formatINR(byMode.get(mode) ?? 0)}</dd>
-            </div>
-          ))}
+          {['cash', 'upi', 'card', 'due', 'advance']
+            .filter(
+              (mode) => mode === 'cash' || mode === 'upi' || mode === 'card' || byMode.has(mode),
+            )
+            .map((mode) => (
+              <div key={mode}>
+                <dt className="text-sm text-ink-2">{MODE[mode]}</dt>
+                <dd className="num text-md font-medium">{formatINR(byMode.get(mode) ?? 0)}</dd>
+              </div>
+            ))}
           <div>
             <dt className="text-sm text-ink-2">Voids</dt>
             <dd className="num text-md font-medium">{voids.length}</dd>

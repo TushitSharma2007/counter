@@ -1,12 +1,14 @@
 import type { Approver as CartApprover } from '@repo/pos-core';
-import { Button, cx, Dialog, DialogContent, Icon, Input } from '@repo/ui';
+import { Button, cx, Dialog, DialogContent, formatINR, Icon, Input } from '@repo/ui';
 import { Minus, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { ApproveBody } from './ApproveDiscountDialog.tsx';
 import type { Approver } from './VoidDialog.tsx';
 
 export type KitchenChange =
-  { kind: 'line'; key: string; name: string; sentQty: number } | { kind: 'order'; label: string };
+  | { kind: 'line'; key: string; name: string; sentQty: number }
+  /** refundPaise: advance taken for the order, given back in cash when it's cancelled. */
+  | { kind: 'order'; label: string; refundPaise?: number; sent?: boolean };
 
 const LINE_REASONS = ['Customer changed mind', 'Wrong item', 'Out of stock', 'Made wrong'];
 const ORDER_REASONS = ['Customer left', 'Customer cancelled', 'Wrong order', 'Duplicate order'];
@@ -93,7 +95,9 @@ function Body({
       description={
         needsApproval
           ? 'The kitchen has already made this. A manager needs to approve.'
-          : 'The kitchen gets a slip saying what to stop making.'
+          : change.kind === 'order' && !change.sent
+            ? 'Nothing has gone to the kitchen yet.'
+            : 'The kitchen gets a slip saying what to stop making.'
       }
       size="lg"
       footer={
@@ -146,6 +150,12 @@ function Body({
         </div>
       ) : null}
 
+      {change.kind === 'order' && change.refundPaise ? (
+        <p className="rounded-md bg-warning-soft p-4 text-base">
+          Give back the advance of <strong className="num">{formatINR(change.refundPaise)}</strong>{' '}
+          in cash. It is taken out of this drawer.
+        </p>
+      ) : null}
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-1.5 text-sm font-medium text-ink-2">Why?</legend>
         <div className="flex flex-wrap gap-2">

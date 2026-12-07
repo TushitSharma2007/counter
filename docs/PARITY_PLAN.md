@@ -16,7 +16,7 @@ Key: **Have** = built and live · **Part** = partly built · **New** = to build.
 | KOT · KOT & Print | **New** | See §2 |
 | Hold | Have | |
 | Split | Have | Split payment exists. Add **split bill** (one table, several bills) |
-| Advance order | **New** | Future date/time, advance paid, shows on the day |
+| Advance order | **Have** (7 Dec) | Date, time, note and advance taken; waits under Running; the advance pays first on its bill, any excess is given back; cancelling gives the advance back |
 | Not paid / Cash / Card / UPI / More, "It's paid" | Part | Add "Not paid" (pay later the same day, closed before day close) and **Due** (see §4) |
 | Discount per item | Have, and better | Tap a line in the bill → % or ₹ discount with a reason. Petpooja can't do this. |
 | Bill discount, role limits, manager PIN | Have | |
@@ -43,7 +43,7 @@ Key: **Have** = built and live · **Part** = partly built · **New** = to build.
 
 | Petpooja | Counter |
 |---|---|
-| Orders list: all / dine-in / delivery / pick-up; saved, printed, cancelled, paid; edit, reprint, cancel | Part: Bills list with reprint and void. Add filters, the saved/unpaid state and **edit a paid bill** (manager PIN, audit log, old version kept) |
+| Orders list: all / dine-in / delivery / pick-up; saved, printed, cancelled, paid; edit, reprint, cancel | Part: Bills list with reprint and void; **edit a paid bill** built 7 Dec (change payment mode with a manager PIN, or void and bill again with changes). Add filters |
 | Online orders tab | Later: Zomato/Swiggy are paid integrations |
 | Get past orders | Have (bills by date) |
 | Delivery boys, assign an order, assignee-wise summary | **New** |
@@ -57,7 +57,7 @@ Key: **Have** = built and live · **Part** = partly built · **New** = to build.
 | Withdrawal (owner takes cash) | **New**, as a cash movement type |
 | Cash top-up | **New**, as a cash movement type |
 | Currency conversion | Not needed for an Indian kiosk; skip unless asked |
-| Due payment (customer pays later) | **New**: reverses the "no khata" decision. A due ledger per customer, part payments, and a due report |
+| Due payment (customer pays later) | **Have** (7 Dec): "On due" at payment (whole or split part), Dues at the counter to take it back (any mode, part payments), the Dues list in Customers with CSV |
 | **Denomination count** (the workbook's opening/closing sheet) | **New**: see §7.1 |
 
 ## 5. Menu, inventory and costing
@@ -141,7 +141,7 @@ The daily summary content is the executive sales report, cash reconciliation, cu
 ## 10. Build order (each step: plan → migration + RLS + pgTAP → pure logic + tests → screens → e2e)
 
 1. **KOTs + Live View + order statuses.** This changes billing most, so it goes first.
-2. **Save (unpaid) bills, due payments, advance orders, edit a paid bill**, delivery address/locality, delivery boys.
+2. **Save (unpaid) bills, due payments, advance orders, edit a paid bill** (built 7 Dec), delivery address/locality, delivery boys (next).
 3. **Day close v2:** denomination count, POS vs actual per mode, withdrawals and top-ups, expenses paid from the drawer.
 4. **Inventory v2:**
    - recipe cost and margins;

@@ -61,12 +61,15 @@ export {
   type DeviceRow,
 } from './staff.ts';
 export {
+  effectivePayments,
   Outbox,
   serverLastBillSeq,
   serverLastKotSeq,
   serverOpenShift,
   syncOutbox,
+  type PaymentChange,
   type StoredBill,
+  type StoredReceipt,
   type StoredRunningOrder,
   type StoredShift,
   type StoredShiftEvent,
@@ -149,6 +152,14 @@ export {
   setKotStatus,
   watchOutletLive,
   type DeviceAuth,
+  type LiveAdvance,
   type LiveKot,
   type LiveOrder,
 } from './live.ts';
+export {
+  fetchCustomerDue,
+  fetchDueList,
+  type CustomerDue,
+  type DueList,
+  type DueRow,
+} from './dues.ts';

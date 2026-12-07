@@ -83,12 +83,29 @@ export function DaySlip({
       <Row label="Cash" paise={summary.cashSalesPaise} />
       <Row label="UPI" paise={summary.upiSalesPaise} />
       <Row label="Card" paise={summary.cardSalesPaise} />
+      {summary.dueSalesPaise > 0 ? <Row label="On due" paise={summary.dueSalesPaise} /> : null}
+      {summary.advanceUsedPaise > 0 ? (
+        <Row label="From advances" paise={summary.advanceUsedPaise} />
+      ) : null}
+      {summary.duesReceivedPaise > 0 ? (
+        <Row label="Dues received" paise={summary.duesReceivedPaise} />
+      ) : null}
+      {summary.advancesReceivedPaise > 0 ? (
+        <Row label="Advances taken" paise={summary.advancesReceivedPaise} />
+      ) : null}
       {summary.voids > 0 ? (
         <Row label={`Voided (${summary.voids})`} paise={summary.voidPaise} />
       ) : null}
       {rule}
       <Row label="Opening cash" paise={shift.open.openingCashPaise} />
       <Row label="Cash sales" paise={summary.cashSalesPaise} sign="+" />
+      {summary.receiptsCashPaise !== 0 ? (
+        <Row
+          label="Dues, advances (cash)"
+          paise={Math.abs(summary.receiptsCashPaise)}
+          sign={summary.receiptsCashPaise > 0 ? '+' : '−'}
+        />
+      ) : null}
       {shift.movements.map((m) => (
         <Row key={m.id} label={m.reason} paise={m.amountPaise} sign={m.kind === 'in' ? '+' : '−'} />
       ))}

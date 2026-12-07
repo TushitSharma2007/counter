@@ -1,6 +1,16 @@
 import { checkPinOffline } from '@repo/db';
 import type { OrderPayload } from '@repo/pos-core';
-import { Avatar, Button, cx, Dialog, DialogContent, formatINR, Input, NumberPad } from '@repo/ui';
+import {
+  Avatar,
+  Button,
+  cx,
+  Dialog,
+  DialogContent,
+  formatINR,
+  Input,
+  NumberPad,
+  Switch,
+} from '@repo/ui';
 import { useState } from 'react';
 
 export interface Approver {
@@ -23,16 +33,24 @@ export function VoidDialog({
   bill,
   approvers,
   self,
+  canRebill = false,
   onClose,
   onVoid,
 }: {
   bill: VoidableBill | undefined;
+  /** Offer to bring the bill back on the counter to bill again with changes. */
+  canRebill?: boolean;
   /** Managers who can approve at this outlet (counter tablets). */
   approvers: Approver[];
   /** The signed-in owner or manager on their own phone approves as themselves. */
   self?: Approver;
   onClose: () => void;
-  onVoid: (v: { reason: string; approvedBy: string; approvedByName: string }) => void;
+  onVoid: (v: {
+    reason: string;
+    approvedBy: string;
+    approvedByName: string;
+    rebill: boolean;
+  }) => void;
 }) {
   return (
     <Dialog
@@ -47,6 +65,7 @@ export function VoidDialog({
           bill={bill}
           approvers={approvers}
           {...(self ? { self } : {})}
+          canRebill={canRebill}
           onVoid={onVoid}
           onClose={onClose}
         />
@@ -59,16 +78,24 @@ function VoidBody({
   bill,
   approvers,
   self,
+  canRebill,
   onVoid,
   onClose,
 }: {
   bill: VoidableBill;
+  canRebill: boolean;
   approvers: Approver[];
   self?: Approver;
-  onVoid: (v: { reason: string; approvedBy: string; approvedByName: string }) => void;
+  onVoid: (v: {
+    reason: string;
+    approvedBy: string;
+    approvedByName: string;
+    rebill: boolean;
+  }) => void;
   onClose: () => void;
 }) {
   const [reason, setReason] = useState('');
+  const [rebill, setRebill] = useState(false);
   const [approver, setApprover] = useState<Approver | undefined>(
     self ?? (approvers.length === 1 ? approvers[0] : undefined),
   );
@@ -87,6 +114,7 @@ function VoidBody({
         reason: reason.trim(),
         approvedBy: approver.membershipId,
         approvedByName: approver.name,
+        rebill,
       });
     else {
       setError('Wrong PIN.');
@@ -114,10 +142,11 @@ function VoidBody({
                   reason: reason.trim(),
                   approvedBy: self.membershipId,
                   approvedByName: self.name,
+                  rebill,
                 });
               }}
             >
-              Void bill
+              {rebill ? 'Void and bill again' : 'Void bill'}
             </Button>
           ) : null}
         </>
@@ -154,6 +183,18 @@ function VoidBody({
         />
       </fieldset>
 
+      {canRebill ? (
+        <Switch
+          checked={rebill}
+          onChange={setRebill}
+          label="Bill it again with changes"
+          text={
+            rebill
+              ? 'The items come back on the counter; the new bill says which one it replaces'
+              : 'Only void this bill'
+          }
+        />
+      ) : null}
       {self ? null : approvers.length === 0 ? (
         <p className="rounded-md bg-warning-soft p-3 text-warning">
           No manager at this outlet has a PIN on this tablet. The owner can void it from their own
