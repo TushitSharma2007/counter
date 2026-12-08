@@ -1,7 +1,7 @@
 -- Inventory v2: profit by item (cost from the stock each sale used, revenue without GST),
 -- production of in-house batches, the stock report, and SOPs.
 begin;
-select plan(22);
+select plan(29);
 
 insert into auth.users (id, email) values
   ('a0000000-0000-0000-0000-00000000000a', 'owner-a@test.local'),
@@ -194,6 +194,43 @@ select throws_ok($$select public.save_batch_recipe(jsonb_build_object('materialI
 select set_config('request.jwt.claims', '{"sub":"b0000000-0000-0000-0000-00000000000b"}', true);
 select throws_ok($$select public.save_batch_recipe(jsonb_build_object('materialId', 'e0000000-0000-0000-0000-0000000000c1',
   'lines', '[]'::jsonb))$$, '42501', null, 'another café can''t touch it');
+
+-- Opening-closing stock report ----------------------------------------------------------------
+select set_config('request.jwt.claims', '{"sub":"a0000000-0000-0000-0000-00000000000a"}', true);
+-- A count today finds 100 ml less milk than the books say.
+select public.record_stock(jsonb_build_object('outletId', 'a1000000-0000-0000-0000-0000000000a1', 'kind', 'count',
+  'lines', jsonb_build_array(jsonb_build_object('materialId', 'e0000000-0000-0000-0000-0000000000a1', 'qty', 9700))));
+select is((select jsonb_agg(jsonb_build_object('n', x ->> 'name', 'o', (x ->> 'opening')::numeric, 'p', (x ->> 'purchased')::numeric,
+                  's', (x ->> 'sold')::numeric, 'c', (x ->> 'closing')::numeric, 'sc', x -> 'soldCostPaise', 'v', x -> 'closingValuePaise'))
+           from jsonb_array_elements(public.stock_report('a1000000-0000-0000-0000-0000000000a1', '2026-11-10', '2026-11-10')) x),
+  '[{"n": "Coffee beans", "o": 0, "p": 1000, "s": 18, "c": 982, "sc": 2160, "v": 117840},
+    {"n": "Cold brew", "o": 0, "p": 0, "s": 0, "c": 0, "sc": 0, "v": 0},
+    {"n": "Milk", "o": 0, "p": 10000, "s": 200, "c": 9800, "sc": 1200, "v": 58800},
+    {"n": "Vanilla syrup", "o": 0, "p": 0, "s": 0, "c": 0, "sc": 0, "v": 0}]'::jsonb,
+  'the day of the purchase: bought, sold (the void put the Large back), closing at cost');
+select is((select jsonb_agg(jsonb_build_object('n', x ->> 'name', 'o', (x ->> 'opening')::numeric, 'm', (x ->> 'made')::numeric,
+                  'b', (x ->> 'usedInBatches')::numeric, 'd', (x ->> 'countDifference')::numeric, 'dc', x -> 'countCostPaise',
+                  'c', (x ->> 'closing')::numeric))
+           from jsonb_array_elements(public.stock_report('a1000000-0000-0000-0000-0000000000a1', '2026-11-11',
+                                                         (now() at time zone 'Asia/Kolkata')::date)) x
+           where x ->> 'name' in ('Coffee beans', 'Cold brew', 'Milk')),
+  '[{"n": "Coffee beans", "o": 982, "m": 0, "b": 100, "d": 0, "dc": 0, "c": 882},
+    {"n": "Cold brew", "o": 0, "m": 1000, "b": 0, "d": 0, "dc": 0, "c": 1000},
+    {"n": "Milk", "o": 9800, "m": 0, "b": 0, "d": -100, "dc": -600, "c": 9700}]'::jsonb,
+  'since then: opening carried over, the batch made and its beans, the count difference at cost');
+select is(jsonb_array_length(public.stock_report('a1000000-0000-0000-0000-0000000000a2', '2026-11-10', '2026-11-10')), 4,
+  'another outlet lists the same materials, with its own (empty) stock');
+select throws_ok($$select public.stock_report('a1000000-0000-0000-0000-0000000000a1', '2026-01-01', '2027-12-31')$$,
+  '22023', null, 'at most 400 days');
+select set_config('request.jwt.claims', '{"sub":"a0000000-0000-0000-0000-0000000000a9"}', true);
+select throws_ok($$select public.stock_report('a1000000-0000-0000-0000-0000000000a1', '2026-11-10', '2026-11-10')$$,
+  '42501', null, 'a manager sees only their own outlets');
+select set_config('request.jwt.claims', '{"sub":"a0000000-0000-0000-0000-0000000000a1"}', true);
+select throws_ok($$select public.stock_report('a1000000-0000-0000-0000-0000000000a1', '2026-11-10', '2026-11-10')$$,
+  '42501', null, 'a cashier doesn''t see the stock report');
+select set_config('request.jwt.claims', '{"sub":"b0000000-0000-0000-0000-00000000000b"}', true);
+select throws_ok($$select public.stock_report('a1000000-0000-0000-0000-0000000000a1', '2026-11-10', '2026-11-10')$$,
+  '42501', null, 'nor does another café');
 
 -- Switching cold brew back to bought drops its batch recipe.
 select set_config('request.jwt.claims', '{"sub":"a0000000-0000-0000-0000-00000000000a"}', true);

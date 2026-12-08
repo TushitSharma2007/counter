@@ -194,4 +194,18 @@ test('a batch made in-house uses its inputs and is costed from them', async ({ p
   await expect(history.getByRole('row', { name: new RegExp(beans) }).first()).toContainText(
     `Used in a batch · Made ${brew}`,
   );
+
+  // Today's opening and closing: the beans bought and used, the batch made.
+  await page.getByRole('tab', { name: 'Opening & closing' }).click();
+  await page.getByRole('radio', { name: 'Today' }).click();
+  const report = page.getByRole('table', { name: 'Opening and closing stock' });
+  await expect(report.getByRole('columnheader', { name: 'Made' })).toBeVisible();
+  await expect(report.getByRole('columnheader', { name: 'In batches' })).toBeVisible();
+  const beansRow = report.getByRole('row', { name: new RegExp(beans) });
+  await expect(beansRow).toContainText('1 kg');
+  await expect(beansRow).toContainText('100 g');
+  await expect(beansRow).toContainText('900 g');
+  await expect(beansRow).toContainText('₹1,080');
+  await expect(report.getByRole('row', { name: new RegExp(brew) })).toContainText('1 L');
+  await page.screenshot({ path: shot('inventory-stock-report', 'desktop'), fullPage: true });
 });

@@ -110,6 +110,7 @@ export {
 export {
   fetchItemProfit,
   fetchStock,
+  fetchStockReport,
   listMaterials,
   listMovements,
   listPurchases,
@@ -138,6 +139,7 @@ export {
   type Purchase,
   type RecipeLine,
   type StockLevel,
+  type StockReportRow,
   type Unit,
   type Vendor,
 } from './inventory.ts';

@@ -1430,6 +1430,9 @@ isOneToOne: false
 "set_staff_pin":
 { Args: { "p_membership_id": string,"p_pin": string }; Returns: undefined
                            },
+"stock_report":
+{ Args: { "p_from": string,"p_outlet": string,"p_to": string }; Returns: Json
+                           },
 "summary_due_orgs":
 { Args: Record<PropertyKey, never>; Returns: {
               "day_close_hour": number,"locked": boolean,"org_id": string,"org_name": string,"send_hour": number

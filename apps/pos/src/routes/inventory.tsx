@@ -52,6 +52,7 @@ import { ProfitTab } from '../inventory/ProfitTab.tsx';
 import { RecipeDialog, type RecipeTarget } from '../inventory/RecipeDialog.tsx';
 import { MaterialDialog, VendorDialog } from '../inventory/SetupDialogs.tsx';
 import { StockDialog, type StockMode } from '../inventory/StockDialog.tsx';
+import { StockReportTab } from '../inventory/StockReportTab.tsx';
 import { downloadCsv } from '../lib/csv.ts';
 import { db } from '../lib/db.ts';
 import { loadDevice } from '../lib/device.ts';
@@ -145,7 +146,16 @@ function InventoryPage() {
     queryFn: () => listPurchases(db, { orgId, outletId: outlet }),
   });
   const refresh = () => {
-    for (const key of ['materials', 'vendors', 'stock', 'recipes', 'movements', 'purchases', 'pnl'])
+    for (const key of [
+      'materials',
+      'vendors',
+      'stock',
+      'stock-report',
+      'recipes',
+      'movements',
+      'purchases',
+      'pnl',
+    ])
       void queryClient.invalidateQueries({ queryKey: [key] });
   };
 
@@ -255,6 +265,7 @@ function InventoryPage() {
               <TabsTrigger value="stock">
                 Stock{low.length > 0 ? ` (${String(low.length)} low)` : ''}
               </TabsTrigger>
+              <TabsTrigger value="report">Opening &amp; closing</TabsTrigger>
               <TabsTrigger value="recipes">Recipes &amp; cost</TabsTrigger>
               <TabsTrigger value="profit">Profit by item</TabsTrigger>
               <TabsTrigger value="materials">Materials</TabsTrigger>
@@ -330,6 +341,10 @@ function InventoryPage() {
                 </p>
               ) : null}
             </div>
+          </TabsContent>
+
+          <TabsContent value="report">
+            <StockReportTab outletId={outlet} outletName={outletName(outlet)} today={today} />
           </TabsContent>
 
           <TabsContent value="recipes">

@@ -438,3 +438,67 @@ export async function fetchItemProfit(
   if (error) throw error;
   return z.array(ItemProfitRow).parse(data);
 }
+
+export interface StockReportRow {
+  materialId: string;
+  name: string;
+  unit: Unit;
+  madeHere: boolean;
+  costPaisePerUnit: number;
+  /** Quantities in the material's own unit; ins and outs are positive. */
+  opening: number;
+  purchased: number;
+  received: number;
+  made: number;
+  sold: number;
+  usedInBatches: number;
+  wasted: number;
+  sent: number;
+  /** Counts found this much more (or, negative, less) than the books said. */
+  countDifference: number;
+  closing: number;
+  /** At what the stock cost when it moved. */
+  soldCostPaise: number;
+  wastedCostPaise: number;
+  countCostPaise: number;
+  /** At today's cost. */
+  openingValuePaise: number;
+  closingValuePaise: number;
+}
+
+const StockReportRowSchema = z.object({
+  materialId: z.string(),
+  name: z.string(),
+  unit: z.string().transform(asUnit),
+  madeHere: z.boolean(),
+  costPaisePerUnit: z.number(),
+  opening: z.number(),
+  purchased: z.number(),
+  received: z.number(),
+  made: z.number(),
+  sold: z.number(),
+  usedInBatches: z.number(),
+  wasted: z.number(),
+  sent: z.number(),
+  countDifference: z.number(),
+  closing: z.number(),
+  soldCostPaise: z.number(),
+  wastedCostPaise: z.number(),
+  countCostPaise: z.number(),
+  openingValuePaise: z.number(),
+  closingValuePaise: z.number(),
+});
+
+/** Opening and closing stock per material at one outlet over business days [from, to]. */
+export async function fetchStockReport(
+  db: Db,
+  { outletId, from, to }: { outletId: string; from: string; to: string },
+): Promise<StockReportRow[]> {
+  const { data, error } = await db.rpc('stock_report', {
+    p_outlet: outletId,
+    p_from: from,
+    p_to: to,
+  });
+  if (error) throw error;
+  return z.array(StockReportRowSchema).parse(data);
+}
