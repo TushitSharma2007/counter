@@ -1,7 +1,7 @@
 // The outlet's running orders and kitchen tickets, kept live: realtime when this screen has a
 // signed-in session, and a refresh every few seconds either way (a tablet whose cashier signed in
 // offline has no session, and realtime can drop on a weak connection).
-import { fetchOutletLive, watchOutletLive, type DeviceAuth } from '@repo/db';
+import { fetchOutletLive, fetchOutletSops, watchOutletLive, type DeviceAuth } from '@repo/db';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { db } from '../lib/db.ts';
@@ -49,4 +49,22 @@ export function useOutletLive(outletId: string, device?: DeviceAuth, enabled = t
   }, [enabled, online, outletId, queryClient]);
 
   return query;
+}
+
+/** How to make each item and batch, for the counter and kitchen screens at this outlet. */
+export function useOutletSops(outletId: string, device?: DeviceAuth) {
+  const online = useOnline();
+  const deviceId = device?.deviceId;
+  const secret = device?.secret;
+  return useQuery({
+    queryKey: ['outlet-sops', outletId],
+    enabled: online && outletId !== '',
+    staleTime: 5 * 60_000,
+    queryFn: () =>
+      fetchOutletSops(
+        db,
+        outletId,
+        deviceId ? { deviceId, ...(secret ? { secret } : {}) } : undefined,
+      ),
+  });
 }

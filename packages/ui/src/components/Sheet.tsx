@@ -18,6 +18,8 @@ export interface SheetContentProps {
   /** Pinned below the scrolling body, e.g. the Pay button. */
   footer?: ReactNode;
   className?: string;
+  /** The sheet renders outside the page, so a dark screen (the kitchen) passes its theme on. */
+  theme?: 'dark';
 }
 
 export function SheetContent({
@@ -27,14 +29,16 @@ export function SheetContent({
   children,
   footer,
   className,
+  theme,
 }: SheetContentProps) {
   return (
     <Primitive.Portal>
       <Primitive.Overlay className="fixed inset-0 z-40 bg-scrim data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in" />
       <Primitive.Content
         {...(description ? {} : { 'aria-describedby': undefined })}
+        {...(theme ? { 'data-theme': theme } : {})}
         className={cx(
-          'fixed z-50 flex flex-col bg-surface shadow-float outline-none',
+          'fixed z-50 flex flex-col bg-surface text-ink shadow-float outline-none',
           side === 'bottom'
             ? 'inset-x-0 bottom-0 max-h-[88dvh] rounded-t-lg pb-[env(safe-area-inset-bottom)] data-[state=closed]:animate-sheet-down data-[state=open]:animate-sheet-up'
             : 'inset-y-0 right-0 w-full max-w-md data-[state=closed]:animate-sheet-right data-[state=open]:animate-sheet-left',

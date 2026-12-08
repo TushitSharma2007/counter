@@ -2,13 +2,14 @@ import { setKotStatus, type DeviceAuth, type LiveKot, type LiveOrder } from '@re
 import { minutesSince, nextKitchenStatus, type KitchenStatus } from '@repo/pos-core';
 import { Button, cx, Icon, Segmented, StatusPill, toast } from '@repo/ui';
 import { useQueryClient } from '@tanstack/react-query';
-import { Printer, Undo2, type LucideIcon } from 'lucide-react';
+import { BookOpen, Printer, Undo2, type LucideIcon } from 'lucide-react';
 import { useMemo, useState, type ReactNode } from 'react';
 import { db } from '../lib/db.ts';
 import { useOnline } from '../lib/online.ts';
 import { useNow } from '../lib/now.ts';
 import { ORDER_TYPE_LABEL } from './labels.ts';
-import { outletLiveKey, useOutletLive } from './live.ts';
+import { outletLiveKey, useOutletLive, useOutletSops } from './live.ts';
+import { SopSheet } from './SopSheet.tsx';
 
 type Tab = 'kitchen' | 'ready' | 'done';
 type Kind = 'all' | 'dine_in' | 'pickup' | 'delivery';
@@ -86,6 +87,13 @@ export function LiveView({
   const [tab, setTab] = useState<Tab>('kitchen');
   const [kind, setKind] = useState<Kind>('all');
   const [busy, setBusy] = useState<string>();
+  const sops = useOutletSops(outletId, device);
+  const sopItems = useMemo(
+    () => new Set((sops.data ?? []).flatMap((s) => (s.itemId ? [s.itemId] : []))),
+    [sops.data],
+  );
+  // The How to make sheet: open at one item (from a ticket) or at the list (null).
+  const [howTo, setHowTo] = useState<{ focus: string | null }>();
 
   const tickets = useMemo(() => {
     const all: Ticket[] = [];
@@ -151,6 +159,18 @@ export function LiveView({
           ]}
         />
         <div className="ml-auto flex items-center gap-1.5">
+          {(sops.data ?? []).length > 0 ? (
+            <button
+              type="button"
+              onClick={() => {
+                setHowTo({ focus: null });
+              }}
+              className="flex h-11 items-center gap-2 rounded-md px-3 text-sm font-medium text-ink-2 active:bg-sunken"
+            >
+              <Icon icon={BookOpen} size={18} />
+              <span className="hidden sm:inline">How to make</span>
+            </button>
+          ) : null}
           {actions.map((a) => (
             <button
               key={a.label}
@@ -197,6 +217,10 @@ export function LiveView({
                 now={now}
                 busy={busy === ticket.kot.id}
                 onMove={(status) => void move(ticket, status)}
+                hasSop={(itemId) => sopItems.has(itemId)}
+                onHowTo={(itemId) => {
+                  setHowTo({ focus: itemId });
+                }}
                 {...(onPrint
                   ? {
                       onPrint: () => {
@@ -209,6 +233,14 @@ export function LiveView({
           </ul>
         )}
       </main>
+      <SopSheet
+        sops={sops.data ?? []}
+        open={howTo !== undefined}
+        focus={howTo?.focus ?? null}
+        onOpenChange={(open) => {
+          if (!open) setHowTo(undefined);
+        }}
+      />
     </div>
   );
 }
@@ -219,12 +251,16 @@ function TicketCard({
   busy,
   onMove,
   onPrint,
+  hasSop,
+  onHowTo,
 }: {
   ticket: Ticket;
   now: number;
   busy: boolean;
   onMove: (status: KitchenStatus) => void;
   onPrint?: () => void;
+  hasSop: (itemId: string) => boolean;
+  onHowTo: (itemId: string) => void;
 }) {
   const { kot, order } = ticket;
   const mins = minutesSince(kot.createdAt, now);
@@ -296,9 +332,23 @@ function TicketCard({
       <ul className="flex-1 px-4 py-2">
         {kot.items.map((item) => (
           <li key={item.key} className={cx('py-1', kot.cancelled && 'text-ink-2 line-through')}>
-            <p className="text-md font-semibold">
-              <span className="num">{item.qty}</span> × {item.name}
-            </p>
+            <div className="flex items-start justify-between gap-2">
+              <p className="text-md font-semibold">
+                <span className="num">{item.qty}</span> × {item.name}
+              </p>
+              {!kot.cancelled && hasSop(item.itemId) ? (
+                <button
+                  type="button"
+                  aria-label={`How to make ${item.name}`}
+                  onClick={() => {
+                    onHowTo(item.itemId);
+                  }}
+                  className="-my-2.5 flex h-tap w-tap shrink-0 items-center justify-center rounded-md text-ink-2 active:bg-sunken"
+                >
+                  <Icon icon={BookOpen} size={18} />
+                </button>
+              ) : null}
+            </div>
             {item.variant || item.modifiers.length > 0 ? (
               <p className="text-sm text-ink-2">
                 {[item.variant?.name, ...item.modifiers.map((m) => m.name)]

@@ -163,6 +163,7 @@ export {
   type LiveKot,
   type LiveOrder,
 } from './live.ts';
+export { fetchOutletSops, listSops, saveSop, type Sop, type SopTarget } from './sops.ts';
 export {
   fetchCustomerDue,
   fetchDueList,

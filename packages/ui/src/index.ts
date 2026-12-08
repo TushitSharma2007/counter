@@ -23,6 +23,7 @@ export { DenominationPad, type DenominationPadProps } from './components/Denomin
 export { FoodMark, type FoodType } from './components/FoodMark.tsx';
 export { Icon, ICON_STROKE, type IconProps } from './components/Icon.tsx';
 export { Input, type InputProps } from './components/Input.tsx';
+export { Textarea, type TextareaProps } from './components/Textarea.tsx';
 export { NumberPad, type NumberPadProps } from './components/NumberPad.tsx';
 export { PriceTag, type PriceTagProps, type PriceTagSize } from './components/PriceTag.tsx';
 export { Segmented, type SegmentedOption, type SegmentedProps } from './components/Segmented.tsx';

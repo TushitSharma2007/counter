@@ -8,6 +8,7 @@ import {
   listMovements,
   listPurchases,
   listRecipeLines,
+  listSops,
   listVendors,
   setMaterialActive,
   type Material,
@@ -135,6 +136,11 @@ function InventoryPage() {
     enabled: orgId !== '',
     queryFn: () => fetchMenu(db, { orgId }),
   });
+  const sops = useQuery({
+    queryKey: ['sops', orgId],
+    enabled: orgId !== '',
+    queryFn: () => listSops(db, orgId),
+  });
   const movements = useQuery({
     queryKey: ['movements', orgId, outlet],
     enabled: orgId !== '' && outlet !== '',
@@ -152,6 +158,7 @@ function InventoryPage() {
       'stock',
       'stock-report',
       'recipes',
+      'sops',
       'movements',
       'purchases',
       'pnl',
@@ -178,6 +185,16 @@ function InventoryPage() {
           ? l.modifierId === t.modifierId
           : l.itemId === t.itemId && l.variantId === t.variantId,
     );
+  const sopFor = (t: RecipeTarget['target']) => {
+    const found = (sops.data ?? []).find((s) =>
+      'preparedId' in t
+        ? s.materialId === t.preparedId
+        : 'itemId' in t
+          ? s.itemId === t.itemId
+          : false,
+    );
+    return found?.steps ?? '';
+  };
   const outletName = (id: string) => outlets.data?.find((o) => o.id === id)?.name ?? '';
 
   return (
@@ -642,6 +659,7 @@ function InventoryPage() {
         orgId={orgId}
         materials={materials.data ?? []}
         lines={recipeFor ? linesFor(recipeFor.target) : []}
+        sop={recipeFor ? sopFor(recipeFor.target) : ''}
         onClose={() => {
           setRecipeFor(undefined);
         }}

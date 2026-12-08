@@ -68,7 +68,7 @@ Key: **Have** = built and live · **Part** = partly built · **New** = to build.
 | Counter management (several billing counters per outlet) | Have (one device = one counter, own bill series) |
 | Inventory: raw materials, recipes, auto deduction | Have: recipes per item, per size and per add-on; stock taken out when a bill syncs |
 | **Cost management** | Have (built 8 Dec): cost, price without GST, profit and food cost % per item and size, flags for no recipe and over 35%; **profit by item** from real sales, costed with the stock cost at the moment of sale |
-| SOP per menu item | **New**: preparation steps (text) stored with the recipe and shown on the KOT/kitchen view |
+| SOP per menu item | Have (built 8 Dec): "How to make" written by the owner in the recipe dialog, for items and batches made here; the kitchen view has a How to make list and a button on each ticket line that has one |
 | Production execution (raw → semi-finished, e.g. cold brew concentrate, syrups) | Have (built 8 Dec): a material can be *made here* with a batch recipe; Make a batch takes its inputs out and puts the batch in at their cost, so drinks using it are costed through it |
 | Opening–closing stock report | Have (built 8 Dec): per material at an outlet for today, yesterday, 7 days or this month: opening, bought, made, received, sold, used in batches, wasted, sent, count difference, closing, valued at cost; CSV |
 | Indent management (calculate what to order) | **New**: pick items or use par levels → the materials and quantities to order, and send it to the store/vendor |
@@ -152,7 +152,7 @@ Switching it on (once, by the seller):
 3. **Day close v2** (built 8 Dec): denomination count, POS vs actual per mode, withdrawals and top-ups, expenses paid from the drawer.
 4. **Inventory v2:**
    - recipe cost and margins (built 8 Dec);
-   - SOPs;
+   - SOPs (built 8 Dec);
    - production (semi-finished items) (built 8 Dec);
    - opening–closing stock (built 8 Dec);
    - cup closing;

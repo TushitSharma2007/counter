@@ -1029,6 +1029,44 @@ isOneToOne: false
       referencedColumns: ["outlet_id","org_id"]
     }
                   ]
+                },"sops": {
+                  Row: {
+                    "created_at": string,"id": string,"item_id": string | null,"material_id": string | null,"org_id": string,"steps": string,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"item_id"?: string | null,"material_id"?: string | null,"org_id": string,"steps": string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"item_id"?: string | null,"material_id"?: string | null,"org_id"?: string,"steps"?: string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sops_item_id_org_id_fkey"
+      columns: ["item_id","org_id"]
+isOneToOne: false
+      referencedRelation: "items"
+      referencedColumns: ["id","org_id"]
+    },{
+      foreignKeyName: "sops_material_id_org_id_fkey"
+      columns: ["material_id","org_id"]
+isOneToOne: false
+      referencedRelation: "raw_materials"
+      referencedColumns: ["id","org_id"]
+    },{
+      foreignKeyName: "sops_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "orgs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sops_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"staff_pins": {
                   Row: {
                     "failed_attempts": number,"locked_until": string | null,"membership_id": string,"pin_hash": string,"updated_at": string
@@ -1377,6 +1415,9 @@ isOneToOne: false
 { Args: { "p_org": string }; Returns: Json
                            },
 "outlet_live":
+{ Args: { "p_device"?: string,"p_outlet": string,"p_secret"?: string }; Returns: Json
+                           },
+"outlet_sops":
 { Args: { "p_device"?: string,"p_outlet": string,"p_secret"?: string }; Returns: Json
                            },
 "pair_device":

@@ -1,7 +1,7 @@
 -- Inventory v2: profit by item (cost from the stock each sale used, revenue without GST),
 -- production of in-house batches, the stock report, and SOPs.
 begin;
-select plan(29);
+select plan(35);
 
 insert into auth.users (id, email) values
   ('a0000000-0000-0000-0000-00000000000a', 'owner-a@test.local'),
@@ -237,6 +237,34 @@ select set_config('request.jwt.claims', '{"sub":"a0000000-0000-0000-0000-0000000
 update public.raw_materials set batch_yield = null where id = 'e0000000-0000-0000-0000-0000000000c1';
 select is((select count(*) from public.recipe_lines where prepared_id is not null), 0::bigint,
   'a material bought again has no batch recipe');
+reset role;
+
+-- SOPs ------------------------------------------------------------------------------------------
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"a0000000-0000-0000-0000-00000000000a"}', true);
+insert into public.sops (org_id, item_id, steps) values
+  ('a1000000-0000-0000-0000-000000000000', 'c0000000-0000-0000-0000-0000000000f1', E'1. Pull a double shot.
+2. Steam 200 ml milk.');
+insert into public.sops (org_id, material_id, steps) values
+  ('a1000000-0000-0000-0000-000000000000', 'e0000000-0000-0000-0000-0000000000c1', 'Steep 200 g coarse beans in 2 L cold water for 16 hours.');
+select set_config('request.jwt.claims', '{"sub":"a0000000-0000-0000-0000-0000000000a1"}', true);
+select is((select count(*) from public.sops), 2::bigint, 'staff read the café''s SOPs');
+select set_config('request.jwt.claims', '{"sub":"a0000000-0000-0000-0000-0000000000a8"}', true);
+select throws_ok($$insert into public.sops (org_id, item_id, steps) values
+  ('a1000000-0000-0000-0000-000000000000', 'c0000000-0000-0000-0000-0000000000f1', 'Mine')$$,
+  '42501', null, 'only the owner writes them');
+select set_config('request.jwt.claims', '{"sub":"b0000000-0000-0000-0000-00000000000b"}', true);
+select is((select count(*) from public.sops), 0::bigint, 'another café sees none');
+reset role;
+
+set local role anon;
+select is((select jsonb_agg(x ->> 'name') from jsonb_array_elements(public.outlet_sops(
+           'a1000000-0000-0000-0000-0000000000a1', 'd0000000-0000-0000-0000-000000000001', 'secret-one')) x),
+  '["Latte", "Cold brew"]'::jsonb, 'the counter tablet reads them with its key: items first, then batches');
+select throws_ok($$select public.outlet_sops('a1000000-0000-0000-0000-0000000000a2',
+  'd0000000-0000-0000-0000-000000000001', 'secret-one')$$, '42501', null, 'but only for its own outlet');
+select throws_ok($$select public.outlet_sops('a1000000-0000-0000-0000-0000000000a1')$$,
+  '42501', null, 'and not without a key');
 reset role;
 
 select * from finish();

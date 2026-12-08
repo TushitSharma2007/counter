@@ -1,5 +1,5 @@
-import { saveBatchRecipe, saveRecipe, type Material, type RecipeLine } from '@repo/db';
-import { Button, Dialog, DialogContent, formatINR, Icon, Input, Select } from '@repo/ui';
+import { saveBatchRecipe, saveRecipe, saveSop, type Material, type RecipeLine } from '@repo/db';
+import { Button, Dialog, DialogContent, formatINR, Icon, Input, Select, Textarea } from '@repo/ui';
 import { Plus, X } from 'lucide-react';
 import { useState } from 'react';
 import { db } from '../lib/db.ts';
@@ -33,6 +33,7 @@ export function RecipeDialog({
   orgId,
   materials,
   lines,
+  sop = '',
   onClose,
   onSaved,
 }: {
@@ -41,6 +42,8 @@ export function RecipeDialog({
   materials: Material[];
   /** The recipe as it is now. */
   lines: RecipeLine[];
+  /** How to make it, as written now (items and batches; add-ons have none). */
+  sop?: string;
   onClose: () => void;
   onSaved: () => void;
 }) {
@@ -58,6 +61,7 @@ export function RecipeDialog({
           orgId={orgId}
           materials={materials}
           initial={lines}
+          initialSop={sop}
           onSaved={onSaved}
         />
       ) : null}
@@ -70,14 +74,17 @@ function RecipeBody({
   orgId,
   materials,
   initial,
+  initialSop,
   onSaved,
 }: {
   target: RecipeTarget;
   orgId: string;
   materials: Material[];
   initial: RecipeLine[];
+  initialSop: string;
   onSaved: () => void;
 }) {
+  const [steps, setSteps] = useState(initialSop);
   const [lines, setLines] = useState<Line[]>(
     initial.length > 0
       ? initial.map((l) => ({ materialId: l.materialId, qty: String(l.qty) }))
@@ -111,10 +118,21 @@ function RecipeBody({
     }
     setBusy(true);
     const t = target.target;
-    const saving =
+    const sopTarget =
+      'preparedId' in t
+        ? { materialId: t.preparedId }
+        : 'itemId' in t
+          ? { itemId: t.itemId }
+          : null;
+    const saving = (
       'preparedId' in t
         ? saveBatchRecipe(db, t.preparedId, parsed).then(() => undefined)
-        : saveRecipe(db, orgId, t, parsed);
+        : saveRecipe(db, orgId, t, parsed)
+    ).then(() =>
+      sopTarget && steps.trim() !== initialSop.trim()
+        ? saveSop(db, orgId, sopTarget, steps)
+        : undefined,
+    );
     saving.then(onSaved, (e: unknown) => {
       setBusy(false);
       setError(
@@ -220,6 +238,28 @@ function RecipeBody({
             </span>
           ) : null}
         </p>
+        {isAddOn ? null : (
+          <Textarea
+            label={
+              'variantId' in target.target && target.target.variantId !== null
+                ? 'How to make (same for every size)'
+                : 'How to make'
+            }
+            hint="Staff see this at the counter and on the kitchen screen."
+            placeholder={
+              batch
+                ? 'e.g. 1. Grind 200 g coarse. 2. Steep in 2 L cold water for 16 hours. 3. Strain and chill.'
+                : 'e.g. 1. Pull a double shot. 2. Steam the milk to 65°C. 3. Pour and finish with foam.'
+            }
+            maxLength={4000}
+            rows={4}
+            value={steps}
+            onChange={(e) => {
+              setSteps(e.target.value);
+            }}
+            className="mt-2"
+          />
+        )}
       </div>
     </DialogContent>
   );

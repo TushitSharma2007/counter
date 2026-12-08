@@ -209,3 +209,36 @@ test('a batch made in-house uses its inputs and is costed from them', async ({ p
   await expect(report.getByRole('row', { name: new RegExp(brew) })).toContainText('1 L');
   await page.screenshot({ path: shot('inventory-stock-report', 'desktop'), fullPage: true });
 });
+
+test('how to make: the owner writes it with the recipe, the kitchen reads it', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== 'desktop', 'back office: one run on a laptop');
+  const step = `Pull a double shot ${String(Date.now()).slice(-5)}`;
+  await ownerSignIn(page);
+  await page.getByRole('link', { name: /^Inventory/ }).click();
+  await page.getByRole('tab', { name: 'Recipes & cost' }).click();
+  await page.getByRole('button', { name: 'Espresso', exact: true }).click();
+  let recipe = page.getByRole('dialog', { name: 'Recipe: Espresso' });
+  await recipe.getByLabel('How to make').fill(`1. ${step}.\n2. Serve in a warm cup.`);
+  await recipe.getByRole('button', { name: 'Save recipe' }).click();
+  await expect(recipe).toBeHidden();
+  await page.getByRole('button', { name: 'Espresso', exact: true }).click();
+  recipe = page.getByRole('dialog', { name: 'Recipe: Espresso' });
+  await expect(recipe.getByLabel('How to make')).toHaveValue(new RegExp(step));
+  await page.keyboard.press('Escape');
+  await expect(recipe).toBeHidden();
+
+  // The live kitchen lists it.
+  await page.getByRole('link', { name: 'My outlets' }).click();
+  await page
+    .getByRole('link', { name: /^Kitchen live view/ })
+    .first()
+    .click();
+  await page.getByRole('button', { name: 'How to make', exact: true }).click();
+  const sheet = page.getByRole('dialog', { name: 'How to make' });
+  await sheet.getByRole('button', { name: 'Espresso' }).click();
+  await expect(sheet).toContainText(step);
+  await expect(sheet).toContainText('Serve in a warm cup.');
+  await page.screenshot({ path: shot('kitchen-how-to-make', 'desktop'), fullPage: true });
+});
