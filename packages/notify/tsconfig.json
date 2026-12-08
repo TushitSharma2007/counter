@@ -1,4 +1,8 @@
 {
   "extends": "@repo/config/tsconfig/base.json",
+  "compilerOptions": {
+    // fetch, Response and crypto.subtle: in Deno, browsers and Node alike.
+    "lib": ["ES2023", "DOM"]
+  },
   "include": ["src"]
 }

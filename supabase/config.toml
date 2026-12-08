@@ -432,3 +432,9 @@ verify_jwt = false
 # Imprint stamping: taps are public; claim and decide check the caller's own token.
 [functions.loyalty-stamp]
 verify_jwt = false
+
+[functions.daily-summary]
+verify_jwt = false
+
+[functions.telegram-webhook]
+verify_jwt = false

@@ -119,7 +119,7 @@ Key: **Have** = built and live · **Part** = partly built · **New** = to build.
 
 | Want | How (free where possible) | Catch |
 |---|---|---|
-| Daily summary by **email** | Scheduled edge function (pg_cron) + Resend/Brevo free tier | Needs a sending domain verified (free) |
+| Daily summary by **email** and **Telegram** | **Built 8 Dec.** `daily-summary` edge function, woken hourly by GitHub Actions; Brevo or Resend free tier; one Telegram bot | Email: Brevo needs a verified sender address; Resend needs a verified domain |
 | Daily summary on **WhatsApp**, automatic | WhatsApp Cloud API through `NotificationAdapter` | **Not free.** Meta charges per business-initiated message (small per message in India). Needs Meta Business verification and a dedicated number not used on normal WhatsApp. Free alternative now: Telegram bot, or a one-tap `wa.me` share from the owner's phone. |
 | **Google Sheets** that keep themselves updated | Google Sheets API with a free service account. The café shares its sheet with the service account's email; a scheduled job writes the day's numbers every N minutes and at day close (sales, payment modes, cash count, cup closing, stock, expenses). | The Sheets API has per-minute quotas, so we write in batches every 5–15 min, not per bill |
 | Excel download | xlsx export of every report and the reconciliation sheets | none |
@@ -127,6 +127,12 @@ Key: **Have** = built and live · **Part** = partly built · **New** = to build.
 The daily summary content is the executive sales report, cash reconciliation, cup closing, low stock and top items.
 
 **Decided 7 Dec 2026:** daily summaries go by Telegram and email for now (WhatsApp Cloud API later, when paid). The Google Sheets belong to the seller's own Google account.
+
+**Daily summary as built (8 Dec):** the owner opens Daily summary on the home page, picks the hour, adds up to 5 email addresses and up to 5 Telegram chats (Connect Telegram makes a one-time link; adding the bot to a group works too), previews today and sends a test. The summary has sales and bills against the same weekday last week, each outlet, the payment mix (with dues and advances), each counter's day close (cash, UPI and card short or over, or still open), top 5 items, discounts, voids, expenses and low stock.
+
+Switching it on (once, by the seller):
+1. Telegram: create a bot with @BotFather, then `pnpm exec supabase secrets set TELEGRAM_BOT_TOKEN=<token>` and point the bot at us: `curl -X POST https://<ref>.supabase.co/functions/v1/telegram-webhook -d '{"setup":true}'`.
+2. Email: a free Brevo account with a verified sender, then `pnpm exec supabase secrets set BREVO_API_KEY=<key> SUMMARY_FROM_EMAIL=<sender>` (or `RESEND_API_KEY` with a verified domain).
 
 ## 9. Also on Petpooja's screens
 
@@ -153,7 +159,7 @@ The daily summary content is the executive sales report, cash reconciliation, cu
    - indent;
    - central store.
 5. **Reports v2:** the full list in §6, xlsx export, executive report.
-6. **Automation:** scheduled daily summary (email + Telegram now; WhatsApp when the API is set up) and Google Sheets sync.
+6. **Automation:** scheduled daily summary (built 8 Dec) (email + Telegram now; WhatsApp when the API is set up) and Google Sheets sync.
 7. **Tables map, split bill, discount presets, feedback, customer display, captain role, Hindi.**
 
 ## 11. Zomato and Swiggy (decided 7 Dec 2026: the outlets don't deliver themselves)

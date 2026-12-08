@@ -1,0 +1,22 @@
+name: Daily summaries
+
+# Wakes the daily-summary edge function every hour. It sends each café's summary at the hour the
+# owner picked, once (a late or repeated run never sends twice). The endpoint is public on purpose:
+# it only ever sends what is due. No secrets here: the URL and publishable key are public.
+
+on:
+  schedule:
+    - cron: '7 * * * *'
+  workflow_dispatch:
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    env:
+      URL: https://rckfqhartmwhvykpwohd.supabase.co
+      KEY: sb_publishable_bMg8yIrele40NutlqjjF3Q_WN_tdhzu
+    steps:
+      - name: Send what is due
+        run: |
+          curl --fail-with-body -sS --retry 3 --retry-delay 20 -X POST "$URL/functions/v1/daily-summary" \
+            -H "apikey: $KEY" -H "Content-Type: application/json" -d '{}'

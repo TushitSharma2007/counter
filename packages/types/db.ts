@@ -1101,6 +1101,92 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"summary_recipients": {
+                  Row: {
+                    "added_by": string | null,"address": string,"channel": string,"created_at": string,"id": string,"label": string | null,"org_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "added_by"?: string | null,"address": string,"channel": string,"created_at"?: string,"id"?: string,"label"?: string | null,"org_id": string
+                  }
+                  Update: {
+                    "added_by"?: string | null,"address"?: string,"channel"?: string,"created_at"?: string,"id"?: string,"label"?: string | null,"org_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "summary_recipients_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "orgs"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"summary_sends": {
+                  Row: {
+                    "business_date": string,"channel": string,"created_at": string,"error": string | null,"id": string,"org_id": string,"recipient_id": string | null,"sent_at": string | null,"status": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "business_date": string,"channel": string,"created_at"?: string,"error"?: string | null,"id"?: string,"org_id": string,"recipient_id"?: string | null,"sent_at"?: string | null,"status": string
+                  }
+                  Update: {
+                    "business_date"?: string,"channel"?: string,"created_at"?: string,"error"?: string | null,"id"?: string,"org_id"?: string,"recipient_id"?: string | null,"sent_at"?: string | null,"status"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "summary_sends_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "orgs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "summary_sends_recipient_id_fkey"
+      columns: ["recipient_id"]
+isOneToOne: false
+      referencedRelation: "summary_recipients"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"summary_settings": {
+                  Row: {
+                    "org_id": string,"send_hour": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "org_id": string,"send_hour"?: number,"updated_at"?: string
+                  }
+                  Update: {
+                    "org_id"?: string,"send_hour"?: number,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "summary_settings_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: true
+      referencedRelation: "orgs"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"telegram_links": {
+                  Row: {
+                    "code": string,"created_by": string,"expires_at": string,"org_id": string,"used_at": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "code": string,"created_by": string,"expires_at": string,"org_id": string,"used_at"?: string | null
+                  }
+                  Update: {
+                    "code"?: string,"created_by"?: string,"expires_at"?: string,"org_id"?: string,"used_at"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "telegram_links_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "orgs"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"vendors": {
                   Row: {
                     "created_at": string,"gstin": string | null,"id": string,"is_active": boolean,"name": string,"note": string | null,"org_id": string,"phone": string | null
@@ -1173,8 +1259,14 @@ isOneToOne: false
 "change_payments":
 { Args: { "p": Json,"p_secret"?: string }; Returns: Json
                            },
+"claim_telegram_link":
+{ Args: { "p_chat": string,"p_code": string,"p_label": string }; Returns: string
+                           },
 "create_pairing_code":
 { Args: { "p_label": string,"p_outlet_id": string }; Returns: Json
+                           },
+"create_telegram_link":
+{ Args: { "p_org": string }; Returns: string
                            },
 "customer_due":
 { Args: { "p_org": string,"p_phone": string }; Returns: Json
@@ -1184,6 +1276,9 @@ isOneToOne: false
                            },
 "customer_lookup":
 { Args: { "p_org": string,"p_phone": string }; Returns: Json
+                           },
+"daily_summary":
+{ Args: { "p_day": string,"p_org": string }; Returns: Json
                            },
 "device_last_bill_seq":
 { Args: { "p_device_id": string,"p_financial_year": string,"p_secret"?: string }; Returns: number
@@ -1319,6 +1414,11 @@ isOneToOne: false
                            },
 "set_staff_pin":
 { Args: { "p_membership_id": string,"p_pin": string }; Returns: undefined
+                           },
+"summary_due_orgs":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "day_close_hour": number,"locked": boolean,"org_id": string,"org_name": string,"send_hour": number
+            }[]
                            },
 "transfer_stock":
 { Args: { "p": Json }; Returns: string
