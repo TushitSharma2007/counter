@@ -1,6 +1,8 @@
-// Google Sheets sync: Counter writes a café's sales, day closes, stock and expenses into a sheet
-// the owner shares with our service account. Pure ESM; the sheets-sync edge function imports it.
-export * from './auth.ts';
+// Google Sheets: Counter makes a folder per café in the seller's Google Drive and a sheet per
+// outlet, then keeps them up to date. Pure ESM; HQ (Node) and the sheets-sync edge function (Deno)
+// both use it.
 export * from './client.ts';
 export * from './layout.ts';
+export * from './oauth.ts';
+export * from './run.ts';
 export * from './sync.ts';

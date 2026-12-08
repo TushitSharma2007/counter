@@ -1,0 +1,135 @@
+// A sync run, shared by Counter HQ (Node) and the sheets-sync edge function (Deno): read the
+// seller's Google account and the outlets to write, write each one, and record how it went.
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { z } from 'zod';
+import { googleClient } from './client.ts';
+import { OutletExport } from './layout.ts';
+import { accessToken, GoogleAccountRow, GoogleError } from './oauth.ts';
+import { SheetJob, syncOutlet } from './sync.ts';
+
+export const ROOT_FOLDER = 'Counter cafés';
+
+export interface RunOptions {
+  /** One café ("Update now"); otherwise the outlets that are due. */
+  orgId?: string;
+  limit?: number;
+  /** Who asks for the jobs: the owner's own session, so the database checks it's the owner. */
+  asker?: SupabaseClient;
+  /** Between outlets, to stay under Google's 60 writes a minute. */
+  pauseMs?: number;
+  fetch?: typeof fetch;
+  now?: () => Date;
+}
+
+export interface RunResult {
+  connected: boolean;
+  synced: number;
+  failed: number;
+  error?: string;
+}
+
+const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
+
+/** Whether the seller has connected Google, and as whom. Server only. */
+export async function googleStatus(db: SupabaseClient): Promise<{ email: string } | null> {
+  const got = await db.rpc('google_account_get');
+  if (got.error) throw got.error;
+  const row = GoogleAccountRow.nullable().parse(got.data);
+  return row ? { email: row.email } : null;
+}
+
+export async function runSheets(db: SupabaseClient, opts: RunOptions = {}): Promise<RunResult> {
+  const fetchFn = opts.fetch ?? fetch;
+  const now = opts.now ?? (() => new Date());
+  const got = await db.rpc('google_account_get');
+  if (got.error) throw got.error;
+  if (got.data === null) return { connected: false, synced: 0, failed: 0 };
+  const account = GoogleAccountRow.parse(got.data);
+
+  const asked = await (opts.asker ?? db).rpc('sheet_jobs', {
+    p_limit: opts.limit ?? 25,
+    ...(opts.orgId ? { p_org: opts.orgId } : {}),
+  });
+  if (asked.error) throw new Error(asked.error.message);
+  const jobs = z.array(SheetJob).parse(asked.data);
+  const counts: RunResult = { connected: true, synced: 0, failed: 0 };
+  if (jobs.length === 0) return counts;
+
+  let token: string;
+  try {
+    token = await accessToken(account, fetchFn);
+  } catch (e) {
+    const message = e instanceof GoogleError ? e.message : 'Couldn’t reach Google.';
+    await db.from('outlet_sheets').upsert(
+      jobs.map((j) => ({
+        outlet_id: j.outlet_id,
+        org_id: j.org_id,
+        spreadsheet_id: j.spreadsheet_id,
+        last_attempt_at: now().toISOString(),
+        last_error: message,
+      })),
+    );
+    return { ...counts, failed: jobs.length, error: message };
+  }
+  const google = googleClient(token, fetchFn);
+
+  let root = account.rootFolderId;
+  if (!root) {
+    const made = await google.createFolder(ROOT_FOLDER, null);
+    const saved = await db.rpc('google_account_set_root', { p_folder: made });
+    if (saved.error) throw saved.error;
+    root = made;
+  }
+
+  // Folders made in this run, so a café's second outlet goes in the same one.
+  const folders = new Map<string, { folderId: string | null; sharedWith: string[] }>();
+  for (const [i, raw] of jobs.entries()) {
+    if (i > 0) await pause(opts.pauseMs ?? 2500);
+    const known = folders.get(raw.org_id);
+    const job = known ? { ...raw, folder_id: known.folderId, shared_with: known.sharedWith } : raw;
+    const started = now().toISOString();
+    await db.from('outlet_sheets').upsert({
+      outlet_id: job.outlet_id,
+      org_id: job.org_id,
+      spreadsheet_id: job.spreadsheet_id,
+      last_attempt_at: started,
+    });
+
+    let result;
+    try {
+      const exported = await db.rpc('outlet_sheet_export', { p_outlet: job.outlet_id });
+      if (exported.error) throw exported.error;
+      result = await syncOutlet(google, job, OutletExport.parse(exported.data), root, now());
+    } catch (e) {
+      console.error('sheets', job.outlet_id, e);
+      result = {
+        folderId: job.folder_id,
+        sharedWith: job.shared_with,
+        spreadsheetId: job.spreadsheet_id,
+        error: 'Couldn’t update the sheet. It will try again next hour.',
+        busy: false,
+      };
+    }
+
+    folders.set(job.org_id, { folderId: result.folderId, sharedWith: result.sharedWith });
+    if (result.folderId) {
+      await db
+        .from('org_sheets')
+        .upsert({ org_id: job.org_id, folder_id: result.folderId, shared_with: result.sharedWith });
+    } else if (job.folder_id) {
+      await db.from('org_sheets').delete().eq('org_id', job.org_id);
+    }
+    await db
+      .from('outlet_sheets')
+      .update({
+        spreadsheet_id: result.spreadsheetId,
+        last_error: result.error,
+        ...(result.error ? {} : { last_synced_at: now().toISOString() }),
+      })
+      .eq('outlet_id', job.outlet_id);
+    if (result.error) counts.failed += 1;
+    else counts.synced += 1;
+    if (result.busy) break;
+  }
+  return counts;
+}

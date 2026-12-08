@@ -9,6 +9,7 @@ import {
   PeriodInput,
   UpdateCafe,
   type CafeDetail,
+  type CafeSheets,
   type CafeSummary,
   type SetupLink,
 } from './contracts/hq.ts';
@@ -188,4 +189,42 @@ export async function savePeriod(db: AdminDb, orgId: string, input: PeriodInput)
 export async function deletePeriod(db: AdminDb, orgId: string, periodId: string): Promise<void> {
   const { error } = await db.rpc('hq_delete_period', { p_org: orgId, p_id: periodId });
   if (error) fail(error);
+}
+
+export async function cafeSheets(db: AdminDb, orgId: string): Promise<CafeSheets> {
+  const [outlets, sheets, folder] = await Promise.all([
+    db
+      .from('outlets')
+      .select('id, name')
+      .eq('org_id', orgId)
+      .eq('is_active', true)
+      .order('name')
+      .limit(100),
+    db
+      .from('outlet_sheets')
+      .select('outlet_id, spreadsheet_id, last_synced_at, last_error')
+      .eq('org_id', orgId)
+      .limit(100),
+    db.from('org_sheets').select('folder_id, shared_with').eq('org_id', orgId).maybeSingle(),
+  ]);
+  for (const r of [outlets, sheets, folder]) if (r.error) throw r.error;
+  const byOutlet = new Map((sheets.data ?? []).map((s) => [s.outlet_id, s]));
+  return {
+    folderUrl: folder.data
+      ? `https://drive.google.com/drive/folders/${folder.data.folder_id}`
+      : null,
+    sharedWith: folder.data?.shared_with ?? [],
+    outlets: (outlets.data ?? []).map((o) => {
+      const s = byOutlet.get(o.id);
+      return {
+        outletId: o.id,
+        name: o.name,
+        url: s?.spreadsheet_id
+          ? `https://docs.google.com/spreadsheets/d/${s.spreadsheet_id}/edit`
+          : null,
+        lastSyncedAt: s?.last_synced_at ?? null,
+        lastError: s?.last_error ?? null,
+      };
+    }),
+  };
 }

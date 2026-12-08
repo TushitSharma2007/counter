@@ -1,17 +1,22 @@
-// What Counter writes into a café's Google Sheet: one tab per table, a header row, then rows.
-// Amounts in rupees, days as YYYY-MM-DD (Sheets reads them as dates), stock in kg, L or pcs.
+// What Counter writes into an outlet's Google Sheet. Tables (Daily sales, Items, Categories,
+// Stock, Expenses) have a header row and a row each; the Cash tab, one per month, is laid out like
+// the café's own Excel (10 NO. FINAL OUTLET.xlsx): a block per day close, side by side, with the
+// notes counted at opening and closing, then POS (PET) against actual (ATC) for cash, UPI and card.
 import { z } from 'zod';
-import type { SheetValue, Tab } from './client.ts';
+import type { CellFormat, SheetValue, Tab } from './client.ts';
 
 const Paise = z.number();
-export const SheetExport = z.object({
+const NoteCount = z.record(z.string(), z.number()).nullable();
+
+export const OutletExport = z.object({
   orgName: z.string(),
+  outletName: z.string(),
+  outletCode: z.string(),
   from: z.string(),
   to: z.string(),
   days: z.array(
     z.object({
       day: z.string(),
-      outlet: z.string(),
       bills: z.number(),
       salesPaise: Paise,
       cashPaise: Paise,
@@ -30,9 +35,17 @@ export const SheetExport = z.object({
   items: z.array(
     z.object({
       day: z.string(),
-      outlet: z.string(),
       item: z.string(),
       size: z.string().nullable(),
+      qty: z.number(),
+      netPaise: Paise,
+    }),
+  ),
+  categories: z.array(
+    z.object({
+      day: z.string(),
+      category: z.string(),
+      bills: z.number(),
       qty: z.number(),
       netPaise: Paise,
     }),
@@ -40,21 +53,23 @@ export const SheetExport = z.object({
   closes: z.array(
     z.object({
       day: z.string(),
-      outlet: z.string(),
       counter: z.string(),
       openedBy: z.string(),
       closedBy: z.string().nullable(),
       closedAt: z.string().nullable(),
       openingPaise: Paise,
-      expectedPaise: Paise.nullable(),
+      openingCount: NoteCount,
+      closingCount: NoteCount,
+      expectedPaise: Paise,
       countedPaise: Paise.nullable(),
-      upiCountedPaise: Paise.nullable(),
-      cardCountedPaise: Paise.nullable(),
+      expectedUpiPaise: Paise,
+      countedUpiPaise: Paise.nullable(),
+      expectedCardPaise: Paise,
+      countedCardPaise: Paise.nullable(),
     }),
   ),
   stock: z.array(
     z.object({
-      outlet: z.string(),
       material: z.string(),
       unit: z.string(),
       qty: z.number(),
@@ -66,7 +81,6 @@ export const SheetExport = z.object({
   expenses: z.array(
     z.object({
       day: z.string(),
-      outlet: z.string().nullable(),
       category: z.string(),
       amountPaise: Paise,
       paidVia: z.string(),
@@ -75,10 +89,10 @@ export const SheetExport = z.object({
     }),
   ),
 });
-export type SheetExport = z.infer<typeof SheetExport>;
+export type OutletExport = z.infer<typeof OutletExport>;
+type Close = OutletExport['closes'][number];
 
-/** The tabs Counter owns in the sheet; everything else in it is the café's own. */
-export const TAB_TITLES = ['About', 'Daily', 'Items', 'Day close', 'Stock', 'Expenses'] as const;
+export const NOTES = [500, 200, 100, 50, 20, 10, 5, 2, 1] as const;
 
 const rupees = (paise: number) => Math.round(paise) / 100;
 const empty = '';
@@ -99,6 +113,13 @@ const BIG: Record<string, { label: string; factor: number }> = {
 };
 const big = (qty: number, unit: string) => qty / (BIG[unit]?.factor ?? 1);
 
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+/** "2026-12-08" -> "Cash Dec 2026". */
+export const cashTitle = (day: string) =>
+  `Cash ${MONTHS[Number(day.slice(5, 7)) - 1] ?? ''} ${day.slice(0, 4)}`;
+/** "2026-12-08" -> "08-12-2026", as the café writes dates. */
+const ddmmyyyy = (day: string) => `${day.slice(8, 10)}-${day.slice(5, 7)}-${day.slice(0, 4)}`;
+
 const time = new Intl.DateTimeFormat('en-IN', {
   day: 'numeric',
   month: 'short',
@@ -107,32 +128,149 @@ const time = new Intl.DateTimeFormat('en-IN', {
   minute: '2-digit',
   timeZone: 'Asia/Kolkata',
 });
-const clock = new Intl.DateTimeFormat('en-IN', {
-  hour: 'numeric',
-  minute: '2-digit',
-  timeZone: 'Asia/Kolkata',
-});
 
-export function sheetTabs(data: SheetExport, now: Date): Tab[] {
-  const money = (p: number | null): SheetValue => (p === null ? empty : rupees(p));
+/** The tables, in the order they sit after the Cash tabs. */
+export const TABLE_TITLES = ['Daily sales', 'Items', 'Categories', 'Stock', 'Expenses'] as const;
+
+/** Months the export covers, newest first: ["2026-12", "2026-11"]. */
+export function monthsCovered(from: string, to: string): string[] {
+  const out: string[] = [];
+  let y = Number(to.slice(0, 4));
+  let m = Number(to.slice(5, 7));
+  const stop = from.slice(0, 7);
+  for (let i = 0; i < 24; i++) {
+    const key = `${String(y)}-${String(m).padStart(2, '0')}`;
+    out.push(key);
+    if (key <= stop) break;
+    m -= 1;
+    if (m === 0) {
+      m = 12;
+      y -= 1;
+    }
+  }
+  return out;
+}
+
+const BLOCK = 8; // 7 columns and a gap, like the Excel
+
+/** One month of day closes, a block each, oldest on the left. */
+export function cashTab(month: string, closes: Close[]): Tab {
+  const title = cashTitle(`${month}-01`);
+  const mine = closes.filter((c) => c.day.startsWith(month));
+  if (mine.length === 0) {
+    return { title, table: false, values: [['No day closes this month yet.']] };
+  }
+  const rows: SheetValue[][] = Array.from({ length: 20 }, () => []);
+  const formats: CellFormat[] = [];
+  const perDay = new Map<string, number>();
+  for (const c of mine) perDay.set(c.day, (perDay.get(c.day) ?? 0) + 1);
+
+  mine.forEach((c, b) => {
+    const x = b * BLOCK;
+    const put = (r: number, col: number, v: SheetValue) => {
+      const row = rows[r];
+      if (!row) return;
+      while (row.length < x + col) row.push(empty);
+      row[x + col] = v;
+    };
+    const closed = c.closedAt !== null && c.countedPaise !== null;
+    put(0, 0, (perDay.get(c.day) ?? 1) > 1 ? `${ddmmyyyy(c.day)} · ${c.counter}` : ddmmyyyy(c.day));
+    put(1, 0, 'OPENING');
+    put(1, 4, closed ? 'CLOSING' : 'CLOSING (still open)');
+    put(2, 0, 'CASH');
+    put(2, 1, 'COUNT');
+    put(2, 2, 'VALUE');
+    put(2, 4, 'CASH');
+    put(2, 5, 'COUNT');
+    put(2, 6, 'VALUE');
+    NOTES.forEach((note, i) => {
+      put(3 + i, 0, note);
+      put(3 + i, 4, note);
+      const open = c.openingCount?.[String(note)];
+      if (c.openingCount) {
+        put(3 + i, 1, open ?? 0);
+        put(3 + i, 2, (open ?? 0) * note);
+      }
+      const shut = c.closingCount?.[String(note)];
+      if (c.closingCount) {
+        put(3 + i, 5, shut ?? 0);
+        put(3 + i, 6, (shut ?? 0) * note);
+      }
+    });
+    put(12, 0, 'TOTAL');
+    put(12, 2, rupees(c.openingPaise));
+    put(12, 4, 'TOTAL');
+    if (closed) put(12, 6, rupees(c.countedPaise ?? 0));
+
+    // PET: what the POS says the drawer took; ATC: what was actually there.
+    put(14, 1, 'PET');
+    put(14, 2, 'ATC');
+    put(14, 3, 'DIFF');
+    const lines: [string, number, number | null][] = [
+      [
+        'CASH',
+        c.expectedPaise - c.openingPaise,
+        closed ? (c.countedPaise ?? 0) - c.openingPaise : null,
+      ],
+      ['UPI', c.expectedUpiPaise, c.countedUpiPaise],
+      ['CARD', c.expectedCardPaise, c.countedCardPaise],
+    ];
+    let pet = 0;
+    let atc = 0;
+    let diff = 0;
+    lines.forEach(([label, p, a], i) => {
+      put(15 + i, 0, label);
+      put(15 + i, 1, rupees(p));
+      pet += p;
+      if (a !== null) {
+        put(15 + i, 2, rupees(a));
+        put(15 + i, 3, rupees(a - p));
+        atc += a;
+        diff += a - p;
+        if (a !== p) formats.push({ row: 15 + i, col: x + 3, red: true });
+      }
+    });
+    put(19, 0, 'FINAL');
+    put(19, 1, rupees(pet));
+    if (closed) {
+      put(19, 2, rupees(atc));
+      put(19, 3, rupees(diff));
+    }
+    formats.push(
+      { row: 0, col: x, rows: 3, cols: 7, bold: true },
+      { row: 12, col: x, cols: 7, bold: true },
+      { row: 14, col: x, cols: 4, bold: true },
+      { row: 19, col: x, cols: 4, bold: true },
+      { row: 19, col: x + 3, highlight: true, ...(closed && diff !== 0 ? { red: true } : {}) },
+    );
+  });
+  return { title, table: false, values: rows, formats };
+}
+
+/** Every tab for one outlet's sheet, in order: About, Cash (newest month first), the tables. */
+export function outletTabs(data: OutletExport, now: Date): Tab[] {
+  const months = monthsCovered(data.from, data.to);
   return [
     {
       title: 'About',
+      table: false,
       values: [
-        [asText(data.orgName)],
+        [asText(`${data.orgName} · ${data.outletName}`)],
         [`Updated by Counter on ${time.format(now)}`],
-        [`Covers business days ${data.from} to ${data.to}. Stock is as it is now.`],
+        [`Business days ${ddmmyyyy(data.from)} to ${ddmmyyyy(data.to)}. Stock is as it is now.`],
         [
-          'Counter rewrites the tabs Daily, Items, Day close, Stock and Expenses every hour. Add your own tabs for notes and formulas; Counter leaves them alone.',
+          'Counter rewrites its tabs (About, Cash, Daily sales, Items, Categories, Stock, Expenses) every hour, so changes made in them are lost. Add your own tabs for notes and formulas; Counter leaves them alone. Cash tabs of months gone by stay as they were.',
         ],
       ],
+      formats: [{ row: 0, col: 0, bold: true }],
     },
+    ...months.map((m) => cashTab(m, data.closes)),
     {
-      title: 'Daily',
+      title: 'Daily sales',
+      table: true,
       values: [
         [
           'Business day',
-          'Outlet',
           'Bills',
           'Sales',
           'Cash',
@@ -149,7 +287,6 @@ export function sheetTabs(data: SheetExport, now: Date): Tab[] {
         ],
         ...data.days.map((d) => [
           d.day,
-          asText(d.outlet),
           d.bills,
           rupees(d.salesPaise),
           rupees(d.cashPaise),
@@ -168,11 +305,11 @@ export function sheetTabs(data: SheetExport, now: Date): Tab[] {
     },
     {
       title: 'Items',
+      table: true,
       values: [
-        ['Business day', 'Outlet', 'Item', 'Size', 'Qty', 'Sales'],
+        ['Business day', 'Item', 'Size', 'Qty', 'Sales'],
         ...data.items.map((i) => [
           i.day,
-          asText(i.outlet),
           asText(i.item),
           asText(i.size),
           i.qty,
@@ -181,46 +318,25 @@ export function sheetTabs(data: SheetExport, now: Date): Tab[] {
       ],
     },
     {
-      title: 'Day close',
+      title: 'Categories',
+      table: true,
       values: [
-        [
-          'Business day',
-          'Outlet',
-          'Counter',
-          'Opened by',
-          'Opening cash',
-          'Expected cash',
-          'Counted cash',
-          'Short (-) / over',
-          'UPI counted',
-          'Card counted',
-          'Closed by',
-          'Closed at',
-        ],
-        ...data.closes.map((c) => [
+        ['Business day', 'Category', 'Bills', 'Items sold', 'Sales'],
+        ...data.categories.map((c) => [
           c.day,
-          asText(c.outlet),
-          asText(c.counter),
-          asText(c.openedBy),
-          rupees(c.openingPaise),
-          money(c.expectedPaise),
-          money(c.countedPaise),
-          c.countedPaise === null || c.expectedPaise === null
-            ? empty
-            : rupees(c.countedPaise - c.expectedPaise),
-          money(c.upiCountedPaise),
-          money(c.cardCountedPaise),
-          c.closedBy ? asText(c.closedBy) : 'Still open',
-          c.closedAt ? clock.format(new Date(c.closedAt)) : empty,
+          asText(c.category),
+          c.bills,
+          c.qty,
+          rupees(c.netPaise),
         ]),
       ],
     },
     {
       title: 'Stock',
+      table: true,
       values: [
-        ['Outlet', 'Material', 'Unit', 'In stock', 'Warn at', 'Value at cost', 'Running low'],
+        ['Material', 'Unit', 'In stock', 'Warn at', 'Value at cost', 'Running low'],
         ...data.stock.map((s) => [
-          asText(s.outlet),
           asText(s.material),
           BIG[s.unit]?.label ?? s.unit,
           big(s.qty, s.unit),
@@ -229,14 +345,15 @@ export function sheetTabs(data: SheetExport, now: Date): Tab[] {
           s.isLow ? 'Yes' : empty,
         ]),
       ],
+      formats: data.stock.flatMap((s, i) => (s.isLow ? [{ row: i + 1, col: 5, red: true }] : [])),
     },
     {
       title: 'Expenses',
+      table: true,
       values: [
-        ['Day', 'Outlet', 'Category', 'Amount', 'Paid by', 'Vendor', 'Note'],
+        ['Day', 'Category', 'Amount', 'Paid by', 'Vendor', 'Note'],
         ...data.expenses.map((e) => [
           e.day,
-          asText(e.outlet ?? 'All outlets'),
           asText(e.category),
           rupees(e.amountPaise),
           e.paidVia === 'upi' ? 'UPI' : e.paidVia.charAt(0).toUpperCase() + e.paidVia.slice(1),

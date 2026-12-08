@@ -3,6 +3,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import {
   addOutlet,
+  cafeSheets,
   createAdminDb,
   createCafe,
   deletePeriod,
@@ -18,6 +19,17 @@ import {
   type PeriodInput,
   type UpdateCafe,
 } from '@repo/db/admin';
+import {
+  accessToken,
+  authUrl,
+  exchangeCode,
+  GoogleAccountRow,
+  googleStatus,
+  pkce,
+  revokeToken,
+  runSheets,
+} from '@repo/sheets';
+import { randomUUID } from 'node:crypto';
 import { ZodError } from 'zod';
 
 export interface HqConfig extends AdminConfig {
@@ -26,6 +38,8 @@ export interface HqConfig extends AdminConfig {
   /** Shown in the page header, so it's always clear which database this is. */
   label: string;
   port: number;
+  /** Google sign-in for the sheets; null until HQ_GOOGLE_CLIENT_ID/SECRET are set. */
+  google: { clientId: string; clientSecret: string } | null;
 }
 
 /** Only requests from this PC's own page get an answer. */
@@ -50,9 +64,87 @@ async function readJson(req: IncomingMessage): Promise<unknown> {
   return text ? (JSON.parse(text) as unknown) : null;
 }
 
+function redirect(res: ServerResponse, to: string): void {
+  res.statusCode = 302;
+  res.setHeader('Location', to);
+  res.setHeader('Cache-Control', 'no-store');
+  res.end();
+}
+
 export function hqApi(config: HqConfig) {
   const db = createAdminDb(config);
   const allowedHosts = new Set([`127.0.0.1:${config.port}`, `localhost:${config.port}`]);
+  const redirectUri = `http://127.0.0.1:${config.port}/api/google/callback`;
+  // Google sign-ins in progress: state -> PKCE verifier, for 10 minutes.
+  const pending = new Map<string, { verifier: string; until: number }>();
+
+  /** Makes or updates a café's sheets now, if Google is connected. Never throws. */
+  const sheetsFor = (orgId: string) =>
+    runSheets(db, { orgId, pauseMs: 1500 }).catch((e: unknown) => {
+      console.error('[hq] sheets', e);
+      return null;
+    });
+
+  const google = async (req: IncomingMessage, res: ServerResponse, url: URL, action?: string) => {
+    const method = req.method ?? 'GET';
+    if (!action && method === 'GET') {
+      const status = await googleStatus(db);
+      send(res, 200, { configured: config.google !== null, email: status?.email ?? null });
+      return;
+    }
+    if (action === 'connect' && method === 'POST') {
+      if (!config.google)
+        throw new HqError(
+          'Add HQ_GOOGLE_CLIENT_ID and HQ_GOOGLE_CLIENT_SECRET to apps/hq/.env.local first.',
+        );
+      const { verifier, challenge } = await pkce();
+      const state = randomUUID();
+      pending.set(state, { verifier, until: Date.now() + 10 * 60_000 });
+      send(res, 200, {
+        url: authUrl({ clientId: config.google.clientId, redirectUri, state, challenge }),
+      });
+      return;
+    }
+    if (action === 'callback' && method === 'GET') {
+      const state = url.searchParams.get('state') ?? '';
+      const code = url.searchParams.get('code');
+      const started = pending.get(state);
+      pending.delete(state);
+      if (!config.google || !started || started.until < Date.now() || !code) {
+        redirect(res, '/?google=failed');
+        return;
+      }
+      const got = await exchangeCode({
+        clientId: config.google.clientId,
+        clientSecret: config.google.clientSecret,
+        code,
+        verifier: started.verifier,
+        redirectUri,
+      });
+      const { error } = await db.rpc('google_account_save', {
+        p: {
+          email: got.email,
+          clientId: config.google.clientId,
+          clientSecret: config.google.clientSecret,
+          refreshToken: got.refreshToken,
+        },
+      });
+      if (error) throw error;
+      redirect(res, '/?google=connected');
+      return;
+    }
+    if (action === 'disconnect' && method === 'POST') {
+      const { data, error } = await db.rpc('google_account_get');
+      if (error) throw error;
+      const account = GoogleAccountRow.nullable().parse(data);
+      if (account) await revokeToken(await accessToken(account).catch(() => account.refreshToken));
+      const forgot = await db.rpc('google_account_forget');
+      if (forgot.error) throw forgot.error;
+      send(res, 200, { ok: true });
+      return;
+    }
+    send(res, 404, { message: 'Not found' });
+  };
 
   return async (req: IncomingMessage, res: ServerResponse, next: () => void): Promise<void> => {
     const url = new URL(req.url ?? '/', 'http://hq.local');
@@ -63,6 +155,15 @@ export function hqApi(config: HqConfig) {
     // Another site in the browser can't reach this: wrong Host (DNS rebinding) or no custom
     // header (a cross-site request would need a preflight, which this never answers).
     const origin = req.headers.origin;
+    if (url.pathname === '/api/google/callback' && allowedHosts.has(req.headers.host ?? '')) {
+      try {
+        await google(req, res, url, 'callback');
+      } catch (error) {
+        console.error('[hq] google', error);
+        redirect(res, '/?google=failed');
+      }
+      return;
+    }
     if (
       !allowedHosts.has(req.headers.host ?? '') ||
       req.headers[HQ_HEADER] !== '1' ||
@@ -79,6 +180,10 @@ export function hqApi(config: HqConfig) {
         send(res, 200, { label: config.label, posUrl: config.posUrl });
         return;
       }
+      if (parts[0] === 'google') {
+        await google(req, res, url, parts[1]);
+        return;
+      }
       if (parts[0] !== 'cafes') {
         send(res, 404, { message: 'Not found' });
         return;
@@ -87,9 +192,11 @@ export function hqApi(config: HqConfig) {
 
       if (!id) {
         if (method === 'GET') send(res, 200, await listCafes(db));
-        else if (method === 'POST')
-          send(res, 200, await createCafe(db, (await readJson(req)) as CreateCafe, config.posUrl));
-        else send(res, 405, { message: 'Method not allowed' });
+        else if (method === 'POST') {
+          const made = await createCafe(db, (await readJson(req)) as CreateCafe, config.posUrl);
+          void sheetsFor(made.id);
+          send(res, 200, made);
+        } else send(res, 405, { message: 'Method not allowed' });
         return;
       }
       if (!/^[0-9a-f-]{36}$/.test(id)) {
@@ -109,7 +216,19 @@ export function hqApi(config: HqConfig) {
         return;
       }
       if (sub === 'outlets' && method === 'POST') {
-        send(res, 200, { id: await addOutlet(db, id, (await readJson(req)) as OutletDraft) });
+        const outletId = await addOutlet(db, id, (await readJson(req)) as OutletDraft);
+        void sheetsFor(id);
+        send(res, 200, { id: outletId });
+        return;
+      }
+      if (sub === 'sheets' && method === 'GET') {
+        send(res, 200, await cafeSheets(db, id));
+        return;
+      }
+      if (sub === 'sheets' && method === 'POST') {
+        const result = await runSheets(db, { orgId: id, pauseMs: 1500 });
+        if (!result.connected) throw new HqError('Connect Google first (on the Cafés page).');
+        send(res, 200, result);
         return;
       }
       if (sub === 'periods' && method === 'POST') {

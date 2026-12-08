@@ -15,6 +15,7 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { api } from '../api.ts';
+import { GoogleCard } from '../components/GoogleCard.tsx';
 import { formatDate, since, STATE } from '../lib.ts';
 import { go, href } from '../route.ts';
 
@@ -68,6 +69,8 @@ export function CafeList() {
           ))}
         </dl>
       </div>
+
+      <GoogleCard />
 
       <div className="flex flex-wrap items-center gap-3">
         <Input

@@ -192,11 +192,8 @@ export {
   type TestResult,
 } from './summary.ts';
 export {
-  fetchSheetLink,
-  fetchSheetsAccount,
-  removeSheetLink,
-  saveSheetLink,
-  sheetUrl,
-  syncSheetNow,
-  type SheetLink,
+  fetchOutletSheets,
+  fetchSheetsConnected,
+  updateSheetsNow,
+  type OutletSheets,
 } from './sheets.ts';

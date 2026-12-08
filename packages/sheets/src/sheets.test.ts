@@ -2,54 +2,55 @@ import { describe, expect, it } from 'vitest';
 import {
   accessToken,
   asText,
+  authUrl,
   base64url,
-  parseServiceAccount,
-  serviceAccountJwt,
-  SheetExport,
-  sheetsClient,
-  sheetTabs,
-  spreadsheetIdFrom,
-  syncSheet,
+  cashTab,
+  exchangeCode,
+  googleClient,
+  monthsCovered,
+  OutletExport,
+  outletTabs,
+  pkce,
+  RECONNECT,
+  type SheetJob,
+  syncOutlet,
   tabRange,
-  TAB_TITLES,
 } from './index.ts';
 
-const RSA = { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' };
-const pair = await crypto.subtle.generateKey(
-  { ...RSA, modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]) },
-  true,
-  ['sign', 'verify'],
-);
-const der = new Uint8Array(await crypto.subtle.exportKey('pkcs8', pair.privateKey));
-const pem = `-----BEGIN PRIVATE KEY-----
-${btoa(String.fromCharCode(...der))}
------END PRIVATE KEY-----
-`;
-const keyFile = JSON.stringify({
-  type: 'service_account',
-  client_email: 'counter@demo-project.iam.gserviceaccount.com',
-  private_key: pem,
-});
-
-const bytes = (part: string) =>
-  Uint8Array.from(atob(part.replace(/-/g, '+').replace(/_/g, '/')), (ch) => ch.charCodeAt(0));
-const decode = (part: string) =>
-  JSON.parse(new TextDecoder().decode(bytes(part))) as Record<string, unknown>;
 /** A stand-in for fetch that answers from `answer`. */
-const fakeFetch = (answer: (url: string, body: string | null) => Response) =>
+const fakeFetch = (answer: (url: string, body: string | null, method: string) => Response) =>
   ((url: string, init?: RequestInit) =>
-    Promise.resolve(answer(url, (init?.body as string | undefined) ?? null))) as typeof fetch;
+    Promise.resolve(
+      answer(url, (init?.body as string | undefined) ?? null, init?.method ?? 'GET'),
+    )) as typeof fetch;
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 
-const ID = '1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-ab';
+const close = {
+  day: '2026-12-02',
+  counter: 'T1',
+  openedBy: 'Ravi',
+  closedBy: 'Ravi',
+  closedAt: '2026-12-02T17:30:00Z',
+  openingPaise: 367000,
+  openingCount: { '500': 6, '100': 6, '50': 1, '20': 1 },
+  closingCount: { '500': 7, '100': 5, '50': 1, '20': 2 },
+  expectedPaise: 400000,
+  countedPaise: 409000,
+  expectedUpiPaise: 352200,
+  countedUpiPaise: 352400,
+  expectedCardPaise: 0,
+  countedCardPaise: null,
+};
 
-const data: SheetExport = SheetExport.parse({
-  orgName: 'Demo Coffee Co.',
+const data: OutletExport = OutletExport.parse({
+  orgName: 'Coffee Century',
+  outletName: 'MP Nagar',
+  outletCode: 'MPN',
   from: '2026-11-01',
   to: '2026-12-08',
   days: [
     {
       day: '2026-12-08',
-      outlet: 'MP Nagar',
       bills: 42,
       salesPaise: 1250000,
       cashPaise: 500000,
@@ -65,76 +66,27 @@ const data: SheetExport = SheetExport.parse({
       expensesPaise: 30000,
     },
   ],
-  items: [
-    {
-      day: '2026-12-08',
-      outlet: 'MP Nagar',
-      item: 'Cold Coffee',
-      size: 'L',
-      qty: 12,
-      netPaise: 214800,
-    },
-    {
-      day: '2026-12-08',
-      outlet: 'MP Nagar',
-      item: '=HYPERLINK("x")',
-      size: null,
-      qty: 1,
-      netPaise: 100,
-    },
-  ],
+  items: [{ day: '2026-12-08', item: '=HYPERLINK("x")', size: null, qty: 1, netPaise: 100 }],
+  categories: [{ day: '2026-12-08', category: 'Cold Coffee', bills: 9, qty: 12, netPaise: 214800 }],
   closes: [
+    close,
     {
-      day: '2026-12-08',
-      outlet: 'MP Nagar',
-      counter: 'T1',
-      openedBy: 'Ravi',
-      closedBy: 'Ravi',
-      closedAt: '2026-12-08T17:30:00Z',
-      openingPaise: 200000,
-      expectedPaise: 700000,
-      countedPaise: 695000,
-      upiCountedPaise: 700000,
-      cardCountedPaise: null,
-    },
-    {
-      day: '2026-12-08',
-      outlet: 'MP Nagar',
+      ...close,
       counter: 'T2',
-      openedBy: 'Asha',
-      closedBy: null,
       closedAt: null,
-      openingPaise: 100000,
-      expectedPaise: null,
+      closedBy: null,
       countedPaise: null,
-      upiCountedPaise: null,
-      cardCountedPaise: null,
+      closingCount: null,
+      countedUpiPaise: null,
     },
   ],
   stock: [
-    {
-      outlet: 'MP Nagar',
-      material: 'Milk',
-      unit: 'ml',
-      qty: 12500,
-      lowAt: 5000,
-      valuePaise: 75000,
-      isLow: false,
-    },
-    {
-      outlet: 'MP Nagar',
-      material: 'Cups',
-      unit: 'pc',
-      qty: 20,
-      lowAt: 50,
-      valuePaise: -10,
-      isLow: true,
-    },
+    { material: 'Milk', unit: 'ml', qty: 12500, lowAt: 5000, valuePaise: 75000, isLow: false },
+    { material: 'Cups', unit: 'pc', qty: 20, lowAt: 50, valuePaise: -10, isLow: true },
   ],
   expenses: [
     {
       day: '2026-12-08',
-      outlet: null,
       category: 'Rent',
       amountPaise: 30000,
       paidVia: 'upi',
@@ -144,143 +96,223 @@ const data: SheetExport = SheetExport.parse({
   ],
 });
 
-describe('service account', () => {
-  it('reads the key file as JSON or base64', () => {
-    expect(parseServiceAccount(keyFile).client_email).toContain('iam.gserviceaccount.com');
-    const b64 = btoa(keyFile);
-    expect(parseServiceAccount(b64).token_uri).toBe('https://oauth2.googleapis.com/token');
-    expect(() => parseServiceAccount('{"client_email":"x"}')).toThrow();
+describe('Google sign-in', () => {
+  it('makes a PKCE pair and a consent link for drive.file only', async () => {
+    const { verifier, challenge } = await pkce();
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
+    expect(challenge).toBe(base64url(new Uint8Array(digest)));
+    const url = new URL(
+      authUrl({
+        clientId: 'cid',
+        redirectUri: 'http://127.0.0.1:5285/api/google/callback',
+        state: 's1',
+        challenge,
+      }),
+    );
+    expect(url.searchParams.get('scope')).toBe(
+      'openid email https://www.googleapis.com/auth/drive.file',
+    );
+    expect(url.searchParams.get('access_type')).toBe('offline');
+    expect(url.searchParams.get('code_challenge_method')).toBe('S256');
   });
 
-  it('signs a JWT Google can verify', async () => {
-    const sa = parseServiceAccount(keyFile);
-    const jwt = await serviceAccountJwt(sa, new Date('2026-12-08T10:00:00Z'));
-    const [h = '', c = '', s = ''] = jwt.split('.');
-    expect(decode(h)).toEqual({ alg: 'RS256', typ: 'JWT' });
-    const claims = decode(c);
-    expect(claims.iss).toBe(sa.client_email);
-    expect(claims.scope).toBe('https://www.googleapis.com/auth/spreadsheets');
-    expect(Number(claims.exp) - Number(claims.iat)).toBe(3600);
-    const input = new TextEncoder().encode(`${h}.${c}`);
-    const ok = await crypto.subtle.verify(RSA, pair.publicKey, bytes(s), input);
-    expect(base64url(bytes(s))).toBe(s);
-    expect(ok).toBe(true);
-  });
-
-  it('swaps the JWT for an access token', async () => {
-    const sa = parseServiceAccount(keyFile);
-    let body = '';
-    const fake = fakeFetch((_url, sent) => {
-      body = sent ?? '';
-      return new Response(JSON.stringify({ access_token: 'tok', expires_in: 3599 }));
+  it('reads the email and refresh token from the code exchange', async () => {
+    const idToken = ['x', base64url(JSON.stringify({ email: 'seller@gmail.com' })), 'sig'].join(
+      '.',
+    );
+    let sent = '';
+    const fake = fakeFetch((_url, body) => {
+      sent = body ?? '';
+      return json({ access_token: 'a', refresh_token: 'r-123', id_token: idToken });
     });
-    expect(await accessToken(sa, fake)).toBe('tok');
-    expect(body).toContain('grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Ajwt-bearer');
-    const failing = fakeFetch(() => new Response('no', { status: 400 }));
-    await expect(accessToken(sa, failing)).rejects.toThrow('Google sign-in failed (400)');
+    const got = await exchangeCode(
+      { clientId: 'c', clientSecret: 's', code: 'code', verifier: 'v', redirectUri: 'http://x' },
+      fake,
+    );
+    expect(got).toEqual({ email: 'seller@gmail.com', refreshToken: 'r-123' });
+    expect(sent).toContain('code_verifier=v');
+  });
+
+  it('asks to reconnect when Google refuses the refresh token', async () => {
+    const account = { clientId: 'c', clientSecret: 's', refreshToken: 'r' };
+    expect(
+      await accessToken(
+        account,
+        fakeFetch(() => json({ access_token: 'tok' })),
+      ),
+    ).toBe('tok');
+    await expect(
+      accessToken(
+        account,
+        fakeFetch(() => json({ error: 'invalid_grant' }, 400)),
+      ),
+    ).rejects.toThrow(RECONNECT);
   });
 });
 
 describe('layout', () => {
-  it('finds the id in a sheet link', () => {
-    expect(spreadsheetIdFrom(`https://docs.google.com/spreadsheets/d/${ID}/edit#gid=0`)).toBe(ID);
-    expect(spreadsheetIdFrom(` ${ID} `)).toBe(ID);
-    expect(spreadsheetIdFrom('https://example.com/nothing')).toBeNull();
+  it('keeps names that look like formulas as text', () => {
+    expect(asText('=SUM(A1)')).toBe("'=SUM(A1)");
+    expect(asText('Masala Chai')).toBe('Masala Chai');
+    expect(asText(null)).toBe('');
     expect(tabRange("Owner's notes")).toBe("'Owner''s notes'");
   });
 
-  it('keeps names that look like formulas as text', () => {
-    expect(asText('=SUM(A1)')).toBe("'=SUM(A1)");
-    expect(asText('+91 98')).toBe("'+91 98");
-    expect(asText('Masala Chai')).toBe('Masala Chai');
-    expect(asText(null)).toBe('');
+  it('covers last month and this one', () => {
+    expect(monthsCovered('2026-11-01', '2026-12-08')).toEqual(['2026-12', '2026-11']);
+    expect(monthsCovered('2026-12-01', '2027-01-03')).toEqual(['2027-01', '2026-12']);
   });
 
-  it('writes rupees, big units and the short or over', () => {
-    const tabs = sheetTabs(data, new Date('2026-12-08T12:00:00Z'));
-    expect(tabs.map((t) => t.title)).toEqual([...TAB_TITLES]);
-    const by = (title: string) => tabs.find((t) => t.title === title)?.values ?? [];
-    expect(by('About')[1]?.[0]).toContain('8 Dec 2026');
-    expect(by('Daily')[1]?.slice(0, 6)).toEqual(['2026-12-08', 'MP Nagar', 42, 12500, 5000, 7000]);
-    expect(by('Items')[2]?.[2]).toBe('\'=HYPERLINK("x")');
-    expect(by('Items')[2]?.[3]).toBe('');
-    const closes = by('Day close');
-    expect(closes[1]?.slice(4, 10)).toEqual([2000, 7000, 6950, -50, 7000, '']);
-    expect(closes[1]?.[11]).toBe('11:00 pm');
-    expect(closes[2]?.[7]).toBe('');
-    expect(closes[2]?.[10]).toBe('Still open');
-    expect(by('Stock')[1]).toEqual(['MP Nagar', 'Milk', 'L', 12.5, 5, 750, '']);
-    expect(by('Stock')[2]).toEqual(['MP Nagar', 'Cups', 'pcs', 20, 50, 0, 'Yes']);
-    expect(by('Expenses')[1]).toEqual([
-      '2026-12-08',
-      'All outlets',
-      'Rent',
-      300,
-      'UPI',
-      '',
-      "'-advance",
-    ]);
+  it('lays the cash out like the café’s Excel, a block per close', () => {
+    const tab = cashTab('2026-12', data.closes);
+    expect(tab.title).toBe('Cash Dec 2026');
+    const v = tab.values;
+    // Two closes the same day: each says which counter.
+    expect(v[0]?.[0]).toBe('02-12-2026 · T1');
+    expect(v[0]?.[8]).toBe('02-12-2026 · T2');
+    expect(v[2]?.slice(0, 7)).toEqual(['CASH', 'COUNT', 'VALUE', '', 'CASH', 'COUNT', 'VALUE']);
+    expect(v[3]?.slice(0, 7)).toEqual([500, 6, 3000, '', 500, 7, 3500]);
+    expect(v[12]?.[2]).toBe(3670);
+    expect(v[12]?.[6]).toBe(4090);
+    // PET (POS) against ATC (actual): cash taken = expected or counted, less the opening.
+    expect(v[15]?.slice(0, 4)).toEqual(['CASH', 330, 420, 90]);
+    expect(v[16]?.slice(0, 4)).toEqual(['UPI', 3522, 3524, 2]);
+    expect(v[17]?.slice(0, 4)).toEqual(['CARD', 0, '', '']);
+    expect(v[19]?.slice(0, 4)).toEqual(['FINAL', 3852, 3944, 92]);
+    expect(tab.formats).toContainEqual({ row: 19, col: 3, highlight: true, red: true });
+    expect(tab.formats).toContainEqual({ row: 15, col: 3, red: true });
+    // The open drawer: no closing count, no actuals.
+    expect(v[1]?.[12]).toBe('CLOSING (still open)');
+    expect(v[19]?.slice(8)).toEqual(['FINAL', 3852]);
+    expect(cashTab('2026-11', data.closes).values).toEqual([['No day closes this month yet.']]);
   });
-});
 
-describe('sync', () => {
-  it('adds missing tabs once, then clears and writes', async () => {
-    const calls: { url: string; method: string; body: unknown }[] = [];
-    const fake = fakeFetch((url, sent) => {
-      const body = sent ? (JSON.parse(sent) as unknown) : null;
-      calls.push({ url, method: sent ? 'POST' : 'GET', body });
-      if (url.includes('?fields=')) {
-        return new Response(
-          JSON.stringify({ sheets: [{ properties: { sheetId: 0, title: 'Daily' } }] }),
-        );
-      }
-      if (
-        url.endsWith(':batchUpdate') &&
-        (body as { requests?: { addSheet?: unknown }[] }).requests?.[0]?.addSheet
-      ) {
-        const n = (body as { requests: unknown[] }).requests.length;
-        return new Response(
-          JSON.stringify({
-            replies: Array.from({ length: n }, (_, i) => ({
-              addSheet: { properties: { sheetId: i + 1 } },
-            })),
-          }),
-        );
-      }
-      return new Response('{}');
-    });
-    await syncSheet(
-      sheetsClient('tok', 'sa@x.iam.gserviceaccount.com', fake),
-      ID,
-      data,
-      new Date(),
-    );
-    expect(calls.map((c) => `${c.method} ${c.url.split(ID)[1] ?? ''}`)).toEqual([
-      'GET ?fields=sheets.properties(sheetId,title)',
-      'POST :batchUpdate',
-      'POST :batchUpdate',
-      'POST /values:batchClear',
-      'POST /values:batchUpdate',
-    ]);
-    const added = (
-      calls[1]?.body as { requests: { addSheet: { properties: { title: string } } }[] }
-    ).requests;
-    expect(added.map((r) => r.addSheet.properties.title)).toEqual([
+  it('orders the tabs and writes rupees and big units', () => {
+    const tabs = outletTabs(data, new Date('2026-12-08T12:00:00Z'));
+    expect(tabs.map((t) => t.title)).toEqual([
       'About',
+      'Cash Dec 2026',
+      'Cash Nov 2026',
+      'Daily sales',
       'Items',
-      'Day close',
+      'Categories',
       'Stock',
       'Expenses',
     ]);
-    const update = calls[4]?.body as { valueInputOption: string; data: { range: string }[] };
-    expect(update.valueInputOption).toBe('USER_ENTERED');
-    expect(update.data[3]?.range).toBe("'Day close'!A1");
+    const by = (title: string) => tabs.find((t) => t.title === title)?.values ?? [];
+    expect(by('About')[0]?.[0]).toBe('Coffee Century · MP Nagar');
+    expect(by('Daily sales')[1]?.slice(0, 4)).toEqual(['2026-12-08', 42, 12500, 5000]);
+    expect(by('Items')[1]?.slice(1, 3)).toEqual(['\'=HYPERLINK("x")', '']);
+    expect(by('Categories')[1]).toEqual(['2026-12-08', 'Cold Coffee', 9, 12, 2148]);
+    expect(by('Stock')[1]).toEqual(['Milk', 'L', 12.5, 5, 750, '']);
+    expect(by('Stock')[2]).toEqual(['Cups', 'pcs', 20, 50, 0, 'Yes']);
+    expect(by('Expenses')[1]).toEqual(['2026-12-08', 'Rent', 300, 'UPI', '', "'-advance"]);
+  });
+});
+
+const job: SheetJob = {
+  org_id: 'org-1',
+  org_name: 'Coffee Century',
+  customer_code: 'C-1001',
+  outlet_id: 'outlet-1',
+  outlet_name: 'MP Nagar',
+  outlet_code: 'MPN',
+  spreadsheet_id: null,
+  folder_id: null,
+  shared_with: [],
+  owner_emails: ['owner@example.com'],
+};
+const SHEET = 'sheet1234567890abcdefghijk';
+
+describe('sync', () => {
+  it('makes the folder and sheet, shares with the owner, and writes every tab', async () => {
+    const calls: string[] = [];
+    let added: { title: string }[] = [];
+    let removed: number[] = [];
+    const fake = fakeFetch((url, body, method) => {
+      const path = url.replace(/^https:\/\/[^/]+/, '');
+      calls.push(`${method} ${path.split('?')[0] ?? ''}`);
+      const sent = body ? (JSON.parse(body) as Record<string, unknown>) : {};
+      if (path.startsWith('/drive/v3/files?')) {
+        return json({
+          id: sent.mimeType === 'application/vnd.google-apps.folder' ? 'folder1234567' : SHEET,
+        });
+      }
+      if (path.includes('?fields=sheets')) {
+        return json({ sheets: [{ properties: { sheetId: 0, title: 'Sheet1' } }] });
+      }
+      const requests = (sent.requests ?? []) as Record<
+        string,
+        { properties?: { title: string }; sheetId?: number }
+      >[];
+      if (requests[0]?.addSheet) {
+        added = requests.flatMap((r) => (r.addSheet?.properties ? [r.addSheet.properties] : []));
+        removed = requests.flatMap((r) =>
+          r.deleteSheet?.sheetId !== undefined ? [r.deleteSheet.sheetId] : [],
+        );
+        return json({
+          replies: requests.map((_, i) => ({ addSheet: { properties: { sheetId: i + 1 } } })),
+        });
+      }
+      return json({});
+    });
+    const result = await syncOutlet(
+      googleClient('tok', fake),
+      job,
+      data,
+      'root1234567890',
+      new Date(),
+    );
+    expect(result).toEqual({
+      folderId: 'folder1234567',
+      sharedWith: ['owner@example.com'],
+      spreadsheetId: SHEET,
+      error: null,
+      busy: false,
+    });
+    expect(calls).toEqual([
+      'POST /drive/v3/files',
+      'POST /drive/v3/files/folder1234567/permissions',
+      'POST /drive/v3/files',
+      `GET /v4/spreadsheets/${SHEET}`,
+      `POST /v4/spreadsheets/${SHEET}:batchUpdate`,
+      `POST /v4/spreadsheets/${SHEET}:batchUpdate`,
+      `POST /v4/spreadsheets/${SHEET}/values:batchClear`,
+      `POST /v4/spreadsheets/${SHEET}/values:batchUpdate`,
+    ]);
+    expect(added.map((t) => t.title)).toHaveLength(8);
+    expect(removed).toEqual([0]);
   });
 
-  it('explains a sheet that is not shared', async () => {
-    const fake = fakeFetch(() => new Response('{}', { status: 403 }));
-    await expect(
-      syncSheet(sheetsClient('tok', 'sa@x.iam.gserviceaccount.com', fake), ID, data, new Date()),
-    ).rejects.toThrow('Share the sheet with sa@x.iam.gserviceaccount.com as an Editor.');
+  it('forgets a sheet that was deleted, so the next run makes a new one', async () => {
+    const fake = fakeFetch(() => json({}, 404));
+    const result = await syncOutlet(
+      googleClient('tok', fake),
+      {
+        ...job,
+        folder_id: 'folder1234567',
+        shared_with: ['owner@example.com'],
+        spreadsheet_id: SHEET,
+      },
+      data,
+      'root1234567890',
+      new Date(),
+    );
+    expect(result.spreadsheetId).toBeNull();
+    expect(result.folderId).toBe('folder1234567');
+    expect(result.error).toBe('The sheet was deleted. Counter makes a new one next hour.');
+  });
+
+  it('stops the run when Google is busy', async () => {
+    const fake = fakeFetch(() => new Response('rateLimitExceeded', { status: 403 }));
+    const result = await syncOutlet(
+      googleClient('tok', fake),
+      job,
+      data,
+      'root1234567890',
+      new Date(),
+    );
+    expect(result.busy).toBe(true);
+    expect(result.error).toBe('Google is busy. It will try again next hour.');
   });
 });

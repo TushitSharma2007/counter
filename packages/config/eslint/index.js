@@ -88,7 +88,7 @@ export default defineConfig([
 
   // Adapter packages may import their own vendor SDKs.
   {
-    files: ['packages/db/**'],
+    files: ['packages/db/**', 'packages/sheets/**'],
     rules: { 'no-restricted-imports': ['error', { patterns: vendorSdks.slice(1) }] },
   },
   {

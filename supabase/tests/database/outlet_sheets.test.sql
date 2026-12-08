@@ -1,6 +1,6 @@
--- Google Sheets sync: what goes into the sheet, who may link one, and which cafés are due.
+-- Google Sheets, one per outlet: what goes in, who sees it, which outlets are due, the Google account.
 begin;
-select plan(12);
+select plan(16);
 
 
 insert into auth.users (id, email) values
@@ -69,50 +69,59 @@ create temp table x (rep jsonb);
 grant all on x to authenticated;
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"a0000000-0000-0000-0000-00000000000a"}', true);
-insert into x select public.sheet_export('a1000000-0000-0000-0000-000000000000');
+insert into x select public.outlet_sheet_export('a1000000-0000-0000-0000-0000000000a1');
 reset role;
 
 select is((select (rep -> 'days' -> 0) - 'day'::text from x),
-  '{"outlet": "A One", "bills": 1, "salesPaise": 14900, "cashPaise": 14900, "upiPaise": 0, "cardPaise": 0,
+  '{"bills": 1, "salesPaise": 14900, "cashPaise": 14900, "upiPaise": 0, "cardPaise": 0,
     "duePaise": 0, "advancePaise": 0, "duesReceivedPaise": 0, "discountPaise": 0, "taxPaise": 710,
     "voids": 0, "voidPaise": 0, "expensesPaise": 0}'::jsonb,
-  'a row per day and outlet with something in it');
+  'a row per day with something in it');
 select is((select jsonb_array_length(rep -> 'days') from x), 1, 'quiet days are left out');
 select is((select (rep -> 'items' -> 0) - 'day'::text from x),
-  '{"outlet": "A One", "item": "Cold Coffee", "size": "Large", "qty": 1, "netPaise": 14900}'::jsonb, 'items by day');
-select ok((select (rep ->> 'from')::date <= (select d from today) and (rep ->> 'to')::date = (select d from today) from x),
-  'covers last month to today');
+  '{"item": "Cold Coffee", "size": "Large", "qty": 1, "netPaise": 14900}'::jsonb, 'items by day');
+select is((select (rep -> 'categories' -> 0) - 'day'::text from x),
+  '{"category": "Other", "bills": 1, "qty": 1, "netPaise": 14900}'::jsonb, 'categories by day');
+select ok((select (rep ->> 'from')::date <= (select d from today) and (rep ->> 'to')::date = (select d from today)
+  and rep ->> 'outletName' = 'A One' from x), 'covers last month to today, for that outlet');
 
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"a0000000-0000-0000-0000-0000000000a8"}', true);
-select throws_ok($$select public.sheet_export('a1000000-0000-0000-0000-000000000000')$$, '42501', null,
+select throws_ok($$select public.outlet_sheet_export('a1000000-0000-0000-0000-0000000000a1')$$, '42501', null,
   'a manager can''t export');
-select throws_ok($$insert into public.sheet_links (org_id, spreadsheet_id) values
-  ('a1000000-0000-0000-0000-000000000000', '1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789')$$, '42501', null,
-  'nor link a sheet');
+select throws_ok($$select * from public.sheet_jobs(25, 'a1000000-0000-0000-0000-000000000000')$$, '42501', null,
+  'nor update the sheets');
 select set_config('request.jwt.claims', '{"sub":"b0000000-0000-0000-0000-00000000000b"}', true);
-select throws_ok($$select public.sheet_export('a1000000-0000-0000-0000-000000000000')$$, '42501', null,
+select throws_ok($$select public.outlet_sheet_export('a1000000-0000-0000-0000-0000000000a1')$$, '42501', null,
   'another café can''t either');
+select throws_ok($$select public.google_account_get()$$, '42501', null, 'owners never see the Google account');
 select set_config('request.jwt.claims', '{"sub":"a0000000-0000-0000-0000-00000000000a"}', true);
-insert into public.sheet_links (org_id, spreadsheet_id) values
-  ('a1000000-0000-0000-0000-000000000000', '1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789');
-select throws_ok($$update public.sheet_links set last_error = null, last_synced_at = now()$$, '42501', null,
-  'the owner can''t fake a sync');
+select throws_ok($$select * from public.sheet_jobs()$$, '42501', null, 'the hourly list is the server''s');
+select is((select array_agg(outlet_name order by outlet_name) from public.sheet_jobs(25, 'a1000000-0000-0000-0000-000000000000')),
+  '{"A One","A Two"}'::text[], 'the owner updates every outlet');
+select is((select owner_emails from public.sheet_jobs(25, 'a1000000-0000-0000-0000-000000000000') limit 1),
+  '{owner-a@test.local}'::text[], 'shared with the owners only');
 reset role;
 
 set local role service_role;
-select is((select count(*) from public.sheet_due_orgs()), 1::bigint, 'a new link is due');
-update public.sheet_links set last_attempt_at = now(), last_error = 'Share the sheet';
-select is((select count(*) from public.sheet_due_orgs()), 0::bigint, 'not again within the hour');
+select set_config('request.jwt.claims', '{"role":"service_role"}', true);
+select is((select count(*) from public.sheet_jobs() where org_id = 'a1000000-0000-0000-0000-000000000000'),
+  2::bigint, 'outlets without a sheet are due');
+insert into public.org_sheets (org_id, folder_id) values ('a1000000-0000-0000-0000-000000000000', 'folder1234567890');
+insert into public.outlet_sheets (outlet_id, org_id, spreadsheet_id, last_attempt_at) values
+  ('a1000000-0000-0000-0000-0000000000a1', 'a1000000-0000-0000-0000-000000000000', '1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789', now());
+select is((select array_agg(outlet_name) from public.sheet_jobs() where org_id = 'a1000000-0000-0000-0000-000000000000'),
+  '{"A Two"}'::text[], 'not again within the hour');
+select public.google_account_save('{"email":"seller@gmail.com","clientId":"client-1234","clientSecret":"secret-1","refreshToken":"refresh-1234567"}');
+select public.google_account_save('{"email":"other@gmail.com","clientId":"client-1234","clientSecret":"secret-1","refreshToken":"refresh-7654321"}');
+select is((select count(*) from public.outlet_sheets), 0::bigint, 'another Google account starts the sheets again');
 reset role;
 
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"a0000000-0000-0000-0000-00000000000a"}', true);
-update public.sheet_links set spreadsheet_id = '1ZyXwVuTsRqPoNmLkJiHgFeDcBa9876543210';
-select is((select last_error from public.sheet_links), null, 'a new sheet starts fresh');
-reset role;
-set local role service_role;
-select is((select count(*) from public.sheet_due_orgs()), 1::bigint, 'and is due straight away');
+select throws_ok($$insert into public.outlet_sheets (outlet_id, org_id) values
+  ('a1000000-0000-0000-0000-0000000000a2', 'a1000000-0000-0000-0000-000000000000')$$, '42501', null,
+  'owners can''t write sheet rows');
 reset role;
 
 select * from finish();

@@ -12,7 +12,15 @@ export const HQ_PORT = 5285;
 export const HQ_STACK_PORT = 5286;
 const repoRoot = fileURLToPath(new URL('../../..', import.meta.url));
 
-function localStack(): HqConfig {
+/** Google sign-in for Counter HQ (an OAuth "Desktop app" client), from apps/hq/.env.local. */
+function googleClient(mode: string, appDir: string): HqConfig['google'] {
+  const env = loadEnv(mode === 'stack' ? 'development' : mode, appDir, 'HQ_GOOGLE_');
+  const clientId = env.HQ_GOOGLE_CLIENT_ID ?? '';
+  const clientSecret = env.HQ_GOOGLE_CLIENT_SECRET ?? '';
+  return clientId && clientSecret ? { clientId, clientSecret } : null;
+}
+
+function localStack(): Omit<HqConfig, 'google'> {
   let out: string;
   try {
     out = execSync('pnpm exec supabase status -o env', {
@@ -36,7 +44,8 @@ function localStack(): HqConfig {
 }
 
 export function hqConfig(mode: string, appDir: string): HqConfig {
-  if (mode === 'stack') return localStack();
+  const google = googleClient(mode, appDir);
+  if (mode === 'stack') return { ...localStack(), google };
   const env = loadEnv(mode, appDir, 'HQ_');
   const missing = ['HQ_SUPABASE_URL', 'HQ_SUPABASE_SECRET_KEY', 'HQ_POS_URL'].filter(
     (k) => !env[k],
@@ -53,5 +62,6 @@ export function hqConfig(mode: string, appDir: string): HqConfig {
     posUrl: env.HQ_POS_URL ?? '',
     label: `Live database · ${new URL(url).hostname.split('.')[0] ?? ''}`,
     port: HQ_PORT,
+    google,
   };
 }

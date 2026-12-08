@@ -1,6 +1,7 @@
 // The page's only way to the data: the HQ server on this PC (server/api.ts), which holds the key.
 import type {
   CafeDetail,
+  CafeSheets,
   CafeSummary,
   CreateCafe,
   OutletDraft,
@@ -47,4 +48,10 @@ export const api = {
   deletePeriod: (id: string, periodId: string) =>
     call<{ ok: true }>('DELETE', `cafes/${id}/periods/${periodId}`),
   setupLink: (id: string) => call<SetupLink>('POST', `cafes/${id}/setup-link`),
+  google: () => call<{ configured: boolean; email: string | null }>('GET', 'google'),
+  connectGoogle: () => call<{ url: string }>('POST', 'google/connect'),
+  disconnectGoogle: () => call<{ ok: true }>('POST', 'google/disconnect'),
+  sheets: (id: string) => call<CafeSheets>('GET', `cafes/${id}/sheets`),
+  updateSheets: (id: string) =>
+    call<{ synced: number; failed: number }>('POST', `cafes/${id}/sheets`),
 };

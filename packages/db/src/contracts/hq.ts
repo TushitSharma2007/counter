@@ -172,3 +172,16 @@ export interface SetupLink {
   link: string;
   email: string;
 }
+
+/** A café's Google folder and one sheet per outlet, with how the last update went. */
+export interface CafeSheets {
+  folderUrl: string | null;
+  sharedWith: string[];
+  outlets: {
+    outletId: string;
+    name: string;
+    url: string | null;
+    lastSyncedAt: string | null;
+    lastError: string | null;
+  }[];
+}

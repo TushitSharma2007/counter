@@ -221,9 +221,9 @@ function Home() {
                 <Icon icon={Table2} size={22} />
               </span>
               <div className="min-w-0 flex-1">
-                <p className="text-md font-semibold">Google Sheet</p>
+                <p className="text-md font-semibold">Google Sheets</p>
                 <p className="text-sm text-ink-2">
-                  Sales, day close, stock and expenses, every hour
+                  A sheet per outlet: cash, sales, stock and expenses
                 </p>
               </div>
               <Icon icon={ChevronRight} className="text-ink-2" />

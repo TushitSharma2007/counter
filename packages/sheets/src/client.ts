@@ -1,108 +1,252 @@
-// The few Google Sheets API calls we need: list tabs, add tabs, and replace their contents.
+// The Google Drive and Sheets calls Counter needs: make folders and sheets, share them, list
+// tabs, add tabs, format cells and replace values.
 import { z } from 'zod';
+import { GoogleError, RECONNECT } from './oauth.ts';
 
-const API = 'https://sheets.googleapis.com/v4/spreadsheets';
+const SHEETS = 'https://sheets.googleapis.com/v4/spreadsheets';
+const DRIVE = 'https://www.googleapis.com/drive/v3/files';
 
 export type SheetValue = string | number;
+
+/** A cell range in a tab, counted from 0. */
+export interface CellFormat {
+  row: number;
+  col: number;
+  rows?: number;
+  cols?: number;
+  bold?: boolean;
+  /** A yellow fill, like the café's Excel marks its FINAL difference. */
+  highlight?: boolean;
+  /** Red text: a difference that isn't zero. */
+  red?: boolean;
+}
 
 export interface Tab {
   title: string;
   values: SheetValue[][];
+  /** Tables freeze and bold their header row; the cash layout doesn't. */
+  table: boolean;
+  formats?: CellFormat[];
 }
 
-/** Why a sync failed, in words for the owner. */
-export class SheetsError extends Error {
-  constructor(
-    message: string,
-    readonly status: number,
-  ) {
-    super(message);
-    this.name = 'SheetsError';
+export interface TabInfo {
+  sheetId: number;
+  title: string;
+  rows: number;
+  cols: number;
+}
+
+export const SPREADSHEET_TYPE = 'application/vnd.google-apps.spreadsheet';
+const FOLDER_TYPE = 'application/vnd.google-apps.folder';
+
+async function explain(res: Response): Promise<GoogleError> {
+  const text = await res.text().catch(() => '');
+  if (res.status === 401) return new GoogleError(RECONNECT, 401);
+  if (res.status === 429 || (res.status === 403 && /rate|quota/i.test(text))) {
+    return new GoogleError('Google is busy. It will try again next hour.', 429);
   }
-}
-
-function explain(status: number, serviceEmail: string): string {
-  if (status === 403) return `Share the sheet with ${serviceEmail} as an Editor.`;
-  if (status === 404) return 'That sheet wasn’t found. Check the link.';
-  if (status === 429) return 'Google is busy. It will try again next hour.';
-  return `Google Sheets said no (${String(status)}). It will try again next hour.`;
-}
-
-/** A sheet link or a bare id -> the spreadsheet id, or null. */
-export function spreadsheetIdFrom(input: string): string | null {
-  const text = input.trim();
-  const fromUrl = /\/spreadsheets\/d\/([A-Za-z0-9_-]{20,100})/.exec(text);
-  if (fromUrl?.[1]) return fromUrl[1];
-  return /^[A-Za-z0-9_-]{20,100}$/.test(text) ? text : null;
+  if (res.status === 404) {
+    return new GoogleError('The sheet was deleted. Counter makes a new one next hour.', 404);
+  }
+  if (res.status === 403) return new GoogleError(RECONNECT, 403);
+  return new GoogleError(
+    `Google said no (${String(res.status)}). It will try again next hour.`,
+    res.status,
+  );
 }
 
 /** A1 notation for a whole tab: names are quoted, with quotes doubled. */
 export const tabRange = (title: string) => `'${title.replace(/'/g, "''")}'`;
 
-export function sheetsClient(token: string, serviceEmail: string, fetchFn: typeof fetch = fetch) {
-  const call = async (path: string, init?: { method: string; body: unknown }): Promise<unknown> => {
-    const res = await fetchFn(`${API}/${path}`, {
+const rgb = (r: number, g: number, b: number) => ({ red: r / 255, green: g / 255, blue: b / 255 });
+
+function formatRequest(sheetId: number, f: CellFormat): unknown {
+  const format: Record<string, unknown> = {};
+  const fields: string[] = [];
+  if (f.bold !== undefined || f.red !== undefined) {
+    format.textFormat = {
+      ...(f.bold ? { bold: true } : {}),
+      ...(f.red ? { foregroundColor: rgb(192, 0, 0) } : {}),
+    };
+    if (f.bold) fields.push('userEnteredFormat.textFormat.bold');
+    if (f.red) fields.push('userEnteredFormat.textFormat.foregroundColor');
+  }
+  if (f.highlight) {
+    format.backgroundColor = rgb(255, 235, 59);
+    fields.push('userEnteredFormat.backgroundColor');
+  }
+  return {
+    repeatCell: {
+      range: {
+        sheetId,
+        startRowIndex: f.row,
+        endRowIndex: f.row + (f.rows ?? 1),
+        startColumnIndex: f.col,
+        endColumnIndex: f.col + (f.cols ?? 1),
+      },
+      cell: { userEnteredFormat: format },
+      fields: fields.join(','),
+    },
+  };
+}
+
+export function googleClient(token: string, fetchFn: typeof fetch = fetch) {
+  const call = async (url: string, init?: { method: string; body: unknown }): Promise<unknown> => {
+    const res = await fetchFn(url, {
       method: init?.method ?? 'GET',
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
       ...(init ? { body: JSON.stringify(init.body) } : {}),
     });
-    if (!res.ok) throw new SheetsError(explain(res.status, serviceEmail), res.status);
+    if (!res.ok) throw await explain(res);
     return res.json();
   };
+  const created = z.object({ id: z.string() });
+
+  const batchUpdate = (id: string, requests: unknown[]) =>
+    call(`${SHEETS}/${id}:batchUpdate`, { method: 'POST', body: { requests } });
 
   return {
-    /** The tabs already in the spreadsheet. */
-    async tabs(id: string): Promise<{ sheetId: number; title: string }[]> {
+    async createFolder(name: string, parentId: string | null): Promise<string> {
+      const body = await call(`${DRIVE}?fields=id`, {
+        method: 'POST',
+        body: { name, mimeType: FOLDER_TYPE, ...(parentId ? { parents: [parentId] } : {}) },
+      });
+      return created.parse(body).id;
+    },
+
+    async createSpreadsheet(name: string, folderId: string): Promise<string> {
+      const body = await call(`${DRIVE}?fields=id`, {
+        method: 'POST',
+        body: { name, mimeType: SPREADSHEET_TYPE, parents: [folderId] },
+      });
+      return created.parse(body).id;
+    },
+
+    /** Lets someone edit a file or folder; Google emails them a link. */
+    async share(fileId: string, email: string, message: string): Promise<void> {
+      const q = new URLSearchParams({ sendNotificationEmail: 'true', emailMessage: message });
+      await call(`${DRIVE}/${fileId}/permissions?${q.toString()}`, {
+        method: 'POST',
+        body: { type: 'user', role: 'writer', emailAddress: email },
+      });
+    },
+
+    async tabs(id: string): Promise<TabInfo[]> {
       const body = z
         .object({
           sheets: z
-            .array(z.object({ properties: z.object({ sheetId: z.number(), title: z.string() }) }))
+            .array(
+              z.object({
+                properties: z.object({
+                  sheetId: z.number(),
+                  title: z.string(),
+                  gridProperties: z
+                    .object({ rowCount: z.number(), columnCount: z.number() })
+                    .default({ rowCount: 1000, columnCount: 26 }),
+                }),
+              }),
+            )
             .default([]),
         })
-        .parse(await call(`${id}?fields=sheets.properties(sheetId,title)`));
-      return body.sheets.map((s) => s.properties);
+        .parse(
+          await call(`${SHEETS}/${id}?fields=sheets.properties(sheetId,title,gridProperties)`),
+        );
+      return body.sheets.map(({ properties: p }) => ({
+        sheetId: p.sheetId,
+        title: p.title,
+        rows: p.gridProperties.rowCount,
+        cols: p.gridProperties.columnCount,
+      }));
     },
 
-    /** Adds tabs, each with a bold, frozen header row. */
-    async addTabs(id: string, titles: string[]): Promise<void> {
-      if (titles.length === 0) return;
-      const added = z
+    /** Adds tabs at the given positions; returns them with their new ids. */
+    async addTabs(
+      id: string,
+      add: { title: string; index: number; table: boolean }[],
+      remove: number[] = [],
+    ): Promise<TabInfo[]> {
+      if (add.length === 0 && remove.length === 0) return [];
+      const body = z
         .object({
           replies: z.array(
-            z.object({ addSheet: z.object({ properties: z.object({ sheetId: z.number() }) }) }),
+            z.object({
+              addSheet: z.object({ properties: z.object({ sheetId: z.number() }) }).optional(),
+            }),
           ),
         })
         .parse(
-          await call(`${id}:batchUpdate`, {
-            method: 'POST',
-            body: {
-              requests: titles.map((title) => ({
-                addSheet: { properties: { title, gridProperties: { frozenRowCount: 1 } } },
-              })),
-            },
-          }),
+          await batchUpdate(id, [
+            ...add.map((t) => ({
+              addSheet: {
+                properties: {
+                  title: t.title,
+                  index: t.index,
+                  gridProperties: {
+                    rowCount: 1000,
+                    columnCount: 26,
+                    ...(t.table ? { frozenRowCount: 1 } : {}),
+                  },
+                },
+              },
+            })),
+            ...remove.map((sheetId) => ({ deleteSheet: { sheetId } })),
+          ]),
         );
-      await call(`${id}:batchUpdate`, {
-        method: 'POST',
-        body: {
-          requests: added.replies.map((r) => ({
-            repeatCell: {
-              range: { sheetId: r.addSheet.properties.sheetId, startRowIndex: 0, endRowIndex: 1 },
-              cell: { userEnteredFormat: { textFormat: { bold: true } } },
-              fields: 'userEnteredFormat.textFormat.bold',
-            },
-          })),
-        },
-      });
+      return add.map((t, i) => ({
+        sheetId: body.replies[i]?.addSheet?.properties.sheetId ?? -1,
+        title: t.title,
+        rows: 1000,
+        cols: 26,
+      }));
     },
 
-    /** Empties these tabs and writes them again, in two calls. */
-    async replace(id: string, tabs: Tab[]): Promise<void> {
-      await call(`${id}/values:batchClear`, {
+    /**
+     * Writes these tabs: grows each grid to fit, resets and applies formats (one call), then
+     * empties the tabs and writes the values (two calls).
+     */
+    async write(id: string, tabs: Tab[], info: TabInfo[]): Promise<void> {
+      const requests: unknown[] = [];
+      for (const tab of tabs) {
+        const sheet = info.find((t) => t.title === tab.title);
+        if (!sheet) continue;
+        const rows = tab.values.length;
+        const cols = Math.max(1, ...tab.values.map((r) => r.length));
+        if (rows > sheet.rows) {
+          requests.push({
+            appendDimension: {
+              sheetId: sheet.sheetId,
+              dimension: 'ROWS',
+              length: rows - sheet.rows + 50,
+            },
+          });
+        }
+        if (cols > sheet.cols) {
+          requests.push({
+            appendDimension: {
+              sheetId: sheet.sheetId,
+              dimension: 'COLUMNS',
+              length: cols - sheet.cols + 8,
+            },
+          });
+        }
+        requests.push({
+          repeatCell: {
+            range: { sheetId: sheet.sheetId },
+            cell: { userEnteredFormat: {} },
+            fields: 'userEnteredFormat(textFormat,backgroundColor)',
+          },
+        });
+        const formats = tab.table
+          ? [{ row: 0, col: 0, cols, bold: true }, ...(tab.formats ?? [])]
+          : (tab.formats ?? []);
+        for (const f of formats) requests.push(formatRequest(sheet.sheetId, f));
+      }
+      if (requests.length > 0) await batchUpdate(id, requests);
+      await call(`${SHEETS}/${id}/values:batchClear`, {
         method: 'POST',
         body: { ranges: tabs.map((t) => tabRange(t.title)) },
       });
-      await call(`${id}/values:batchUpdate`, {
+      await call(`${SHEETS}/${id}/values:batchUpdate`, {
         method: 'POST',
         body: {
           valueInputOption: 'USER_ENTERED',
@@ -112,3 +256,5 @@ export function sheetsClient(token: string, serviceEmail: string, fetchFn: typeo
     },
   };
 }
+
+export type GoogleClient = ReturnType<typeof googleClient>;

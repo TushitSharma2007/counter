@@ -777,6 +777,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"org_sheets": {
+                  Row: {
+                    "created_at": string,"folder_id": string,"org_id": string,"shared_with": (string)[]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"folder_id": string,"org_id": string,"shared_with"?: (string)[]
+                  }
+                  Update: {
+                    "created_at"?: string,"folder_id"?: string,"org_id"?: string,"shared_with"?: (string)[]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "org_sheets_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: true
+      referencedRelation: "orgs"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"orgs": {
                   Row: {
                     "created_at": string,"customer_code": string,"day_close_hour": number,"grace_days": number,"gst_scheme": string,"gstin": string | null,"id": string,"modules": (string)[],"name": string,"plan": string,"prices_include_tax": boolean,"slug": string,"timezone": string,"usage": NonNullable<Json>
@@ -790,6 +810,38 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"outlet_sheets": {
+                  Row: {
+                    "created_at": string,"last_attempt_at": string | null,"last_error": string | null,"last_synced_at": string | null,"org_id": string,"outlet_id": string,"spreadsheet_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"last_attempt_at"?: string | null,"last_error"?: string | null,"last_synced_at"?: string | null,"org_id": string,"outlet_id": string,"spreadsheet_id"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"last_attempt_at"?: string | null,"last_error"?: string | null,"last_synced_at"?: string | null,"org_id"?: string,"outlet_id"?: string,"spreadsheet_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "outlet_sheets_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "orgs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "outlet_sheets_outlet_id_fkey"
+      columns: ["outlet_id"]
+isOneToOne: true
+      referencedRelation: "outlets"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "outlet_sheets_outlet_id_fkey"
+      columns: ["outlet_id"]
+isOneToOne: true
+      referencedRelation: "stock_levels"
+      referencedColumns: ["outlet_id"]
+    }
                   ]
                 },"outlets": {
                   Row: {
@@ -983,32 +1035,6 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "stock_levels"
       referencedColumns: ["outlet_id","org_id"]
-    }
-                  ]
-                },"sheet_links": {
-                  Row: {
-                    "added_by": string | null,"created_at": string,"last_attempt_at": string | null,"last_error": string | null,"last_synced_at": string | null,"org_id": string,"spreadsheet_id": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "added_by"?: string | null,"created_at"?: string,"last_attempt_at"?: string | null,"last_error"?: string | null,"last_synced_at"?: string | null,"org_id": string,"spreadsheet_id": string
-                  }
-                  Update: {
-                    "added_by"?: string | null,"created_at"?: string,"last_attempt_at"?: string | null,"last_error"?: string | null,"last_synced_at"?: string | null,"org_id"?: string,"spreadsheet_id"?: string
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "sheet_links_added_by_fkey"
-      columns: ["added_by"]
-isOneToOne: false
-      referencedRelation: "profiles"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "sheet_links_org_id_fkey"
-      columns: ["org_id"]
-isOneToOne: true
-      referencedRelation: "orgs"
-      referencedColumns: ["id"]
     }
                   ]
                 },"shifts": {
@@ -1368,6 +1394,18 @@ isOneToOne: false
 "ensure_personal_device":
 { Args: { "p_label": string,"p_outlet_id": string }; Returns: Json
                            },
+"google_account_forget":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"google_account_get":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"google_account_save":
+{ Args: { "p": Json }; Returns: undefined
+                           },
+"google_account_set_root":
+{ Args: { "p_folder": string }; Returns: undefined
+                           },
 "health":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
@@ -1443,6 +1481,9 @@ isOneToOne: false
 "outlet_live":
 { Args: { "p_device"?: string,"p_outlet": string,"p_secret"?: string }; Returns: Json
                            },
+"outlet_sheet_export":
+{ Args: { "p_outlet": string }; Returns: Json
+                           },
 "outlet_sops":
 { Args: { "p_device"?: string,"p_outlet": string,"p_secret"?: string }; Returns: Json
                            },
@@ -1500,13 +1541,10 @@ isOneToOne: false
 "set_staff_pin":
 { Args: { "p_membership_id": string,"p_pin": string }; Returns: undefined
                            },
-"sheet_due_orgs":
-{ Args: { "p_limit"?: number }; Returns: {
-              "org_id": string,"spreadsheet_id": string
+"sheet_jobs":
+{ Args: { "p_limit"?: number,"p_org"?: string }; Returns: {
+              "customer_code": string,"folder_id": string,"org_id": string,"org_name": string,"outlet_code": string,"outlet_id": string,"outlet_name": string,"owner_emails": (string)[],"shared_with": (string)[],"spreadsheet_id": string
             }[]
-                           },
-"sheet_export":
-{ Args: { "p_org": string }; Returns: Json
                            },
 "stock_report":
 { Args: { "p_from": string,"p_outlet": string,"p_to": string }; Returns: Json

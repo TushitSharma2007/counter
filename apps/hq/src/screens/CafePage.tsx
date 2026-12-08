@@ -32,6 +32,7 @@ import { useState, type ReactNode } from 'react';
 import { api } from '../api.ts';
 import { OutletFields } from '../components/OutletFields.tsx';
 import { PeriodFields } from '../components/PeriodFields.tsx';
+import { CafeSheetsBlock } from '../components/CafeSheetsBlock.tsx';
 import { SetupLinkCard } from '../components/SetupLinkCard.tsx';
 import {
   blankOutlet,
@@ -299,6 +300,7 @@ function Cafe({ cafe }: { cafe: CafeDetail }) {
         <aside className="flex flex-col gap-10">
           {owner ? <OwnerAccess cafe={cafe} owner={owner} /> : null}
           <Details cafe={cafe} onSaved={refresh} />
+          <CafeSheetsBlock cafeId={cafe.id} />
         </aside>
       </div>
 
