@@ -191,3 +191,12 @@ export {
   type SummarySetup,
   type TestResult,
 } from './summary.ts';
+export {
+  fetchSheetLink,
+  fetchSheetsAccount,
+  removeSheetLink,
+  saveSheetLink,
+  sheetUrl,
+  syncSheetNow,
+  type SheetLink,
+} from './sheets.ts';

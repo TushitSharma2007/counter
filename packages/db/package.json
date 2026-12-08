@@ -25,6 +25,7 @@
     "dexie": "^4.4.7",
     "zod": "^4.6.7",
     "@repo/config": "workspace:*",
-    "@repo/notify": "workspace:*"
+    "@repo/notify": "workspace:*",
+    "@repo/sheets": "workspace:*"
   }
 }

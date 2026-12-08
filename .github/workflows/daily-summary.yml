@@ -20,3 +20,8 @@ jobs:
         run: |
           curl --fail-with-body -sS --retry 3 --retry-delay 20 -X POST "$URL/functions/v1/daily-summary" \
             -H "apikey: $KEY" -H "Content-Type: application/json" -d '{}'
+      - name: Update Google Sheets
+        if: always()
+        run: |
+          curl --fail-with-body -sS --retry 3 --retry-delay 20 -X POST "$URL/functions/v1/sheets-sync" \
+            -H "apikey: $KEY" -H "Content-Type: application/json" -d '{}'

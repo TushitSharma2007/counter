@@ -433,6 +433,9 @@ verify_jwt = false
 [functions.loyalty-stamp]
 verify_jwt = false
 
+[functions.sheets-sync]
+verify_jwt = false
+
 [functions.daily-summary]
 verify_jwt = false
 

@@ -985,6 +985,32 @@ isOneToOne: false
       referencedColumns: ["outlet_id","org_id"]
     }
                   ]
+                },"sheet_links": {
+                  Row: {
+                    "added_by": string | null,"created_at": string,"last_attempt_at": string | null,"last_error": string | null,"last_synced_at": string | null,"org_id": string,"spreadsheet_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "added_by"?: string | null,"created_at"?: string,"last_attempt_at"?: string | null,"last_error"?: string | null,"last_synced_at"?: string | null,"org_id": string,"spreadsheet_id": string
+                  }
+                  Update: {
+                    "added_by"?: string | null,"created_at"?: string,"last_attempt_at"?: string | null,"last_error"?: string | null,"last_synced_at"?: string | null,"org_id"?: string,"spreadsheet_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sheet_links_added_by_fkey"
+      columns: ["added_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sheet_links_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: true
+      referencedRelation: "orgs"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"shifts": {
                   Row: {
                     "business_date": string,"closed_at": string | null,"closed_by": string | null,"closed_by_name": string | null,"closing_count": Json | null,"counted_card_paise": number | null,"counted_cash_paise": number | null,"counted_upi_paise": number | null,"device_id": string,"expected_cash_paise": number | null,"id": string,"note": string | null,"opened_at": string,"opened_by": string | null,"opened_by_name": string,"opening_cash_paise": number,"opening_count": Json | null,"org_id": string,"outlet_id": string,"synced_at": string
@@ -1473,6 +1499,14 @@ isOneToOne: false
                            },
 "set_staff_pin":
 { Args: { "p_membership_id": string,"p_pin": string }; Returns: undefined
+                           },
+"sheet_due_orgs":
+{ Args: { "p_limit"?: number }; Returns: {
+              "org_id": string,"spreadsheet_id": string
+            }[]
+                           },
+"sheet_export":
+{ Args: { "p_org": string }; Returns: Json
                            },
 "stock_report":
 { Args: { "p_from": string,"p_outlet": string,"p_to": string }; Returns: Json

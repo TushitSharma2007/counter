@@ -119,12 +119,14 @@ Key: **Have** = built and live · **Part** = partly built · **New** = to build.
 |---|---|---|
 | Daily summary by **email** and **Telegram** | **Built 8 Dec.** `daily-summary` edge function, woken hourly by GitHub Actions; Brevo or Resend free tier; one Telegram bot | Email: Brevo needs a verified sender address; Resend needs a verified domain |
 | Daily summary on **WhatsApp**, automatic | WhatsApp Cloud API through `NotificationAdapter` | **Not free.** Meta charges per business-initiated message (small per message in India). Needs Meta Business verification and a dedicated number not used on normal WhatsApp. Free alternative now: Telegram bot, or a one-tap `wa.me` share from the owner's phone. |
-| **Google Sheets** that keep themselves updated | Google Sheets API with a free service account. The café shares its sheet with the service account's email; a scheduled job writes the day's numbers every N minutes and at day close (sales, payment modes, cash count, cup closing, stock, expenses). | The Sheets API has per-minute quotas, so we write in batches every 5–15 min, not per bill |
-| Excel download | xlsx export of every report and the reconciliation sheets | none |
+| **Google Sheets** that keep themselves updated | **Built 8 Dec.** Google Sheets API with a free service account. The café shares its sheet with the service account's email; a scheduled job writes the day's numbers every N minutes and at day close (sales, payment modes, cash count, cup closing, stock, expenses). | The Sheets API has per-minute quotas, so we write in batches every 5–15 min, not per bill |
+| Excel download | **Built 8 Dec.** xlsx export of every report and the reconciliation sheets | none |
 
 The daily summary content is the executive sales report, cash reconciliation, cup closing, low stock and top items.
 
 **Decided 7 Dec 2026:** daily summaries go by Telegram and email for now (WhatsApp Cloud API later, when paid). The Google Sheets belong to the seller's own Google account.
+
+**Google Sheet as built (8 Dec):** the owner opens Google Sheet on the home page, makes a sheet, shares it with Counter's service-account email as an Editor and pastes its link. The `sheets-sync` edge function, woken by the same hourly GitHub Action, rewrites the tabs About, Daily (sales by day and outlet with the payment split, dues received, discounts, GST, voids, expenses), Items (by day, outlet and size), Day close (each drawer: opening, expected, counted, short or over, UPI and card counted), Stock (as it is now, in kg / L / pcs, with value and low marks) and Expenses, covering last month and this month so far. The café's own tabs are never touched. "Update now" works at most once a minute; a sheet that isn't shared shows "Share the sheet with … as an Editor". Text that starts like a formula is written as text. Cup closing joins the sheet once the café sends its column. Set-up on the seller's side: a Google Cloud project with the Sheets API on, a service account, and its key file as the `GOOGLE_SERVICE_ACCOUNT_JSON` secret.
 
 **Daily summary as built (8 Dec):** the owner opens Daily summary on the home page, picks the hour, adds up to 5 email addresses and up to 5 Telegram chats (Connect Telegram makes a one-time link; adding the bot to a group works too), previews today and sends a test. The summary has sales and bills against the same weekday last week, each outlet, the payment mix (with dues and advances), each counter's day close (cash, UPI and card short or over, or still open), top 5 items, discounts, voids, expenses and low stock.
 
@@ -157,7 +159,7 @@ Switching it on (once, by the seller):
    - indent;
    - central store.
 5. **Reports v2:** the full list in §6, xlsx export, executive report (built 9 Dec: Summary, Sizes, Counters, Order types, Taken off KOTs, Excel).
-6. **Automation:** scheduled daily summary (built 8 Dec) (email + Telegram now; WhatsApp when the API is set up) and Google Sheets sync.
+6. **Automation:** scheduled daily summary (built 8 Dec) (email + Telegram now; WhatsApp when the API is set up) and Google Sheets sync (built 8 Dec).
 7. **Tables map, split bill, discount presets, feedback, customer display, captain role, Hindi.**
 
 ## 11. Zomato and Swiggy (decided 7 Dec 2026: the outlets don't deliver themselves)

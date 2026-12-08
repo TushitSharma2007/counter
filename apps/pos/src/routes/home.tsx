@@ -17,6 +17,7 @@ import {
   MessageSquareText,
   ReceiptText,
   Settings2,
+  Table2,
   Tablet,
   Users,
   UtensilsCrossed,
@@ -28,6 +29,7 @@ import { useSubscription } from '../lib/subscription.ts';
 import { useLiveSummary } from '../dashboard/live.ts';
 import { businessDate } from '@repo/pos-core';
 import { BusinessSheet, OutletSheet } from '../settings/SettingsSheets.tsx';
+import { SheetsSheet } from '../settings/SheetsSheet.tsx';
 import { SummarySheet } from '../settings/SummarySheet.tsx';
 import { loadDevice } from '../lib/device.ts';
 import { forgetPersonal, lastOutlet } from '../lib/personal.ts';
@@ -58,6 +60,7 @@ function Home() {
   const [outletDetails, setOutletDetails] = useState<string>();
   const [businessOpen, setBusinessOpen] = useState(false);
   const [summaryOpen, setSummaryOpen] = useState(false);
+  const [sheetsOpen, setSheetsOpen] = useState(false);
 
   const leave = async () => {
     forgetPersonal();
@@ -202,6 +205,26 @@ function Home() {
               <div className="min-w-0 flex-1">
                 <p className="text-md font-semibold">Daily summary</p>
                 <p className="text-sm text-ink-2">The day&rsquo;s numbers on Telegram and email</p>
+              </div>
+              <Icon icon={ChevronRight} className="text-ink-2" />
+            </button>
+          ) : null}
+          {me.data?.role === 'owner' ? (
+            <button
+              type="button"
+              onClick={() => {
+                setSheetsOpen(true);
+              }}
+              className="mb-2 flex h-20 w-full items-center gap-4 rounded-lg border border-line bg-surface px-4 text-left active:bg-sunken"
+            >
+              <span className="grid size-11 place-items-center rounded-md bg-sunken text-ink-2">
+                <Icon icon={Table2} size={22} />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-md font-semibold">Google Sheet</p>
+                <p className="text-sm text-ink-2">
+                  Sales, day close, stock and expenses, every hour
+                </p>
               </div>
               <Icon icon={ChevronRight} className="text-ink-2" />
             </button>
@@ -358,6 +381,13 @@ function Home() {
         open={summaryOpen}
         onClose={() => {
           setSummaryOpen(false);
+        }}
+      />
+      <SheetsSheet
+        orgId={outlets.data?.[0]?.orgId}
+        open={sheetsOpen}
+        onClose={() => {
+          setSheetsOpen(false);
         }}
       />
       <BusinessSheet
