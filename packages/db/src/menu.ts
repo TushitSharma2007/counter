@@ -235,17 +235,21 @@ export async function saveModifierGroup(db: Db, input: ModifierGroupInput): Prom
 export async function saveCategory(
   db: Db,
   category: { id?: string; orgId: string; name: string; sort: number; isActive?: boolean },
-): Promise<void> {
+): Promise<string> {
   const row = {
     org_id: category.orgId,
     name: category.name.trim(),
     sort: category.sort,
     is_active: category.isActive ?? true,
   };
-  const { error } = category.id
-    ? await db.from('categories').update(row).eq('id', category.id)
-    : await db.from('categories').insert(row);
+  if (category.id) {
+    const { error } = await db.from('categories').update(row).eq('id', category.id);
+    if (error) throw error;
+    return category.id;
+  }
+  const { data, error } = await db.from('categories').insert(row).select('id').single();
   if (error) throw error;
+  return data.id;
 }
 
 /**

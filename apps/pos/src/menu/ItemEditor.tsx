@@ -3,6 +3,7 @@ import {
   fetchItemVariants,
   GST_SLABS_BP,
   ItemInput,
+  saveCategory,
   saveItem,
   setOutletOverride,
   type ManagedOutlet,
@@ -64,6 +65,9 @@ const FOOD_OPTIONS: { value: FoodType; label: React.ReactNode }[] = [
 
 const GST_OPTIONS = GST_SLABS_BP.map((bp) => ({ value: String(bp), label: `${bp / 100}%` }));
 
+const NEW_CATEGORY = 'new';
+const PLACEHOLDER_ID = '00000000-0000-4000-8000-000000000000';
+
 export interface ItemEditorProps {
   /** The item to edit; a new item when undefined. */
   item: MenuItem | undefined;
@@ -99,7 +103,13 @@ export function ItemEditor({ item, open, menu, outlets, onClose, onSaved }: Item
 function EditorBody({ item, menu, outlets, onClose, onSaved }: Omit<ItemEditorProps, 'open'>) {
   const [name, setName] = useState(item?.name ?? '');
   const [code, setCode] = useState(item?.code ?? '');
-  const [categoryId, setCategoryId] = useState(item?.categoryId ?? menu.categories[0]?.id ?? '');
+  const [categoryId, setCategoryId] = useState(
+    item?.categoryId ?? menu.categories[0]?.id ?? NEW_CATEGORY,
+  );
+  // A category typed here is made when the item is saved (and kept if saving the item fails).
+  const [newCategory, setNewCategory] = useState('');
+  const [madeCategoryId, setMadeCategoryId] = useState<string>();
+  const creatingCategory = categoryId === NEW_CATEGORY;
   const [food, setFood] = useState<FoodType>(item?.food ?? 'veg');
   const [mode, setMode] = useState<'single' | 'sizes'>(
     item && item.variants.length > 0 ? 'sizes' : 'single',
@@ -154,10 +164,14 @@ function EditorBody({ item, menu, outlets, onClose, onSaved }: Omit<ItemEditorPr
       errs.variants = 'Every size needs a price';
     }
 
+    if (creatingCategory && !newCategory.trim()) {
+      errs.categoryId = 'Name the category, like Cold Coffee';
+    }
     const input: ItemInput = {
       ...(item ? { id: item.id } : {}),
       orgId: menu.orgId,
-      categoryId,
+      // Checked with a stand-in until the new category exists.
+      categoryId: creatingCategory ? (madeCategoryId ?? PLACEHOLDER_ID) : categoryId,
       name,
       code,
       food,
@@ -186,6 +200,15 @@ function EditorBody({ item, menu, outlets, onClose, onSaved }: Omit<ItemEditorPr
 
     setBusy(true);
     try {
+      if (creatingCategory && !madeCategoryId) {
+        const made = await saveCategory(db, {
+          orgId: menu.orgId,
+          name: newCategory,
+          sort: Math.max(0, ...menu.categories.map((c) => c.sort)) + 1,
+        });
+        setMadeCategoryId(made);
+        input.categoryId = made;
+      }
       const itemId = await saveItem(db, input);
       // Outlet prices: blank means the menu price.
       const variants = mode === 'sizes' ? await fetchItemVariants(db, itemId) : [];
@@ -280,18 +303,47 @@ function EditorBody({ item, menu, outlets, onClose, onSaved }: Omit<ItemEditorPr
           />
         </div>
 
-        <Select
-          label="Category"
-          value={categoryId}
-          options={menu.categories.map((c) => ({
-            value: c.id,
-            label: c.isActive ? c.name : `${c.name} (off)`,
-          }))}
-          onChange={(e) => {
-            setCategoryId(e.target.value);
-          }}
-          {...(errors.categoryId ? { error: errors.categoryId } : {})}
-        />
+        {menu.categories.length > 0 ? (
+          <Select
+            label="Category"
+            value={categoryId}
+            options={[
+              ...menu.categories.map((c) => ({
+                value: c.id,
+                label: c.isActive ? c.name : `${c.name} (off)`,
+              })),
+              { value: NEW_CATEGORY, label: 'New category…' },
+            ]}
+            onChange={(e) => {
+              setCategoryId(e.target.value);
+            }}
+            {...(errors.categoryId && !creatingCategory ? { error: errors.categoryId } : {})}
+          />
+        ) : null}
+        {creatingCategory ? (
+          <Input
+            label={menu.categories.length > 0 ? 'New category' : 'Category'}
+            value={newCategory}
+            maxLength={60}
+            placeholder="Cold Coffee"
+            hint={
+              errors.categoryId
+                ? undefined
+                : menu.categories.length > 0
+                  ? 'Made when you save the item'
+                  : 'Your first category. It’s made when you save the item.'
+            }
+            onChange={(e) => {
+              setNewCategory(e.target.value);
+              setErrors((old) => {
+                const next = { ...old };
+                delete next.categoryId;
+                return next;
+              });
+            }}
+            {...(errors.categoryId ? { error: errors.categoryId } : {})}
+          />
+        ) : null}
 
         <fieldset className="flex flex-col gap-2">
           <legend className="mb-1.5 text-sm font-medium text-ink-2">Food mark</legend>

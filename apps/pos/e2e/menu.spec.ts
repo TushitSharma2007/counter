@@ -16,7 +16,7 @@ test('the owner adds an item, prices it per outlet and marks it sold out', async
 
   await ownerSignIn(page);
   await page.getByRole('link', { name: /^Menu/ }).click();
-  await expect(page.getByText(/\d+ items · 6 categories/)).toBeVisible();
+  await expect(page.getByText(/\d+ items · \d+ categories/)).toBeVisible();
   await page.screenshot({ path: shot('menu', info.project.name), fullPage: true });
 
   // Add the item.
@@ -62,4 +62,28 @@ test('the owner adds an item, prices it per outlet and marks it sold out', async
   const tile = page.getByRole('button', { name: new RegExp(`^${name}, sold out`) });
   await expect(tile).toBeDisabled();
   await page.screenshot({ path: shot('billing-sold-out', info.project.name) });
+});
+
+test('an item can start a new category from the item form', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'menu management is a PC-first screen');
+  const tag = Date.now().toString(36).slice(-4).toUpperCase();
+  const category = `Shakes ${tag}`;
+  const name = `Oreo Shake ${tag}`;
+
+  await ownerSignIn(page);
+  await page.getByRole('link', { name: /^Menu/ }).click();
+  await page.getByRole('button', { name: 'Add item' }).click();
+  const editor = page.getByRole('dialog', { name: 'Add an item' });
+  await editor.getByLabel('Name').fill(name);
+  await editor.getByLabel('Code').fill(`S${tag}`);
+  await editor.getByLabel('Category', { exact: true }).selectOption({ label: 'New category…' });
+  await editor.getByLabel('Price', { exact: true }).fill('179');
+  await editor.getByRole('button', { name: 'Add to menu' }).click();
+  await expect(editor.getByText('Name the category, like Cold Coffee')).toBeVisible();
+
+  await editor.getByLabel('New category').fill(category);
+  await page.screenshot({ path: shot('menu-new-category', info.project.name) });
+  await editor.getByRole('button', { name: 'Add to menu' }).click();
+  await expect(page.getByText('Item added', { exact: true })).toBeVisible();
+  await expect(page.getByRole('region', { name: category }).getByText(name)).toBeVisible();
 });

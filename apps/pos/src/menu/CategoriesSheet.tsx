@@ -21,7 +21,7 @@ export function CategoriesSheet({
   const [busy, setBusy] = useState(false);
   const categories = menu.categories;
 
-  const run = async (work: () => Promise<void>) => {
+  const run = async (work: () => Promise<unknown>) => {
     setBusy(true);
     try {
       await work();
