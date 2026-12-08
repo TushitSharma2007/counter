@@ -885,14 +885,14 @@ isOneToOne: false
                   ]
                 },"raw_materials": {
                   Row: {
-                    "cost_paise_per_unit": number,"created_at": string,"id": string,"is_active": boolean,"low_stock_at": number,"name": string,"org_id": string,"unit": string
+                    "batch_yield": number | null,"cost_paise_per_unit": number,"created_at": string,"id": string,"is_active": boolean,"low_stock_at": number,"name": string,"org_id": string,"unit": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "cost_paise_per_unit"?: number,"created_at"?: string,"id"?: string,"is_active"?: boolean,"low_stock_at"?: number,"name": string,"org_id": string,"unit": string
+                    "batch_yield"?: number | null,"cost_paise_per_unit"?: number,"created_at"?: string,"id"?: string,"is_active"?: boolean,"low_stock_at"?: number,"name": string,"org_id": string,"unit": string
                   }
                   Update: {
-                    "cost_paise_per_unit"?: number,"created_at"?: string,"id"?: string,"is_active"?: boolean,"low_stock_at"?: number,"name"?: string,"org_id"?: string,"unit"?: string
+                    "batch_yield"?: number | null,"cost_paise_per_unit"?: number,"created_at"?: string,"id"?: string,"is_active"?: boolean,"low_stock_at"?: number,"name"?: string,"org_id"?: string,"unit"?: string
                   }
                   Relationships: [
                     {
@@ -905,14 +905,14 @@ isOneToOne: false
                   ]
                 },"recipe_lines": {
                   Row: {
-                    "created_at": string,"id": string,"item_id": string | null,"modifier_id": string | null,"org_id": string,"qty": number,"raw_material_id": string,"variant_id": string | null
+                    "created_at": string,"id": string,"item_id": string | null,"modifier_id": string | null,"org_id": string,"prepared_id": string | null,"qty": number,"raw_material_id": string,"variant_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id"?: string,"item_id"?: string | null,"modifier_id"?: string | null,"org_id": string,"qty": number,"raw_material_id": string,"variant_id"?: string | null
+                    "created_at"?: string,"id"?: string,"item_id"?: string | null,"modifier_id"?: string | null,"org_id": string,"prepared_id"?: string | null,"qty": number,"raw_material_id": string,"variant_id"?: string | null
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"item_id"?: string | null,"modifier_id"?: string | null,"org_id"?: string,"qty"?: number,"raw_material_id"?: string,"variant_id"?: string | null
+                    "created_at"?: string,"id"?: string,"item_id"?: string | null,"modifier_id"?: string | null,"org_id"?: string,"prepared_id"?: string | null,"qty"?: number,"raw_material_id"?: string,"variant_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -926,6 +926,12 @@ isOneToOne: false
       columns: ["modifier_id","org_id"]
 isOneToOne: false
       referencedRelation: "modifiers"
+      referencedColumns: ["id","org_id"]
+    },{
+      foreignKeyName: "recipe_lines_prepared_fk"
+      columns: ["prepared_id","org_id"]
+isOneToOne: false
+      referencedRelation: "raw_materials"
       referencedColumns: ["id","org_id"]
     },{
       foreignKeyName: "recipe_lines_raw_material_id_org_id_fkey"
@@ -1045,14 +1051,14 @@ isOneToOne: true
                   ]
                 },"stock_movements": {
                   Row: {
-                    "business_date": string,"created_at": string,"created_by": string | null,"id": string,"kind": string,"order_id": string | null,"order_item_id": string | null,"org_id": string,"outlet_id": string,"purchase_id": string | null,"qty": number,"raw_material_id": string,"reason": string | null,"transfer_id": string | null,"unit_cost_paise": number
+                    "business_date": string,"created_at": string,"created_by": string | null,"id": string,"kind": string,"order_id": string | null,"order_item_id": string | null,"org_id": string,"outlet_id": string,"production_id": string | null,"purchase_id": string | null,"qty": number,"raw_material_id": string,"reason": string | null,"transfer_id": string | null,"unit_cost_paise": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "business_date"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"kind": string,"order_id"?: string | null,"order_item_id"?: string | null,"org_id": string,"outlet_id": string,"purchase_id"?: string | null,"qty": number,"raw_material_id": string,"reason"?: string | null,"transfer_id"?: string | null,"unit_cost_paise"?: number
+                    "business_date"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"kind": string,"order_id"?: string | null,"order_item_id"?: string | null,"org_id": string,"outlet_id": string,"production_id"?: string | null,"purchase_id"?: string | null,"qty": number,"raw_material_id": string,"reason"?: string | null,"transfer_id"?: string | null,"unit_cost_paise"?: number
                   }
                   Update: {
-                    "business_date"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"kind"?: string,"order_id"?: string | null,"order_item_id"?: string | null,"org_id"?: string,"outlet_id"?: string,"purchase_id"?: string | null,"qty"?: number,"raw_material_id"?: string,"reason"?: string | null,"transfer_id"?: string | null,"unit_cost_paise"?: number
+                    "business_date"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"kind"?: string,"order_id"?: string | null,"order_item_id"?: string | null,"org_id"?: string,"outlet_id"?: string,"production_id"?: string | null,"purchase_id"?: string | null,"qty"?: number,"raw_material_id"?: string,"reason"?: string | null,"transfer_id"?: string | null,"unit_cost_paise"?: number
                   }
                   Relationships: [
                     {
@@ -1379,6 +1385,9 @@ isOneToOne: false
 "profit_and_loss":
 { Args: { "p_from": string,"p_org": string,"p_outlet"?: string,"p_to": string }; Returns: Json
                            },
+"record_production":
+{ Args: { "p": Json }; Returns: string
+                           },
 "record_purchase":
 { Args: { "p": Json }; Returns: string
                            },
@@ -1402,6 +1411,9 @@ isOneToOne: false
                            },
 "sales_summary":
 { Args: { "p_day": string,"p_org": string,"p_outlet"?: string }; Returns: Json
+                           },
+"save_batch_recipe":
+{ Args: { "p": Json }; Returns: number
                            },
 "save_item":
 { Args: { "p": Json }; Returns: string

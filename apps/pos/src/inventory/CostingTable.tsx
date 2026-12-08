@@ -56,7 +56,7 @@ export function CostingTable({
     .filter((item) => item.isActive)
     .flatMap((item) => {
       // With sizes: the shared recipe (used by any size without its own), then each size.
-      const targets: RecipeTarget[] = [
+      const targets: (RecipeTarget & { target: { itemId: string; variantId: string | null } })[] = [
         {
           title: item.variants.length > 0 ? `${item.name} (all sizes)` : item.name,
           pricePaise: item.variants.length > 0 ? 0 : item.basePricePaise,

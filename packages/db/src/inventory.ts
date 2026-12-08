@@ -16,6 +16,8 @@ export interface Material {
   costPaisePerUnit: number;
   lowStockAt: number;
   isActive: boolean;
+  /** Made here: how much one batch makes (in its unit). Null: bought. */
+  batchYield: number | null;
 }
 
 export interface Vendor {
@@ -46,12 +48,23 @@ export interface RecipeLine {
   itemId: string | null;
   variantId: string | null;
   modifierId: string | null;
+  /** A batch recipe line: the material made here that uses this one. */
+  preparedId: string | null;
   materialId: string;
   qty: number;
 }
 
 export type MovementKind =
-  'opening' | 'purchase' | 'sale' | 'void' | 'wastage' | 'count' | 'transfer_in' | 'transfer_out';
+  | 'opening'
+  | 'purchase'
+  | 'sale'
+  | 'void'
+  | 'wastage'
+  | 'count'
+  | 'transfer_in'
+  | 'transfer_out'
+  | 'production_in'
+  | 'production_out';
 
 export interface Movement {
   id: string;
@@ -83,6 +96,8 @@ export const MaterialInput = z.object({
   name: z.string().trim().min(1, 'Name it').max(60),
   unit: z.enum(UNITS),
   lowStockAt: z.number().min(0, 'Can’t be negative'),
+  /** Made here: how much one batch makes. Null or absent: bought. */
+  batchYield: z.number().positive('Say how much one batch makes').nullable().optional(),
 });
 export type MaterialInput = z.input<typeof MaterialInput>;
 
@@ -134,10 +149,18 @@ export const TransferInput = z.object({
 });
 export type TransferInput = z.input<typeof TransferInput>;
 
+export const ProductionInput = z.object({
+  outletId: z.uuid(),
+  materialId: z.uuid(),
+  qty: Qty,
+  note: z.string().trim().max(120).optional(),
+});
+export type ProductionInput = z.input<typeof ProductionInput>;
+
 export async function listMaterials(db: Db, orgId: string): Promise<Material[]> {
   const { data, error } = await db
     .from('raw_materials')
-    .select('id, name, unit, cost_paise_per_unit, low_stock_at, is_active')
+    .select('id, name, unit, cost_paise_per_unit, low_stock_at, is_active, batch_yield')
     .eq('org_id', orgId)
     .order('name')
     .limit(500);
@@ -149,17 +172,25 @@ export async function listMaterials(db: Db, orgId: string): Promise<Material[]> 
     costPaisePerUnit: m.cost_paise_per_unit,
     lowStockAt: m.low_stock_at,
     isActive: m.is_active,
+    batchYield: m.batch_yield,
   }));
 }
 
 export async function saveMaterial(db: Db, input: MaterialInput): Promise<void> {
   const m = MaterialInput.parse(input);
-  const row = { org_id: m.orgId, name: m.name, unit: m.unit, low_stock_at: m.lowStockAt };
+  const row = {
+    org_id: m.orgId,
+    name: m.name,
+    unit: m.unit,
+    low_stock_at: m.lowStockAt,
+    ...(m.batchYield === undefined ? {} : { batch_yield: m.batchYield }),
+  };
   const { error } = m.id
     ? await db.from('raw_materials').update(row).eq('id', m.id)
     : await db.from('raw_materials').insert(row);
   if (error) {
     if (error.code === '23505') throw new Error('There is already a material with that name.');
+    if (error.code === '22023') throw new Error(error.message);
     throw error;
   }
 }
@@ -228,7 +259,7 @@ export async function fetchStock(db: Db, orgId: string, outletId?: string): Prom
 export async function listRecipeLines(db: Db, orgId: string): Promise<RecipeLine[]> {
   const { data, error } = await db
     .from('recipe_lines')
-    .select('id, item_id, variant_id, modifier_id, raw_material_id, qty')
+    .select('id, item_id, variant_id, modifier_id, prepared_id, raw_material_id, qty')
     .eq('org_id', orgId)
     .limit(5_000);
   if (error) throw error;
@@ -237,6 +268,7 @@ export async function listRecipeLines(db: Db, orgId: string): Promise<RecipeLine
     itemId: r.item_id,
     variantId: r.variant_id,
     modifierId: r.modifier_id,
+    preparedId: r.prepared_id,
     materialId: r.raw_material_id,
     qty: r.qty,
   }));
@@ -272,6 +304,27 @@ export async function saveRecipe(
   if (rows.length === 0) return;
   const { error } = await db.from('recipe_lines').insert(rows);
   if (error) throw error;
+}
+
+/** Replaces the batch recipe of a material made here; returns its new cost per unit. */
+export async function saveBatchRecipe(
+  db: Db,
+  materialId: string,
+  lines: { materialId: string; qty: number }[],
+): Promise<number> {
+  const { data, error } = await db.rpc('save_batch_recipe', {
+    p: { materialId, lines: lines.filter((l) => l.qty > 0) },
+  });
+  if (error) throw error.code === '22023' ? new Error(error.message) : error;
+  return data;
+}
+
+/** A batch made at an outlet: its inputs come out of stock, the batch goes in. */
+export async function recordProduction(db: Db, input: ProductionInput): Promise<string> {
+  const p = ProductionInput.parse(input);
+  const { data, error } = await db.rpc('record_production', { p: p as unknown as Json });
+  if (error) throw error.code === '22023' ? new Error(error.message) : error;
+  return data;
 }
 
 export async function recordPurchase(db: Db, input: PurchaseInput): Promise<string> {

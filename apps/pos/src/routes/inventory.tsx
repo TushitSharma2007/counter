@@ -36,9 +36,18 @@ import {
 } from '@repo/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, Link, redirect } from '@tanstack/react-router';
-import { ArrowLeft, ArrowRightLeft, ClipboardCheck, PackagePlus, Plus, Trash2 } from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowRightLeft,
+  ClipboardCheck,
+  CookingPot,
+  PackagePlus,
+  Plus,
+  Trash2,
+} from 'lucide-react';
 import { useState } from 'react';
 import { CostingTable } from '../inventory/CostingTable.tsx';
+import { ProductionDialog } from '../inventory/ProductionDialog.tsx';
 import { ProfitTab } from '../inventory/ProfitTab.tsx';
 import { RecipeDialog, type RecipeTarget } from '../inventory/RecipeDialog.tsx';
 import { MaterialDialog, VendorDialog } from '../inventory/SetupDialogs.tsx';
@@ -71,6 +80,8 @@ const KIND: Record<MovementKind, string> = {
   count: 'Stock count',
   transfer_in: 'Received',
   transfer_out: 'Sent',
+  production_in: 'Made',
+  production_out: 'Used in a batch',
 };
 const dayFmt = new Intl.DateTimeFormat('en-IN', {
   day: 'numeric',
@@ -142,6 +153,8 @@ function InventoryPage() {
   const [editMaterial, setEditMaterial] = useState<Material | null>();
   const [editVendor, setEditVendor] = useState<Vendor | null>();
   const [recipeFor, setRecipeFor] = useState<RecipeTarget>();
+  const [making, setMaking] = useState(false);
+  const madeHere = (materials.data ?? []).filter((m) => m.isActive && m.batchYield !== null);
 
   const here = (stock.data ?? []).filter((s) => s.outletId === outlet);
   const low = here.filter((s) => s.isLow && s.lowStockAt > 0);
@@ -149,9 +162,11 @@ function InventoryPage() {
   const lines = recipes.data ?? [];
   const linesFor = (t: RecipeTarget['target']) =>
     lines.filter((l) =>
-      'modifierId' in t
-        ? l.modifierId === t.modifierId
-        : l.itemId === t.itemId && l.variantId === t.variantId,
+      'preparedId' in t
+        ? l.preparedId === t.preparedId
+        : 'modifierId' in t
+          ? l.modifierId === t.modifierId
+          : l.itemId === t.itemId && l.variantId === t.variantId,
     );
   const outletName = (id: string) => outlets.data?.find((o) => o.id === id)?.name ?? '';
 
@@ -209,6 +224,17 @@ function InventoryPage() {
               <Icon icon={Trash2} size={18} />
               Wastage
             </Button>
+            {madeHere.length > 0 ? (
+              <Button
+                size="md"
+                onClick={() => {
+                  setMaking(true);
+                }}
+              >
+                <Icon icon={CookingPot} size={18} />
+                Make a batch
+              </Button>
+            ) : null}
             {(outlets.data?.length ?? 0) > 1 ? (
               <Button
                 size="md"
@@ -358,13 +384,37 @@ function InventoryPage() {
                 <TBody>
                   {(materials.data ?? []).map((m) => (
                     <Tr key={m.id} className={cx(!m.isActive && 'text-ink-3')}>
-                      <Td className="font-medium">{m.name}</Td>
+                      <Td>
+                        <span className="font-medium">{m.name}</span>
+                        {m.batchYield !== null ? (
+                          <span className="block text-sm text-ink-2">
+                            Made here · {formatQty(m.batchYield, m.unit)} a batch
+                            {lines.some((l) => l.preparedId === m.id) ? '' : ' · no batch recipe'}
+                          </span>
+                        ) : null}
+                      </Td>
                       <Td>{m.unit === 'g' ? 'Weight' : m.unit === 'ml' ? 'Volume' : 'Pieces'}</Td>
                       <Td numeric>{costLabel(m.costPaisePerUnit, m.unit)}</Td>
                       <Td numeric>{m.lowStockAt > 0 ? formatQty(m.lowStockAt, m.unit) : '—'}</Td>
                       <Td className="text-right whitespace-nowrap">
                         {isOwner ? (
                           <>
+                            {m.batchYield !== null ? (
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => {
+                                  setRecipeFor({
+                                    title: m.name,
+                                    pricePaise: 0,
+                                    target: { preparedId: m.id },
+                                    batch: m,
+                                  });
+                                }}
+                              >
+                                Batch recipe
+                              </Button>
+                            ) : null}
                             <Button
                               size="sm"
                               variant="ghost"
@@ -528,6 +578,22 @@ function InventoryPage() {
         }}
         onDone={(message) => {
           setStockMode(undefined);
+          toast({ title: message, tone: 'success' });
+          refresh();
+        }}
+      />
+      <ProductionDialog
+        open={making}
+        outletId={outlet}
+        outletName={outletName(outlet)}
+        materials={materials.data ?? []}
+        lines={lines}
+        stock={stock.data ?? []}
+        onClose={() => {
+          setMaking(false);
+        }}
+        onDone={(message) => {
+          setMaking(false);
           toast({ title: message, tone: 'success' });
           refresh();
         }}

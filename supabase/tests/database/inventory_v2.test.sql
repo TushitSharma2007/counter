@@ -1,7 +1,7 @@
 -- Inventory v2: profit by item (cost from the stock each sale used, revenue without GST),
 -- production of in-house batches, the stock report, and SOPs.
 begin;
-select plan(9);
+select plan(22);
 
 insert into auth.users (id, email) values
   ('a0000000-0000-0000-0000-00000000000a', 'owner-a@test.local'),
@@ -146,6 +146,60 @@ select throws_ok($$select public.item_profit('a1000000-0000-0000-0000-0000000000
 select set_config('request.jwt.claims', '{"sub":"b0000000-0000-0000-0000-00000000000b"}', true);
 select throws_ok($$select public.item_profit('a1000000-0000-0000-0000-000000000000', '2026-11-10', '2026-11-10')$$,
   '42501', null, 'nor does another café');
+reset role;
+
+-- Production: batches made in-house -----------------------------------------------------------
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"a0000000-0000-0000-0000-00000000000a"}', true);
+-- Cold brew: one batch of 2 L takes 200 g of beans. Vanilla syrup is made here too.
+insert into public.raw_materials (id, org_id, name, unit, batch_yield) values
+  ('e0000000-0000-0000-0000-0000000000c1', 'a1000000-0000-0000-0000-000000000000', 'Cold brew', 'ml', 2000),
+  ('e0000000-0000-0000-0000-0000000000c2', 'a1000000-0000-0000-0000-000000000000', 'Vanilla syrup', 'ml', 1000);
+select is(public.save_batch_recipe(jsonb_build_object('materialId', 'e0000000-0000-0000-0000-0000000000c1',
+  'lines', jsonb_build_array(jsonb_build_object('materialId', 'e0000000-0000-0000-0000-0000000000b1', 'qty', 200)))),
+  12.0000::numeric, 'the batch recipe sets its cost: Rs 240 of beans for 2 L is 12 paise a ml');
+select throws_ok($$select public.save_batch_recipe(jsonb_build_object('materialId', 'e0000000-0000-0000-0000-0000000000c2',
+  'lines', jsonb_build_array(jsonb_build_object('materialId', 'e0000000-0000-0000-0000-0000000000c1', 'qty', 100))))$$,
+  '22023', null, 'a batch can''t use something else made here');
+select throws_ok($$update public.raw_materials set batch_yield = 1000 where id = 'e0000000-0000-0000-0000-0000000000b1'$$,
+  '22023', null, 'a batch input can''t be switched to made here');
+select throws_ok($$select public.record_production(jsonb_build_object('outletId', 'a1000000-0000-0000-0000-0000000000a1',
+  'materialId', 'e0000000-0000-0000-0000-0000000000c2', 'qty', 500))$$,
+  '22023', null, 'nothing is made without a batch recipe');
+select throws_ok($$select public.record_production(jsonb_build_object('outletId', 'a1000000-0000-0000-0000-0000000000a1',
+  'materialId', 'e0000000-0000-0000-0000-0000000000b1', 'qty', 500))$$,
+  '22023', null, 'a bought material isn''t made');
+
+-- The manager at A One makes half a batch (1 L).
+select set_config('request.jwt.claims', '{"sub":"a0000000-0000-0000-0000-0000000000a8"}', true);
+select isnt(public.record_production(jsonb_build_object('outletId', 'a1000000-0000-0000-0000-0000000000a1',
+  'materialId', 'e0000000-0000-0000-0000-0000000000c1', 'qty', 1000, 'note', 'Morning batch')), null,
+  'a manager records a batch at their outlet');
+select is((select jsonb_agg(jsonb_build_object('k', kind, 'q', qty, 'c', unit_cost_paise) order by kind)
+           from public.stock_movements where production_id is not null),
+  '[{"k": "production_in", "q": 1000.000, "c": 12.0000}, {"k": "production_out", "q": -100.000, "c": 120.0000}]'::jsonb,
+  'half a batch uses 100 g of beans and puts 1 L in at their cost');
+select is((select count(distinct production_id) from public.stock_movements where production_id is not null), 1::bigint,
+  'both sides share one batch id');
+select set_config('request.jwt.claims', '{"sub":"a0000000-0000-0000-0000-0000000000a9"}', true);
+select throws_ok($$select public.record_production(jsonb_build_object('outletId', 'a1000000-0000-0000-0000-0000000000a1',
+  'materialId', 'e0000000-0000-0000-0000-0000000000c1', 'qty', 1000))$$,
+  '42501', null, 'a manager can''t make batches at another outlet');
+select set_config('request.jwt.claims', '{"sub":"a0000000-0000-0000-0000-0000000000a1"}', true);
+select throws_ok($$select public.record_production(jsonb_build_object('outletId', 'a1000000-0000-0000-0000-0000000000a1',
+  'materialId', 'e0000000-0000-0000-0000-0000000000c1', 'qty', 1000))$$,
+  '42501', null, 'nor can a cashier');
+select throws_ok($$select public.save_batch_recipe(jsonb_build_object('materialId', 'e0000000-0000-0000-0000-0000000000c1',
+  'lines', '[]'::jsonb))$$, '42501', null, 'only the owner changes a batch recipe');
+select set_config('request.jwt.claims', '{"sub":"b0000000-0000-0000-0000-00000000000b"}', true);
+select throws_ok($$select public.save_batch_recipe(jsonb_build_object('materialId', 'e0000000-0000-0000-0000-0000000000c1',
+  'lines', '[]'::jsonb))$$, '42501', null, 'another café can''t touch it');
+
+-- Switching cold brew back to bought drops its batch recipe.
+select set_config('request.jwt.claims', '{"sub":"a0000000-0000-0000-0000-00000000000a"}', true);
+update public.raw_materials set batch_yield = null where id = 'e0000000-0000-0000-0000-0000000000c1';
+select is((select count(*) from public.recipe_lines where prepared_id is not null), 0::bigint,
+  'a material bought again has no batch recipe');
 reset role;
 
 select * from finish();

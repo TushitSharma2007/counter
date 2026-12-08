@@ -100,3 +100,31 @@ export function margin(revenuePaise: number, costPaise: number): Margin {
 export function percent(share: number): string {
   return `${String(Math.round(share * 100))}%`;
 }
+
+export interface BatchPlan {
+  /** Each input, scaled to the amount being made (rounded to 0.001, as the database stores it). */
+  uses: CostLine[];
+  /** What those inputs cost today, to the paisa. */
+  costPaise: number;
+  /** Cost per gram, millilitre or piece of what is made (unrounded). */
+  unitCostPaise: number;
+}
+
+/**
+ * Making `made` of something whose batch recipe (`lines`) makes `batchYield`: the inputs it takes
+ * and what it costs. Mirrors public.record_production.
+ */
+export function planBatch(
+  lines: readonly CostLine[],
+  batchYield: number,
+  made: number,
+  costPaisePerUnit: ReadonlyMap<string, number>,
+): BatchPlan {
+  if (!(batchYield > 0) || !(made > 0)) return { uses: [], costPaise: 0, unitCostPaise: 0 };
+  const scale = made / batchYield;
+  const uses = lines
+    .map((l) => ({ materialId: l.materialId, qty: Math.round(l.qty * scale * 1000) / 1000 }))
+    .filter((l) => l.qty > 0);
+  const exact = recipeCostExact(uses, costPaisePerUnit);
+  return { uses, costPaise: Math.round(exact), unitCostPaise: exact / made };
+}

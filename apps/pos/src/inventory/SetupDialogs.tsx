@@ -63,6 +63,12 @@ function MaterialBody({
   const [name, setName] = useState(material?.name ?? '');
   const [unit, setUnit] = useState<Unit>(material?.unit ?? 'g');
   const [low, setLow] = useState(material ? String(toBig(material.lowStockAt, material.unit)) : '');
+  const [made, setMade] = useState<'bought' | 'made'>(
+    material?.batchYield != null ? 'made' : 'bought',
+  );
+  const [batch, setBatch] = useState(
+    material?.batchYield != null ? String(toBig(material.batchYield, material.unit)) : '',
+  );
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
 
@@ -73,6 +79,7 @@ function MaterialBody({
       name,
       unit,
       lowStockAt: fromBig(Number(low || '0'), unit),
+      batchYield: made === 'made' ? fromBig(Number(batch || '0'), unit) : null,
     };
     const parsed = MaterialInput.safeParse(input);
     if (!parsed.success) {
@@ -124,8 +131,31 @@ function MaterialBody({
             setLow(e.target.value.replace(/[^\d.]/g, ''));
           }}
         />
+        <Segmented
+          label="Where it comes from"
+          value={made}
+          options={[
+            { value: 'bought', label: 'Bought' },
+            { value: 'made', label: 'Made here' },
+          ]}
+          onChange={setMade}
+        />
+        {made === 'made' ? (
+          <Input
+            label={`One batch makes (${bigUnit(unit)})`}
+            numeric
+            inputMode="decimal"
+            placeholder="e.g. 2"
+            value={batch}
+            onChange={(e) => {
+              setBatch(e.target.value.replace(/[^\d.]/g, ''));
+            }}
+          />
+        ) : null}
         <p className="text-sm text-ink-2">
-          Its cost is set from what you pay when you record a purchase.
+          {made === 'made'
+            ? 'Cold brew, syrups, sweet foam: give it a batch recipe, then record each batch you make. Its cost comes from what the batch uses.'
+            : 'Its cost is set from what you pay when you record a purchase.'}
         </p>
       </div>
     </DialogContent>

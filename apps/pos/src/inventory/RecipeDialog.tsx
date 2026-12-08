@@ -1,10 +1,10 @@
-import { saveRecipe, type Material, type RecipeLine } from '@repo/db';
+import { saveBatchRecipe, saveRecipe, type Material, type RecipeLine } from '@repo/db';
 import { Button, Dialog, DialogContent, formatINR, Icon, Input, Select } from '@repo/ui';
 import { Plus, X } from 'lucide-react';
 import { useState } from 'react';
 import { db } from '../lib/db.ts';
 import { margin, percent, recipeCost } from '@repo/pos-core';
-import { smallUnit } from '../lib/units.ts';
+import { costLabel, formatQty, smallUnit } from '../lib/units.ts';
 
 /** What gets a recipe: an item (or one of its sizes), or an add-on. */
 export interface RecipeTarget {
@@ -13,7 +13,13 @@ export interface RecipeTarget {
   pricePaise: number;
   /** The price without GST, when known: what food cost is worked out on. */
   netPaise?: number;
-  target: { itemId: string; variantId: string | null } | { modifierId: string };
+  target:
+    | { itemId: string; variantId: string | null }
+    | { modifierId: string }
+    /** A batch recipe: what one batch of a material made here uses. */
+    | { preparedId: string };
+  /** For a batch recipe: the material made, with how much one batch makes. */
+  batch?: Material;
 }
 
 interface Line {
@@ -87,6 +93,12 @@ function RecipeBody({
   const earns = target.netPaise ?? target.pricePaise;
   const m = margin(earns, cost);
   const isAddOn = 'modifierId' in target.target;
+  const batch = target.batch;
+  const batchYield = batch?.batchYield ?? 0;
+  // A batch uses only bought materials; a drink can use anything, batches included.
+  const choices = materials.filter(
+    (mat) => mat.isActive && (!batch || (mat.batchYield === null && mat.id !== batch.id)),
+  );
 
   const set = (i: number, patch: Partial<Line>) => {
     setLines(lines.map((l, j) => (j === i ? { ...l, ...patch } : l)));
@@ -98,9 +110,18 @@ function RecipeBody({
       return;
     }
     setBusy(true);
-    saveRecipe(db, orgId, target.target, parsed).then(onSaved, () => {
+    const t = target.target;
+    const saving =
+      'preparedId' in t
+        ? saveBatchRecipe(db, t.preparedId, parsed).then(() => undefined)
+        : saveRecipe(db, orgId, t, parsed);
+    saving.then(onSaved, (e: unknown) => {
       setBusy(false);
-      setError('Couldn’t save. Check your connection.');
+      setError(
+        e instanceof Error && 'preparedId' in t
+          ? e.message
+          : 'Couldn’t save. Check your connection.',
+      );
     });
   };
 
@@ -108,9 +129,11 @@ function RecipeBody({
     <DialogContent
       title={`Recipe: ${target.title}`}
       description={
-        isAddOn
-          ? 'Used on top of the item’s own recipe whenever this add-on is chosen.'
-          : 'What one of these uses. Stock is taken out when the bill syncs.'
+        batch
+          ? `What one batch (${formatQty(batchYield, batch.unit)}) uses. Each batch you record takes these out of stock.`
+          : isAddOn
+            ? 'Used on top of the item’s own recipe whenever this add-on is chosen.'
+            : 'What one of these uses. Stock is taken out when the bill syncs.'
       }
       size="lg"
       footer={
@@ -136,9 +159,7 @@ function RecipeBody({
                 value={line.materialId}
                 options={[
                   { value: '', label: 'Pick…' },
-                  ...materials
-                    .filter((mat) => mat.isActive)
-                    .map((mat) => ({ value: mat.id, label: mat.name })),
+                  ...choices.map((mat) => ({ value: mat.id, label: mat.name })),
                 ]}
                 onChange={(e) => {
                   set(i, { materialId: e.target.value });
@@ -183,8 +204,12 @@ function RecipeBody({
           Another material
         </Button>
         <p className="num mt-2 border-t border-line pt-3">
-          Costs <span className="font-semibold">{formatINR(cost, { decimals: 'always' })}</span>
-          {!isAddOn && target.pricePaise > 0 ? (
+          {batch ? 'A batch costs ' : 'Costs '}
+          <span className="font-semibold">{formatINR(cost, { decimals: 'always' })}</span>
+          {batch && batchYield > 0 && cost > 0 ? (
+            <span className="text-ink-2"> · {costLabel(cost / batchYield, batch.unit)}</span>
+          ) : null}
+          {!batch && !isAddOn && target.pricePaise > 0 ? (
             <span className="text-ink-2">
               {' '}
               of {formatINR(earns)}

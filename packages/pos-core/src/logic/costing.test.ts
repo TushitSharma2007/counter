@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   margin,
+  planBatch,
   ownLines,
   percent,
   priceWithoutGst,
@@ -77,5 +78,41 @@ describe('what a drink earns', () => {
     expect(margin(10_000, 4_000).tooHigh).toBe(true);
     expect(margin(0, 500)).toEqual({ profitPaise: -500, foodCost: null, tooHigh: true });
     expect(margin(0, 0).tooHigh).toBe(false);
+  });
+});
+
+describe('planBatch', () => {
+  const costs = new Map([
+    ['beans', 120],
+    ['sugar', 4.5],
+  ]);
+  const coldBrew = [
+    { materialId: 'beans', qty: 200 },
+    { materialId: 'sugar', qty: 30 },
+  ];
+
+  it('scales the batch recipe to what was made and costs it', () => {
+    const plan = planBatch(coldBrew, 2000, 1000, costs);
+    expect(plan.uses).toEqual([
+      { materialId: 'beans', qty: 100 },
+      { materialId: 'sugar', qty: 15 },
+    ]);
+    expect(plan.costPaise).toBe(12_068); // 100 g × ₹1.20 + 15 g × ₹0.045 = ₹120.68 (rounded)
+    expect(plan.unitCostPaise).toBeCloseTo(12.0675, 6);
+  });
+
+  it('rounds inputs as the database stores them', () => {
+    expect(planBatch([{ materialId: 'beans', qty: 200 }], 3000, 1000, costs).uses).toEqual([
+      { materialId: 'beans', qty: 66.667 },
+    ]);
+  });
+
+  it('makes nothing from nothing', () => {
+    expect(planBatch(coldBrew, 2000, 0, costs)).toEqual({
+      uses: [],
+      costPaise: 0,
+      unitCostPaise: 0,
+    });
+    expect(planBatch(coldBrew, 0, 500, costs).uses).toEqual([]);
   });
 });

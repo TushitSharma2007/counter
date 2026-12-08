@@ -113,3 +113,85 @@ test('a sale at the counter takes its recipe out of stock', async ({ page, brows
   await expect(laptop.getByRole('table', { name: 'Stock history' })).toContainText('Sold');
   await laptopContext.close();
 });
+
+test('a batch made in-house uses its inputs and is costed from them', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'back office: one run on a laptop');
+  const tag = String(Date.now()).slice(-5);
+  const beans = `Brew beans ${tag}`;
+  const brew = `Cold brew ${tag}`;
+  await ownerSignIn(page);
+  await page.getByRole('link', { name: /^Inventory/ }).click();
+  await page.getByRole('tab', { name: 'Materials' }).click();
+
+  // Beans, bought; cold brew, made here two litres at a time.
+  await page.getByRole('button', { name: 'Add material' }).click();
+  let material = page.getByRole('dialog', { name: 'Add a material' });
+  await material.getByLabel('Name').fill(beans);
+  await material.getByRole('radio', { name: /Weight/ }).click();
+  await material.getByRole('button', { name: 'Save' }).click();
+  await expect(material).toBeHidden();
+  await page.getByRole('button', { name: 'Add material' }).click();
+  material = page.getByRole('dialog', { name: 'Add a material' });
+  await material.getByLabel('Name').fill(brew);
+  await material.getByRole('radio', { name: /Volume/ }).click();
+  await material.getByRole('radio', { name: 'Made here' }).click();
+  await material.getByLabel('One batch makes (L)').fill('2');
+  await material.getByRole('button', { name: 'Save' }).click();
+  await expect(material).toBeHidden();
+  const brewRow = page
+    .getByRole('table', { name: 'Materials' })
+    .getByRole('row', { name: new RegExp(brew) });
+  await expect(brewRow).toContainText('Made here · 2 L a batch · no batch recipe');
+
+  // 1 kg of beans for ₹1,200 at Arera Colony.
+  await page.getByRole('button', { name: 'Purchase' }).click();
+  const purchase = page.getByRole('dialog', { name: 'Record a purchase' });
+  await purchase.getByLabel('Outlet').selectOption({ label: 'Arera Colony' });
+  await purchase.getByLabel('Material 1', { exact: true }).selectOption({ label: beans });
+  await purchase.getByLabel('Qty (kg)').fill('1');
+  await purchase.getByLabel('Amount').fill('1200');
+  await purchase.getByRole('button', { name: 'Add ₹1,200 to stock' }).click();
+  await expect(purchase).toBeHidden();
+
+  // One batch takes 200 g of beans: ₹240 for 2 L, ₹120 a litre.
+  await brewRow.getByRole('button', { name: 'Batch recipe' }).click();
+  const recipe = page.getByRole('dialog', { name: `Recipe: ${brew}` });
+  await expect(
+    recipe.getByLabel('Material 1', { exact: true }).locator('option', { hasText: brew }),
+  ).toHaveCount(0);
+  await recipe.getByLabel('Material 1', { exact: true }).selectOption({ label: beans });
+  await recipe.getByLabel('Qty (g)').fill('200');
+  await expect(recipe).toContainText('A batch costs ₹240.00');
+  await expect(recipe).toContainText('₹120/L');
+  await recipe.getByRole('button', { name: 'Save recipe' }).click();
+  await expect(recipe).toBeHidden();
+  await expect(brewRow).not.toContainText('no batch recipe');
+  await expect(brewRow).toContainText('₹120/L');
+
+  // Half a batch made at Arera Colony.
+  await page.getByRole('combobox', { name: 'Outlet' }).selectOption({ label: 'Arera Colony' });
+  await page.getByRole('button', { name: 'Make a batch' }).click();
+  const make = page.getByRole('dialog', { name: 'Make a batch' });
+  await make.getByLabel('What was made').selectOption({ label: brew });
+  await expect(make.getByLabel('How much (L)')).toHaveValue('2');
+  await make.getByLabel('How much (L)').fill('1');
+  await expect(make.getByRole('table', { name: 'What the batch uses' })).toContainText(
+    `${beans}100 g1 kg`,
+  );
+  await expect(make).toContainText('Costs ₹120');
+  await page.screenshot({ path: shot('inventory-batch', 'desktop'), fullPage: true });
+  await make.getByRole('button', { name: 'Record batch' }).click();
+  await expect(make).toBeHidden();
+  await expect(page.getByText(`1 L of ${brew} made`).first()).toBeVisible();
+
+  await page.getByRole('tab', { name: /^Stock/ }).click();
+  const stock = page.getByRole('table', { name: 'Stock' });
+  await expect(stock.getByRole('row', { name: new RegExp(brew) })).toContainText('1 L');
+  await expect(stock.getByRole('row', { name: new RegExp(beans) })).toContainText('900 g');
+  await page.getByRole('tab', { name: 'History' }).click();
+  const history = page.getByRole('table', { name: 'Stock history' });
+  await expect(history.getByRole('row', { name: new RegExp(brew) }).first()).toContainText('Made');
+  await expect(history.getByRole('row', { name: new RegExp(beans) }).first()).toContainText(
+    `Used in a batch · Made ${brew}`,
+  );
+});
