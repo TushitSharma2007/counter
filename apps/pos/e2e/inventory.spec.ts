@@ -24,7 +24,7 @@ test('a sale at the counter takes its recipe out of stock', async ({ page, brows
   await expect(laptop.getByRole('table', { name: 'Materials' })).toContainText(beans);
 
   // An Espresso uses 18 g.
-  await laptop.getByRole('tab', { name: 'Recipes' }).click();
+  await laptop.getByRole('tab', { name: 'Recipes & cost' }).click();
   await laptop.getByRole('button', { name: 'Espresso', exact: true }).click();
   const recipe = laptop.getByRole('dialog', { name: 'Recipe: Espresso' });
   await recipe.getByLabel('Material 1', { exact: true }).selectOption({ label: beans });
@@ -72,14 +72,30 @@ test('a sale at the counter takes its recipe out of stock', async ({ page, brows
     await laptop.reload();
     await expect(row).toContainText('1.98 kg', { timeout: 2_000 });
   }).toPass({ timeout: 30_000 });
-  await laptop.getByRole('tab', { name: 'Recipes' }).click();
+  await laptop.getByRole('tab', { name: 'Recipes & cost' }).click();
   await expect(
     laptop
       .getByRole('table', { name: 'Recipes' })
       .getByRole('row', { name: /^Espresso / })
       .first(),
   ).toContainText('₹21.60');
+  // ₹99 includes 5% GST: ₹94.29 is the café's; ₹21.60 of that is 23%.
+  const espresso = laptop
+    .getByRole('table', { name: 'Recipes' })
+    .getByRole('row', { name: /^Espresso / })
+    .first();
+  await expect(espresso).toContainText('₹94.29');
+  await expect(espresso).toContainText('23%');
   await laptop.screenshot({ path: shot('inventory-recipes', 'desktop'), fullPage: true });
+
+  // Profit by item: today's Espresso, with what its stock cost.
+  await laptop.getByRole('tab', { name: 'Profit by item' }).click();
+  await laptop.getByRole('radio', { name: 'Today' }).click();
+  await expect(
+    laptop.getByRole('table', { name: 'Profit by item' }).getByRole('row', { name: /^Espresso / }),
+  ).toBeVisible();
+  await expect(laptop.getByText('Gross profit')).toBeVisible();
+  await laptop.screenshot({ path: shot('inventory-profit', 'desktop'), fullPage: true });
 
   // A count finds 1.5 kg: stock follows, and the history says why.
   await laptop.getByRole('button', { name: 'Count' }).click();

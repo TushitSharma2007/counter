@@ -347,3 +347,41 @@ export async function listPurchases(
     note: p.note,
   }));
 }
+
+export interface ItemProfit {
+  itemId: string | null;
+  name: string;
+  variantName: string | null;
+  qty: number;
+  /** After discounts, without GST. */
+  revenuePaise: number;
+  /** What the stock each sale used cost at the time. */
+  costPaise: number;
+  /** Sold with no recipe, so with no cost counted. */
+  uncostedQty: number;
+}
+
+const ItemProfitRow = z.object({
+  itemId: z.string().nullable(),
+  name: z.string(),
+  variantName: z.string().nullable(),
+  qty: z.number(),
+  revenuePaise: z.number(),
+  costPaise: z.number(),
+  uncostedQty: z.number(),
+});
+
+/** Profit by item and size over business days [from, to], at one outlet or all. */
+export async function fetchItemProfit(
+  db: Db,
+  { orgId, from, to, outletId }: { orgId: string; from: string; to: string; outletId?: string },
+): Promise<ItemProfit[]> {
+  const { data, error } = await db.rpc('item_profit', {
+    p_org: orgId,
+    p_from: from,
+    p_to: to,
+    ...(outletId ? { p_outlet: outletId } : {}),
+  });
+  if (error) throw error;
+  return z.array(ItemProfitRow).parse(data);
+}

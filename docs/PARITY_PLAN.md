@@ -67,7 +67,7 @@ Key: **Have** = built and live · **Part** = partly built · **New** = to build.
 | Menu, item on/off, tax, discount presets | Have, except **discount presets** (named discounts such as "Staff 20%") |
 | Counter management (several billing counters per outlet) | Have (one device = one counter, own bill series) |
 | Inventory: raw materials, recipes, auto deduction | Have: recipes per item, per size and per add-on; stock taken out when a bill syncs |
-| **Cost management** | Part. Cost per movement exists. Add a **recipe cost and margin per item** (₹ cost, food-cost %) and a cost-of-sales report |
+| **Cost management** | Have (built 8 Dec): cost, price without GST, profit and food cost % per item and size, flags for no recipe and over 35%; **profit by item** from real sales, costed with the stock cost at the moment of sale |
 | SOP per menu item | **New**: preparation steps (text) stored with the recipe and shown on the KOT/kitchen view |
 | Production execution (raw → semi-finished, e.g. cold brew concentrate, syrups) | **New**: intermediate items with their own recipes; producing them moves stock |
 | Opening–closing stock report | **New**: per material and per day: opening, purchased, used by sales, wasted, transferred, expected closing, counted, difference |
@@ -151,7 +151,7 @@ Switching it on (once, by the seller):
 2. **Save (unpaid) bills, due payments, advance orders, edit a paid bill** (built 7 Dec). Delivery address and riders dropped: deliveries go through Zomato and Swiggy (§11).
 3. **Day close v2** (built 8 Dec): denomination count, POS vs actual per mode, withdrawals and top-ups, expenses paid from the drawer.
 4. **Inventory v2:**
-   - recipe cost and margins;
+   - recipe cost and margins (built 8 Dec);
    - SOPs;
    - production (semi-finished items);
    - opening–closing stock;

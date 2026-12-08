@@ -1045,14 +1045,14 @@ isOneToOne: true
                   ]
                 },"stock_movements": {
                   Row: {
-                    "business_date": string,"created_at": string,"created_by": string | null,"id": string,"kind": string,"order_id": string | null,"org_id": string,"outlet_id": string,"purchase_id": string | null,"qty": number,"raw_material_id": string,"reason": string | null,"transfer_id": string | null,"unit_cost_paise": number
+                    "business_date": string,"created_at": string,"created_by": string | null,"id": string,"kind": string,"order_id": string | null,"order_item_id": string | null,"org_id": string,"outlet_id": string,"purchase_id": string | null,"qty": number,"raw_material_id": string,"reason": string | null,"transfer_id": string | null,"unit_cost_paise": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "business_date"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"kind": string,"order_id"?: string | null,"org_id": string,"outlet_id": string,"purchase_id"?: string | null,"qty": number,"raw_material_id": string,"reason"?: string | null,"transfer_id"?: string | null,"unit_cost_paise"?: number
+                    "business_date"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"kind": string,"order_id"?: string | null,"order_item_id"?: string | null,"org_id": string,"outlet_id": string,"purchase_id"?: string | null,"qty": number,"raw_material_id": string,"reason"?: string | null,"transfer_id"?: string | null,"unit_cost_paise"?: number
                   }
                   Update: {
-                    "business_date"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"kind"?: string,"order_id"?: string | null,"org_id"?: string,"outlet_id"?: string,"purchase_id"?: string | null,"qty"?: number,"raw_material_id"?: string,"reason"?: string | null,"transfer_id"?: string | null,"unit_cost_paise"?: number
+                    "business_date"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"kind"?: string,"order_id"?: string | null,"order_item_id"?: string | null,"org_id"?: string,"outlet_id"?: string,"purchase_id"?: string | null,"qty"?: number,"raw_material_id"?: string,"reason"?: string | null,"transfer_id"?: string | null,"unit_cost_paise"?: number
                   }
                   Relationships: [
                     {
@@ -1324,6 +1324,9 @@ isOneToOne: false
                            },
 "hq_update_cafe":
 { Args: { "p": Json }; Returns: undefined
+                           },
+"item_profit":
+{ Args: { "p_from": string,"p_org": string,"p_outlet"?: string,"p_to": string }; Returns: Json
                            },
 "list_staff":
 { Args: { "p_org_id": string }; Returns: Json

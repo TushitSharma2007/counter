@@ -3,13 +3,16 @@ import { Button, Dialog, DialogContent, formatINR, Icon, Input, Select } from '@
 import { Plus, X } from 'lucide-react';
 import { useState } from 'react';
 import { db } from '../lib/db.ts';
-import { recipeCost, smallUnit } from '../lib/units.ts';
+import { margin, percent, recipeCost } from '@repo/pos-core';
+import { smallUnit } from '../lib/units.ts';
 
 /** What gets a recipe: an item (or one of its sizes), or an add-on. */
 export interface RecipeTarget {
   title: string;
   /** Selling price, to show the margin. */
   pricePaise: number;
+  /** The price without GST, when known: what food cost is worked out on. */
+  netPaise?: number;
   target: { itemId: string; variantId: string | null } | { modifierId: string };
 }
 
@@ -81,7 +84,8 @@ function RecipeBody({
     .filter((l) => l.materialId && Number(l.qty) > 0)
     .map((l) => ({ materialId: l.materialId, qty: Number(l.qty) }));
   const cost = recipeCost(parsed, costs);
-  const margin = target.pricePaise > 0 ? 1 - cost / target.pricePaise : 0;
+  const earns = target.netPaise ?? target.pricePaise;
+  const m = margin(earns, cost);
   const isAddOn = 'modifierId' in target.target;
 
   const set = (i: number, patch: Partial<Line>) => {
@@ -183,8 +187,11 @@ function RecipeBody({
           {!isAddOn && target.pricePaise > 0 ? (
             <span className="text-ink-2">
               {' '}
-              of {formatINR(target.pricePaise)} · {Math.round(margin * 100)}% left before tax and
-              expenses
+              of {formatINR(earns)}
+              {target.netPaise !== undefined && target.netPaise !== target.pricePaise
+                ? ' without GST'
+                : ''}
+              {m.foodCost === null ? '' : ` · food cost ${percent(m.foodCost)}`}
             </span>
           ) : null}
         </p>

@@ -32,10 +32,5 @@ export function costLabel(costPaisePerUnit: number, unit: Unit): string {
   return `${formatINR(Math.round(costPaisePerUnit * BIG[unit].factor))}/${BIG[unit].label}`;
 }
 
-/** Cost of a recipe, in paise. */
-export function recipeCost(
-  lines: { materialId: string; qty: number }[],
-  costs: Map<string, number>,
-): number {
-  return Math.round(lines.reduce((sum, l) => sum + l.qty * (costs.get(l.materialId) ?? 0), 0));
-}
+/** Cost of a recipe, in paise (kept here for older imports; the logic is in pos-core). */
+export { recipeCost } from '@repo/pos-core';

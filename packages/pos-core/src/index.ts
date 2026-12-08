@@ -96,3 +96,18 @@ export {
   type RunningOrderHeader,
   type TakeOff,
 } from './logic/kot.ts';
+export {
+  FOOD_COST_WARN,
+  margin,
+  ownLines,
+  percent,
+  priceWithoutGst,
+  recipeCost,
+  recipeCostExact,
+  usedLines,
+  type CostLine,
+  type Margin,
+  type RecipeTarget,
+  type StoredRecipeLine,
+  type TaxSetting,
+} from './logic/costing.ts';

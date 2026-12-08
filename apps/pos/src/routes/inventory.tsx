@@ -38,6 +38,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, Link, redirect } from '@tanstack/react-router';
 import { ArrowLeft, ArrowRightLeft, ClipboardCheck, PackagePlus, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
+import { CostingTable } from '../inventory/CostingTable.tsx';
+import { ProfitTab } from '../inventory/ProfitTab.tsx';
 import { RecipeDialog, type RecipeTarget } from '../inventory/RecipeDialog.tsx';
 import { MaterialDialog, VendorDialog } from '../inventory/SetupDialogs.tsx';
 import { StockDialog, type StockMode } from '../inventory/StockDialog.tsx';
@@ -46,7 +48,7 @@ import { db } from '../lib/db.ts';
 import { loadDevice } from '../lib/device.ts';
 import { requireBackOffice } from '../lib/subscription.ts';
 import { ago } from '../lib/time.ts';
-import { costLabel, formatQty, recipeCost, toBig } from '../lib/units.ts';
+import { costLabel, formatQty, toBig } from '../lib/units.ts';
 
 // Inventory (CLAUDE.md §5 item 7). PC first. Owners set up materials and recipes; owners and
 // managers buy, count, waste and move stock at their outlets.
@@ -144,7 +146,6 @@ function InventoryPage() {
   const here = (stock.data ?? []).filter((s) => s.outletId === outlet);
   const low = here.filter((s) => s.isLow && s.lowStockAt > 0);
   const value = here.reduce((s, r) => s + Math.max(0, r.valuePaise), 0);
-  const costs = new Map((materials.data ?? []).map((m) => [m.id, m.costPaisePerUnit]));
   const lines = recipes.data ?? [];
   const linesFor = (t: RecipeTarget['target']) =>
     lines.filter((l) =>
@@ -153,7 +154,6 @@ function InventoryPage() {
         : l.itemId === t.itemId && l.variantId === t.variantId,
     );
   const outletName = (id: string) => outlets.data?.find((o) => o.id === id)?.name ?? '';
-  const groups = Object.values(menu.data?.modifierGroups ?? {});
 
   return (
     <div className="flex min-h-dvh flex-col bg-canvas">
@@ -229,7 +229,8 @@ function InventoryPage() {
               <TabsTrigger value="stock">
                 Stock{low.length > 0 ? ` (${String(low.length)} low)` : ''}
               </TabsTrigger>
-              <TabsTrigger value="recipes">Recipes</TabsTrigger>
+              <TabsTrigger value="recipes">Recipes &amp; cost</TabsTrigger>
+              <TabsTrigger value="profit">Profit by item</TabsTrigger>
               <TabsTrigger value="materials">Materials</TabsTrigger>
               <TabsTrigger value="purchases">Purchases</TabsTrigger>
               <TabsTrigger value="history">History</TabsTrigger>
@@ -306,119 +307,27 @@ function InventoryPage() {
           </TabsContent>
 
           <TabsContent value="recipes">
-            <div className="flex flex-col gap-4">
-              <p className="text-ink-2">
-                What each item uses. When a bill syncs, these come out of that outlet&rsquo;s stock.
-                {isOwner ? '' : ' Only the owner can change recipes.'}
-              </p>
-              <Table aria-label="Recipes">
-                <THead>
-                  <Tr>
-                    <Th>Item</Th>
-                    <Th>Uses</Th>
-                    <Th numeric>Cost</Th>
-                    <Th numeric>Price</Th>
-                    <Th numeric>Margin</Th>
-                  </Tr>
-                </THead>
-                <TBody>
-                  {(menu.data?.items ?? []).flatMap((item) => {
-                    const targets = [
-                      {
-                        title: item.variants.length > 0 ? `${item.name} (all sizes)` : item.name,
-                        pricePaise: item.basePricePaise,
-                        target: { itemId: item.id, variantId: null },
-                      },
-                      ...item.variants.map((v) => ({
-                        title: `${item.name} (${v.name})`,
-                        pricePaise: v.basePricePaise,
-                        target: { itemId: item.id, variantId: v.id },
-                      })),
-                    ];
-                    return targets.map((t) => {
-                      const own = linesFor(t.target);
-                      // A size without its own recipe uses the item's.
-                      const used =
-                        own.length > 0 || t.target.variantId === null
-                          ? own
-                          : linesFor(targets[0]?.target ?? t.target);
-                      const cost = recipeCost(used, costs);
-                      return (
-                        <Tr key={`${item.id}-${t.target.variantId ?? 'base'}`}>
-                          <Td>
-                            <button
-                              type="button"
-                              disabled={!isOwner}
-                              onClick={() => {
-                                setRecipeFor(t);
-                              }}
-                              className="text-left font-medium underline-offset-4 enabled:hover:underline"
-                            >
-                              {t.title}
-                            </button>
-                          </Td>
-                          <Td className="text-sm text-ink-2">
-                            {used.length === 0
-                              ? 'No recipe'
-                              : used
-                                  .map((l) => {
-                                    const m = materials.data?.find((x) => x.id === l.materialId);
-                                    return m ? `${m.name} ${formatQty(l.qty, m.unit)}` : '';
-                                  })
-                                  .join(', ')}
-                            {own.length === 0 && used.length > 0 ? ' (as all sizes)' : ''}
-                          </Td>
-                          <Td numeric>
-                            {used.length > 0 ? formatINR(cost, { decimals: 'always' }) : '—'}
-                          </Td>
-                          <Td numeric>{formatINR(t.pricePaise)}</Td>
-                          <Td numeric>
-                            {used.length > 0 && t.pricePaise > 0
-                              ? `${String(Math.round((1 - cost / t.pricePaise) * 100))}%`
-                              : '—'}
-                          </Td>
-                        </Tr>
-                      );
-                    });
-                  })}
-                </TBody>
-              </Table>
-              {groups.length > 0 ? (
-                <section aria-label="Add-on recipes" className="flex flex-col gap-2">
-                  <h2 className="font-semibold">Add-ons</h2>
-                  <ul className="flex flex-wrap gap-2">
-                    {groups.flatMap((g) =>
-                      g.options.map((o) => {
-                        const own = linesFor({ modifierId: o.id });
-                        return (
-                          <li key={o.id}>
-                            <button
-                              type="button"
-                              disabled={!isOwner}
-                              onClick={() => {
-                                setRecipeFor({
-                                  title: o.name,
-                                  pricePaise: o.pricePaise,
-                                  target: { modifierId: o.id },
-                                });
-                              }}
-                              className="h-10 rounded-md border border-line-strong bg-surface px-3 text-sm enabled:active:bg-sunken"
-                            >
-                              {o.name}
-                              <span className="ml-2 text-ink-2">
-                                {own.length > 0
-                                  ? formatINR(recipeCost(own, costs), { decimals: 'always' })
-                                  : 'No recipe'}
-                              </span>
-                            </button>
-                          </li>
-                        );
-                      }),
-                    )}
-                  </ul>
-                </section>
-              ) : null}
-            </div>
+            <CostingTable
+              menu={menu.data}
+              lines={lines}
+              materials={materials.data ?? []}
+              tax={{
+                gstScheme: context.data?.org.gstScheme ?? 'regular',
+                pricesIncludeTax: context.data?.org.pricesIncludeTax ?? true,
+              }}
+              isOwner={isOwner}
+              onEdit={setRecipeFor}
+            />
+          </TabsContent>
+
+          <TabsContent value="profit">
+            <ProfitTab
+              orgId={orgId}
+              outletId={outlet}
+              outletName={outletName(outlet)}
+              today={today}
+              canSeeAll={isOwner && (outlets.data?.length ?? 0) > 1}
+            />
           </TabsContent>
 
           <TabsContent value="materials">

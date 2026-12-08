@@ -108,6 +108,7 @@ export {
   type ProfitAndLoss,
 } from './expenses.ts';
 export {
+  fetchItemProfit,
   fetchStock,
   listMaterials,
   listMovements,
@@ -127,6 +128,7 @@ export {
   TransferInput,
   UNITS,
   VendorInput,
+  type ItemProfit,
   type Material,
   type Movement,
   type MovementKind,
