@@ -17,6 +17,14 @@ test('the owner reads reports by day, item and GST, and downloads a CSV', async 
   await expect(figures).toContainText('Sales');
   await expect(figures).toContainText('GST collected');
 
+  // The one-page summary opens first.
+  const summary = page.getByRole('region', { name: 'Summary' });
+  await expect(summary.getByRole('region', { name: 'Sales' })).toContainText('Average bill');
+  await expect(summary.getByRole('region', { name: 'How bills were paid' })).toContainText('Cash');
+  await expect(summary.getByRole('region', { name: 'Expenses' })).toBeVisible();
+  await page.screenshot({ path: shot('reports-summary', info.project.name), fullPage: true });
+
+  await page.getByRole('tab', { name: 'By day' }).click();
   const days = page.getByRole('table', { name: 'Sales by day' });
   await expect(days).toBeVisible();
   await expect(days).toContainText('Total');
@@ -42,4 +50,39 @@ test('the owner reads reports by day, item and GST, and downloads a CSV', async 
   const csv = await readFile(await download.path(), 'utf8');
   expect(csv.split('\r\n')[0]).toBe('﻿Item,Category,Qty,At menu price,Discounts,Net sales');
   expect(csv).toMatch(/\d+\.\d{2}/);
+});
+
+test('reports download as Excel: one table, or the whole report', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'downloads: one run on a laptop');
+  await ownerSignIn(page);
+  await page.getByRole('link', { name: /^Reports/ }).click();
+  await page.getByRole('radio', { name: 'Today' }).click();
+
+  await page.getByRole('tab', { name: 'Counters' }).click();
+  await expect(page.getByRole('table', { name: 'Sales by counter' })).toContainText('Arera Colony');
+  await page.getByRole('tab', { name: 'Order types' }).click();
+  await expect(page.getByRole('table', { name: 'Sales by order type' })).toBeVisible();
+
+  await page.getByRole('tab', { name: 'Items' }).click();
+  const [one] = await Promise.all([
+    page.waitForEvent('download'),
+    page
+      .getByRole('region', { name: 'Sales by item' })
+      .getByRole('button', { name: 'Excel' })
+      .click(),
+  ]);
+  expect(one.suggestedFilename()).toMatch(/^sales-by-item-.*\.xlsx$/);
+  const bytes = await readFile(await one.path());
+  expect(bytes.subarray(0, 2).toString()).toBe('PK');
+  expect(bytes.toString('latin1')).toContain('xl/worksheets/sheet1.xml');
+
+  const [whole] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Whole report in Excel' }).click(),
+  ]);
+  expect(whole.suggestedFilename()).toMatch(/^report-.*\.xlsx$/);
+  const book = (await readFile(await whole.path())).toString('latin1');
+  expect(book).toContain('<sheet name="Summary"');
+  expect(book).toContain('<sheet name="Sales by item"');
+  expect(book).toContain('<sheet name="Items taken off kitchen tickets"');
 });

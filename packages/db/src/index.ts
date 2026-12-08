@@ -95,7 +95,12 @@ export {
 } from './subscription.ts';
 export type { Subscription, SubscriptionState } from './contracts/hq.ts';
 export { fetchSalesSummary, watchBills, type SalesSummary } from './dashboard.ts';
-export { fetchSalesReport, type SalesReport } from './reports.ts';
+export {
+  fetchReportExtras,
+  fetchSalesReport,
+  type ReportExtras,
+  type SalesReport,
+} from './reports.ts';
 export {
   EXPENSE_CATEGORIES,
   ExpenseInput,

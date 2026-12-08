@@ -1444,6 +1444,9 @@ isOneToOne: false
 "register_device":
 { Args: { "p_label": string,"p_outlet_id": string }; Returns: Json
                            },
+"report_extras":
+{ Args: { "p_from": string,"p_org": string,"p_outlet"?: string,"p_to": string }; Returns: Json
+                           },
 "revoke_device":
 { Args: { "p_device_id": string }; Returns: undefined
                            },

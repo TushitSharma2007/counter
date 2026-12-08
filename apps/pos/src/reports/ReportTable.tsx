@@ -1,36 +1,27 @@
 import { Button, Icon, Table, TBody, Td, Th, THead, Tr } from '@repo/ui';
-import { Download, Printer } from 'lucide-react';
+import { Download, FileSpreadsheet, Printer } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { downloadCsv, type Cell } from '../lib/csv.ts';
+import { downloadCsv } from '../lib/csv.ts';
+import { downloadXlsx } from '../lib/xlsx.ts';
+import { tableSheet, type TableSpec } from './sheet.ts';
 
-export interface Column<T> {
-  label: string;
-  numeric?: boolean;
-  /** On screen and on paper. */
-  show: (row: T) => ReactNode;
-  /** In the CSV (amounts as plain rupees). */
-  csv: (row: T) => Cell;
-}
+export type { Column } from './sheet.ts';
 
-/** One report as a table, the same columns on screen, in the CSV and on the printed page. */
+/** One report as a table: the same columns on screen, on paper, in the CSV and in Excel. */
 export function ReportTable<T>({
-  title,
-  rows,
-  columns,
-  total,
-  filename,
-  empty,
+  spec,
+  heading,
+  range,
   onPrint,
 }: {
-  title: string;
-  rows: T[];
-  columns: Column<T>[];
-  /** A totals row under the table, one cell per column. */
-  total?: ReactNode[];
-  filename: string;
-  empty: string;
+  spec: TableSpec<T>;
+  /** The business, then the outlet and dates: the top of printed pages and workbooks. */
+  heading: string[];
+  /** Appended to file names, e.g. "2026-12-01-to-2026-12-07". */
+  range: string;
   onPrint: (node: ReactNode) => void;
 }) {
+  const { title, rows, columns, total } = spec;
   const table = (
     <Table aria-label={title}>
       <THead>
@@ -54,7 +45,7 @@ export function ReportTable<T>({
         ))}
         {total ? (
           <Tr className="border-t border-line-strong font-semibold">
-            {total.map((cell, i) => (
+            {total.show.map((cell, i) => (
               <Td key={i} numeric={columns[i]?.numeric ?? false}>
                 {cell}
               </Td>
@@ -75,8 +66,19 @@ export function ReportTable<T>({
             variant="secondary"
             disabled={rows.length === 0}
             onClick={() => {
+              downloadXlsx(`${spec.file}-${range}.xlsx`, [tableSheet(spec, heading)]);
+            }}
+          >
+            <Icon icon={FileSpreadsheet} size={16} />
+            Excel
+          </Button>
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={rows.length === 0}
+            onClick={() => {
               downloadCsv(
-                filename,
+                `${spec.file}-${range}.csv`,
                 columns.map((c) => c.label),
                 rows.map((row) => columns.map((c) => c.csv(row))),
               );
@@ -98,7 +100,7 @@ export function ReportTable<T>({
           </Button>
         </div>
       </div>
-      {rows.length === 0 ? <p className="py-6 text-ink-2">{empty}</p> : table}
+      {rows.length === 0 ? <p className="py-6 text-ink-2">{spec.empty}</p> : table}
     </section>
   );
 }

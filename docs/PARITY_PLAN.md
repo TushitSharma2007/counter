@@ -78,20 +78,18 @@ Key: **Have** = built and live · **Part** = partly built · **New** = to build.
 
 - **Have:**
   - category summary, item summary, sales summary (bill-wise), employee (staff-wise) summary, payment mix, hourly;
-  - discount report, void report, GST summary.
+  - discount report, void report, GST summary;
+  - **built 9 Dec:** executive sales report (the Summary tab: sales, payment modes with dues and advances, money received outside bills, order types, cash in drawers, expenses, items taken off tickets), variation summary (Sizes), counter (device) summary, order-type summary, cancelled KOTs (every item taken off a sent ticket, with who and why).
 - **New:**
   - order report (order-wise status and collection);
-  - **executive sales report** (one page: sales, orders, average bill, payment modes, discounts, cancellations, expenses, cash position);
   - group summary;
-  - **variation summary** (sizes sold);
   - cover/pax summary (dine-in);
   - tip summary;
-  - counter (device) summary;
   - locality-wise summary;
   - NC (no-charge) items and price-changed-at-billing list;
-  - assignee (delivery) summary;
-  - cancelled KOTs.
-- **All reports:** time-wise view, print, and Excel export (xlsx, not only CSV).
+  - assignee (delivery) summary.
+  - Pax, tips, localities, no-charge items and delivery assignees aren't recorded at billing yet, so these wait until billing captures them.
+- **All reports:** time-wise view, print, CSV and **Excel (built 9 Dec)**: every table downloads as .xlsx (numbers stay numbers, amounts formatted, header frozen), and "Whole report in Excel" gives one workbook with a sheet per table, the Summary first. The writer is our own (`apps/pos/src/lib/xlsx.ts`, no dependency).
 
 ## 7. The Excel workbook, built in (to confirm with the café)
 
@@ -158,7 +156,7 @@ Switching it on (once, by the seller):
    - cup closing;
    - indent;
    - central store.
-5. **Reports v2:** the full list in §6, xlsx export, executive report.
+5. **Reports v2:** the full list in §6, xlsx export, executive report (built 9 Dec: Summary, Sizes, Counters, Order types, Taken off KOTs, Excel).
 6. **Automation:** scheduled daily summary (built 8 Dec) (email + Telegram now; WhatsApp when the API is set up) and Google Sheets sync.
 7. **Tables map, split bill, discount presets, feedback, customer display, captain role, Hindi.**
 
