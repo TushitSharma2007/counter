@@ -186,7 +186,12 @@ function Billing({
 
   /** This device has a KOT printer: KOT & Print shows, and changes to sent items print too. */
   const [kotPrinter, setKotPrinter] = useState(printsKots);
-  const printKot = (kot: Kot, order: Cart, kotChange?: Kot['changes'][number]) => {
+  const printKot = (
+    kot: Kot,
+    order: Cart,
+    kotChange?: Kot['changes'][number],
+    duplicate = false,
+  ) => {
     const width = savedPaperWidth();
     print(
       <KotSlip
@@ -197,6 +202,8 @@ function Billing({
         }}
         outletName={outletName}
         {...(kotChange ? { change: kotChange } : {})}
+        duplicate={duplicate}
+        width={width}
       />,
       width,
     );
@@ -555,7 +562,7 @@ function Billing({
               ...(activeKots.some((k) => !k.cancelled)
                 ? {
                     onReprint: () => {
-                      for (const k of activeKots.filter((x) => !x.cancelled)) printKot(k, cart);
+                      for (const k of activeKots.filter((x) => !x.cancelled)) printKot(k, cart, undefined, true);
                     },
                   }
                 : {}),
@@ -912,7 +919,7 @@ function Billing({
               setPrintsKots(on);
             }}
             onPrintKots={(entry) => {
-              for (const k of entry.kots.filter((x) => !x.cancelled)) printKot(k, entry.cart);
+              for (const k of entry.kots.filter((x) => !x.cancelled)) printKot(k, entry.cart, undefined, true);
             }}
           />
           <KitchenChangeDialog

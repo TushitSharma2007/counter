@@ -61,7 +61,11 @@ function Kitchen() {
           { label: 'Lock', icon: Lock, onClick: () => void lock() },
         ]}
         onPrint={({ kot, order }) => {
-          print(<KotSlip kot={kot} order={order} outletName={outletName} />, savedPaperWidth());
+          const width = savedPaperWidth();
+          print(
+            <KotSlip kot={kot} order={order} outletName={outletName} width={width} />,
+            width,
+          );
         }}
         banner={
           actor.mode === 'offline' ? (
