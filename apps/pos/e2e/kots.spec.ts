@@ -10,7 +10,7 @@ test('a counter sends KOTs, changes one, the kitchen sees it live, and the bill 
   const project = info.project.name;
   test.skip(project === 'phone', 'Counter and kitchen screens are tablet/PC screens');
   // A table nobody else used, so earlier runs' tickets never get in the way.
-  const table = `4${String(Date.now()).slice(-3)}`;
+  const table = `4${String(Date.now()).slice(-6)}`;
   const add = (item: string) => page.getByRole('button', { name: new RegExp(`^${item},`) }).click();
 
   // The counter: a dine-in order sent to the kitchen, then parked under Running.
@@ -91,4 +91,63 @@ test('a counter sends KOTs, changes one, the kitchen sees it live, and the bill 
   await page.getByRole('button', { name: 'Billing' }).click();
   await expect(page).toHaveURL(/\/counter$/);
   await kitchenContext.close();
+});
+
+test('the counter prints a bill before payment, a KOT with its slip, and a KOT again', async ({
+  page,
+}, info) => {
+  const project = info.project.name;
+  test.skip(project === 'phone', 'Counter screens are tablet/PC screens here');
+  await page.addInitScript(() => {
+    const w = window as unknown as { printed: string[] };
+    w.printed = [];
+    window.print = () => {
+      w.printed.push(document.getElementById('print-root')?.innerText ?? '');
+      window.dispatchEvent(new Event('afterprint'));
+    };
+  });
+  const printed = () => page.evaluate(() => (window as unknown as { printed: string[] }).printed);
+  const table = `5${String(Date.now()).slice(-6)}`;
+  const add = (item: string) => page.getByRole('button', { name: new RegExp(`^${item},`) }).click();
+
+  await registerTablet(page);
+  await pinIn(page, 'Priya Sharma', '1357');
+  await startDay(page);
+  const bill = page.getByRole('complementary', { name: 'Bill' });
+  await bill.getByRole('radio', { name: 'Dine-in' }).click();
+  await bill.getByPlaceholder('e.g. 4').fill(table);
+  await add('Veg Puff');
+  await add('Masala Chai');
+
+  await page.screenshot({ path: shot('kot-print-buttons', project) });
+
+  // The customer asks for the bill: it prints with no number, marked not paid.
+  await bill.getByRole('button', { name: 'Print bill' }).click();
+  await expect.poll(async () => (await printed()).length).toBe(1);
+  const draft = (await printed())[0] ?? '';
+  expect(draft).toContain('not paid yet');
+  expect(draft).toContain('Veg Puff');
+  expect(draft).not.toMatch(/\/\d{4}\/\d{6}/);
+
+  // KOT & Print sends it and prints the slip.
+  await bill.getByRole('button', { name: 'KOT & Print' }).click();
+  await expect(page.getByText('KOT 1 sent', { exact: true })).toBeVisible();
+  await expect.poll(async () => (await printed()).length).toBe(2);
+  expect((await printed())[1]).toContain('Masala Chai');
+
+  // A lost slip: print it again from Running orders.
+  await page.getByRole('button', { name: 'Running orders' }).click();
+  const runningSheet = page.getByRole('dialog', { name: 'Running orders' });
+  await runningSheet.getByRole('button', { name: 'Print KOT 1 again' }).first().click();
+  await expect.poll(async () => (await printed()).length).toBe(3);
+
+  // No printer at this counter: only KOT shows, and nothing prints.
+  await runningSheet.getByRole('switch', { name: 'KOT printer on this device' }).click();
+  await expect(runningSheet.getByRole('button', { name: 'Print KOT 1 again' })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await add('Veg Puff');
+  await expect(bill.getByRole('button', { name: 'KOT & Print' })).toHaveCount(0);
+  await bill.getByRole('button', { name: 'Send KOT' }).click();
+  await expect(page.getByText('KOT 2 sent', { exact: true })).toBeVisible();
+  expect(await printed()).toHaveLength(3);
 });

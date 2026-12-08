@@ -1,12 +1,12 @@
-// Whether this device prints a slip for every KOT it sends (a printer by the bar or kitchen).
-// Per device: one counter may have a kitchen printer, another not.
+// Whether this device prints KOT slips (a printer by the bar or kitchen). On unless switched off:
+// most counters print almost every KOT. Per device: one counter may have no printer.
 const KEY = 'counter.print-kots';
 
 export function printsKots(): boolean {
   try {
-    return localStorage.getItem(KEY) === '1';
+    return localStorage.getItem(KEY) !== '0';
   } catch {
-    return false;
+    return true;
   }
 }
 

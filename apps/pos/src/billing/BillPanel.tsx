@@ -17,6 +17,7 @@ import {
   Percent,
   Phone,
   Plus,
+  Printer,
   ReceiptText,
 } from 'lucide-react';
 import { ORDER_TYPES, PAYMENT_MODES } from './options.ts';
@@ -45,11 +46,17 @@ export interface BillPanelProps {
   title?: string;
   /** With kitchen tickets on at this outlet. */
   kitchen?: {
-    /** Send what's new on the bill to the kitchen. */
-    onSend: () => void;
+    /** Send what's new on the bill to the kitchen, with or without a printed slip. */
+    onSend: (print: boolean) => void;
     /** Sent items come off only through the kitchen ticket, with a reason. */
     onTakeOff: (key: string) => void;
+    /** This device has a KOT printer (on unless switched off under Running). */
+    printer: boolean;
+    /** The order on screen has KOTs: print them again. */
+    onReprint?: () => void;
   };
+  /** Print the bill as it stands, before payment, when the customer asks for it. */
+  onPrintBill?: () => void;
   /** A running or advance order is on screen: it is cancelled (with a reason), not cleared. */
   onCancelOrder?: () => void;
   /** Save the bill as an advance order for a later day. */
@@ -73,6 +80,7 @@ export function BillPanel({
   showTitle = true,
   title = 'New bill',
   kitchen,
+  onPrintBill,
   onCancelOrder,
   onAdvance,
   orderNote,
@@ -317,7 +325,46 @@ export function BillPanel({
           }}
         />
 
-        <div className="mt-3 flex gap-2">
+        {kitchen ? (
+          <div className="mt-3 flex gap-2">
+            <Button
+              size="lg"
+              disabled={unsent === 0}
+              onClick={() => {
+                kitchen.onSend(false);
+              }}
+              className="flex-1 px-3"
+              aria-label="Send KOT"
+            >
+              <Icon icon={ChefHat} size={18} />
+              KOT
+            </Button>
+            {kitchen.printer && (unsent > 0 || !kitchen.onReprint) ? (
+              <Button
+                size="lg"
+                disabled={unsent === 0}
+                onClick={() => {
+                  kitchen.onSend(true);
+                }}
+                className="flex-1 px-3 whitespace-nowrap"
+              >
+                <Icon icon={Printer} size={18} />
+                KOT &amp; Print
+              </Button>
+            ) : kitchen.printer && kitchen.onReprint ? (
+              <Button
+                size="lg"
+                onClick={kitchen.onReprint}
+                className="flex-1 px-3 whitespace-nowrap"
+              >
+                <Icon icon={Printer} size={18} />
+                Reprint KOT
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
+
+        <div className={cx('flex gap-2', kitchen ? 'mt-2' : 'mt-3')}>
           <Button size="lg" disabled={empty} onClick={onHold} className="px-3" aria-label="Hold">
             <Icon icon={PauseCircle} size={18} />
             <span className="hidden 2xl:inline">Hold</span>
@@ -333,16 +380,16 @@ export function BillPanel({
             <Icon icon={Percent} size={18} />
             <span className="hidden 2xl:inline">Discount</span>
           </Button>
-          {kitchen ? (
+          {onPrintBill ? (
             <Button
               size="lg"
-              disabled={unsent === 0}
-              onClick={kitchen.onSend}
+              disabled={empty}
+              onClick={onPrintBill}
               className="px-3"
-              aria-label="Send KOT"
+              aria-label="Print bill"
             >
-              <Icon icon={ChefHat} size={18} />
-              KOT
+              <Icon icon={Printer} size={18} />
+              <span className="hidden 2xl:inline">Bill</span>
             </Button>
           ) : null}
           <Button

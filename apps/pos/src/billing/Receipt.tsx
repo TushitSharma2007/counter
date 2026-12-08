@@ -43,11 +43,14 @@ export function Receipt({
   bill,
   context,
   voided,
+  unpaid,
   width = 80,
 }: {
   bill: OrderPayload;
   context: BillingContext;
   voided?: { reason: string };
+  /** Printed before payment, when the customer asks: no bill number yet, not a tax invoice. */
+  unpaid?: boolean;
   width?: PaperWidth;
 }) {
   // Worked out again from the bill itself, so a reprint is always the same bill.
@@ -64,7 +67,7 @@ export function Receipt({
 
   return (
     <article
-      aria-label={`Receipt ${bill.billNumber}`}
+      aria-label={unpaid ? 'Bill, not paid yet' : `Receipt ${bill.billNumber}`}
       className={cx(
         'bg-receipt text-receipt-ink',
         width === 58
@@ -79,7 +82,7 @@ export function Receipt({
         {address ? <p>{address}</p> : null}
         {context.org.gstin ? <p className="num">GSTIN {context.org.gstin}</p> : null}
         <p className="mt-1 font-bold tracking-wide uppercase">
-          {composition ? 'Bill of supply' : 'Tax invoice'}
+          {unpaid ? 'Bill · not paid yet' : composition ? 'Bill of supply' : 'Tax invoice'}
         </p>
         {voided ? (
           <p className="mt-1 border-2 border-receipt-ink py-0.5 text-[1.2em] font-bold">VOID</p>
@@ -87,7 +90,7 @@ export function Receipt({
       </header>
 
       <div className="my-2 border-t border-dashed border-receipt-ink" />
-      <Row label="Bill" value={bill.billNumber} strong />
+      {unpaid ? null : <Row label="Bill" value={bill.billNumber} strong />}
       <p>
         {when.format(new Date(bill.createdAt))} · {ORDER_TYPE[bill.orderType]}
       </p>
@@ -182,6 +185,11 @@ export function Receipt({
         </p>
       ) : null}
       {voided ? <p className="mt-1">Void: {voided.reason}</p> : null}
+      {unpaid ? (
+        <p className="mt-1 text-[0.9em]">
+          Not a tax invoice. Your bill, with its number, is given when you pay.
+        </p>
+      ) : null}
 
       <div className="my-2 border-t border-dashed border-receipt-ink" />
       <p className="text-center">Thank you! Visit again.</p>

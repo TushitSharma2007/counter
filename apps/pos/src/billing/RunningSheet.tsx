@@ -1,10 +1,9 @@
 import { minutesSince } from '@repo/pos-core';
-import { formatINR, PriceTag, Sheet, SheetContent, StatusPill, Switch } from '@repo/ui';
-import { useState } from 'react';
+import { Button, formatINR, Icon, PriceTag, Sheet, SheetContent, StatusPill, Switch } from '@repo/ui';
+import { Printer } from 'lucide-react';
 import { runningLabel } from '../kitchen/labels.ts';
 import { useNow } from '../lib/now.ts';
 import { collectAt } from './collect-at.ts';
-import { printsKots, setPrintsKots } from './print-kots.ts';
 import type { RunningEntry } from './running.ts';
 
 function kitchenSummary(entry: RunningEntry): {
@@ -35,6 +34,9 @@ export function RunningSheet({
   deviceId,
   onClose,
   onResume,
+  printing,
+  onPrintingChange,
+  onPrintKots,
 }: {
   open: boolean;
   entries: RunningEntry[];
@@ -42,8 +44,12 @@ export function RunningSheet({
   deviceId: string;
   onClose: () => void;
   onResume: (entry: RunningEntry) => void;
+  /** This device has a KOT printer. */
+  printing: boolean;
+  onPrintingChange: (on: boolean) => void;
+  /** Print an order's KOTs again (a lost or spoilt slip). */
+  onPrintKots: (entry: RunningEntry) => void;
 }) {
-  const [printing, setPrinting] = useState(printsKots);
   const now = useNow();
   // Orders for a later day (nothing in the kitchen yet) wait apart, soonest first.
   const isAdvance = (e: RunningEntry) =>
@@ -71,15 +77,12 @@ export function RunningSheet({
         footer={
           <Switch
             checked={printing}
-            onChange={(on) => {
-              setPrinting(on);
-              setPrintsKots(on);
-            }}
-            label="Print KOTs on this device"
+            onChange={onPrintingChange}
+            label="KOT printer on this device"
             text={
               printing
-                ? 'A slip prints for every KOT sent from here'
-                : 'KOTs show on the live view only'
+                ? 'KOT & Print prints a slip; KOT sends without one'
+                : 'No printer here: KOTs go to the live view only'
             }
           />
         }
@@ -106,6 +109,7 @@ export function RunningSheet({
                         deviceId={deviceId}
                         current={entry.id === currentId}
                         onResume={onResume}
+                        {...(printing ? { onPrint: onPrintKots } : {})}
                       />
                     ))}
                   </ul>
@@ -125,26 +129,28 @@ function Row({
   deviceId,
   current,
   onResume,
+  onPrint,
 }: {
   entry: RunningEntry;
   now: number;
   deviceId: string;
   current: boolean;
   onResume: (entry: RunningEntry) => void;
+  onPrint?: (entry: RunningEntry) => void;
 }) {
   const status = kitchenSummary(entry);
   const live = entry.kots.filter((k) => !k.cancelled);
   const mins = minutesSince(entry.header.openedAt, now);
   const who = entry.header.customerName ?? entry.header.customerPhone;
   return (
-    <li className="border-b border-line last:border-0">
+    <li className="flex items-center gap-2 border-b border-line last:border-0">
       <button
         type="button"
         disabled={current}
         onClick={() => {
           onResume(entry);
         }}
-        className="flex w-full items-center gap-3 py-3 text-left active:bg-sunken disabled:opacity-60"
+        className="flex min-w-0 flex-1 items-center gap-3 py-3 text-left active:bg-sunken disabled:opacity-60"
       >
         <div className="min-w-0 flex-1">
           <p className="flex items-center gap-2 font-semibold">
@@ -178,6 +184,18 @@ function Row({
         </div>
         <PriceTag paise={entry.totalPaise} />
       </button>
+      {onPrint && live.length > 0 ? (
+        <Button
+          variant="ghost"
+          onClick={() => {
+            onPrint(entry);
+          }}
+          className="h-12 w-12 shrink-0 px-0"
+          aria-label={`Print ${live.map((k) => `KOT ${String(k.seq)}`).join(', ')} again`}
+        >
+          <Icon icon={Printer} size={18} />
+        </Button>
+      ) : null}
     </li>
   );
 }

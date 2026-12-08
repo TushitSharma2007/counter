@@ -4,6 +4,7 @@ import { TopBar, type TopBarProps } from '../components/TopBar.tsx';
 import type { Menu, MenuItem } from '@repo/db';
 import {
   buildOrder,
+  draftBill,
   cartFromBill,
   discountAmount,
   discountNeedsApproval,
@@ -45,7 +46,7 @@ import { DuesSheet } from './DuesSheet.tsx';
 import { useBilling } from './state.ts';
 import { KotSlip } from '../kitchen/KotSlip.tsx';
 import { KitchenChangeDialog, type KitchenChange } from './KitchenChangeDialog.tsx';
-import { printsKots } from './print-kots.ts';
+import { printsKots, setPrintsKots } from './print-kots.ts';
 import {
   cancelRunning,
   markBilled,
@@ -58,6 +59,7 @@ import {
   type RunningEntry,
 } from './running.ts';
 import { RunningSheet } from './RunningSheet.tsx';
+import { Receipt } from './Receipt.tsx';
 import { runningLabel } from '../kitchen/labels.ts';
 
 export interface BillingScreenProps {
@@ -182,6 +184,8 @@ function Billing({
   });
   const needsApproval = !cart.discountApprovedBy && discountNeedsApproval(totals, staff.role);
 
+  /** This device has a KOT printer: KOT & Print shows, and changes to sent items print too. */
+  const [kotPrinter, setKotPrinter] = useState(printsKots);
   const printKot = (kot: Kot, order: Cart, kotChange?: Kot['changes'][number]) => {
     const width = savedPaperWidth();
     print(
@@ -199,20 +203,20 @@ function Billing({
   };
 
   /** Sends what's new to the kitchen. Returns the bill as it now stands. */
-  const sendToKitchen = async (from: Cart): Promise<Cart> => {
+  const sendToKitchen = async (from: Cart, printSlip = kotPrinter): Promise<Cart> => {
     const sent = await sendKot(kotContext, from, activeKots);
     setScreenKots((list) => [...list.filter((k) => k.orderId === sent.kot.orderId), sent.kot]);
-    if (printsKots()) printKot(sent.kot, from);
+    if (printSlip) printKot(sent.kot, from);
     toast({ title: `KOT ${String(sent.kot.seq)} sent`, tone: 'success' });
     sync.kick();
     running.refresh();
     return sent.cart;
   };
 
-  /** KOT button: send, then park the order under Running and start the next one. */
-  const sendAndPark = async () => {
+  /** KOT buttons: send (printing a slip or not), then park the order under Running. */
+  const sendAndPark = async (printSlip: boolean) => {
     if (!context || unsentItems(cart).length === 0) return;
-    await sendToKitchen(cart);
+    await sendToKitchen(cart, printSlip);
     setBillOpen(false);
     setScreenKots([]);
     dispatch({ type: 'reset' });
@@ -258,7 +262,7 @@ function Billing({
       });
       setScreenKots((list) => list.map((k) => done.changed.find((c) => c.id === k.id) ?? k));
       dispatch({ type: 'restore', cart: done.cart });
-      if (printsKots()) for (const k of done.changed) printKot(k, cart, k.changes.at(-1));
+      if (kotPrinter) for (const k of done.changed) printKot(k, cart, k.changes.at(-1));
       toast({ title: `${change.name} taken off the kitchen ticket` });
     } else {
       const cancelled = await cancelRunning(kotContext, cart, activeKots, v.reason, v.approvedBy);
@@ -280,7 +284,7 @@ function Billing({
         );
         if (drawer.status === 'open') drawer.refresh();
       }
-      if (printsKots()) for (const k of cancelled) printKot(k, cart, k.changes.at(-1));
+      if (kotPrinter) for (const k of cancelled) printKot(k, cart, k.changes.at(-1));
       setScreenKots([]);
       dispatch({ type: 'reset' });
       setBillOpen(false);
@@ -453,6 +457,23 @@ function Billing({
     if (drawer.status === 'open') drawer.refresh();
   };
 
+  /** The bill as it stands, for a customer who asks before paying. No number until payment. */
+  const printBill = () => {
+    if (!context || cart.lines.length === 0) return;
+    const width = savedPaperWidth();
+    const bill = draftBill({
+      cart,
+      totals,
+      tax,
+      device: { id: device.id, code: device.code },
+      outlet: { id: context.outlet.id, code: context.outlet.code },
+      billedBy,
+      now: new Date().toISOString(),
+      dayCloseHour: context.org.dayCloseHour,
+    });
+    print(<Receipt bill={bill} context={context} unpaid width={width} />, width);
+  };
+
   const panel = (className: string, showTitle = true) => (
     <BillPanel
       cart={cart}
@@ -528,11 +549,20 @@ function Billing({
       {...(kitchenOn
         ? {
             kitchen: {
-              onSend: () => void sendAndPark(),
+              onSend: (printSlip: boolean) => void sendAndPark(printSlip),
               onTakeOff: openTakeOff,
+              printer: kotPrinter,
+              ...(activeKots.some((k) => !k.cancelled)
+                ? {
+                    onReprint: () => {
+                      for (const k of activeKots.filter((x) => !x.cancelled)) printKot(k, cart);
+                    },
+                  }
+                : {}),
             },
           }
         : {})}
+      {...(context ? { onPrintBill: printBill } : {})}
       className={className}
     />
   );
@@ -876,6 +906,14 @@ function Billing({
               setRunningOpen(false);
             }}
             onResume={(entry) => void resumeRunning(entry)}
+            printing={kotPrinter}
+            onPrintingChange={(on) => {
+              setKotPrinter(on);
+              setPrintsKots(on);
+            }}
+            onPrintKots={(entry) => {
+              for (const k of entry.kots.filter((x) => !x.cancelled)) printKot(k, entry.cart);
+            }}
           />
           <KitchenChangeDialog
             change={change}

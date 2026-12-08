@@ -30,6 +30,7 @@ export {
 } from './logic/cart.ts';
 export {
   buildOrder,
+  draftBill,
   businessDate,
   cartFromBill,
   financialYear,

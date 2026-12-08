@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { computeBill, DEFAULT_TAX } from './bill.ts';
 import { cartReducer, EMPTY_CART } from './cart.ts';
-import { buildOrder, businessDate, financialYear, formatBillNumber, uuidv7 } from './order.ts';
+import {
+  buildOrder,
+  businessDate,
+  draftBill,
+  financialYear,
+  formatBillNumber,
+  uuidv7,
+} from './order.ts';
 
 describe('uuidv7', () => {
   it('is a version 7 UUID with the RFC variant', () => {
@@ -136,5 +143,34 @@ describe('buildOrder', () => {
       buildOrder({ ...base, payments: [{ mode: 'cash', amountPaise: 10_000 }] }),
     ).toThrow(RangeError);
     expect(() => buildOrder({ ...base, payments: [] })).toThrow(RangeError);
+  });
+});
+
+describe('draftBill', () => {
+  const cart = cartReducer(EMPTY_CART, {
+    type: 'add',
+    line: { itemId: 'mc', name: 'Masala Chai', modifiers: [], unitPaise: 4_900, taxRateBp: 500 },
+  });
+  const input = {
+    cart,
+    totals: computeBill(cart.lines),
+    tax: DEFAULT_TAX,
+    device: { id: 'device-1', code: 'T1' },
+    outlet: { id: 'outlet-1', code: 'ARC' },
+    billedBy: { membershipId: null, name: 'Priya Sharma' },
+    now: '2026-11-10T06:00:00Z',
+  };
+
+  it('is the bill as it stands, with no number and nothing paid', () => {
+    const draft = draftBill(input);
+    expect(draft.billNumber).toBe('');
+    expect(draft.payments).toEqual([]);
+    expect(draft.totals.totalPaise).toBe(4_900);
+    expect(draft.lines.map((l) => l.name)).toEqual(['Masala Chai']);
+  });
+
+  it('copes with a bill that comes to nothing', () => {
+    const free = { ...input, totals: { ...input.totals, totalPaise: 0 } };
+    expect(draftBill(free).totals.totalPaise).toBe(0);
   });
 });

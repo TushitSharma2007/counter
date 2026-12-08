@@ -140,6 +140,28 @@ export interface BuildOrderInput {
   newId?: () => string;
 }
 
+/**
+ * The bill as it stands, before payment: for printing when the customer asks for the bill.
+ * No bill number (that is given at payment, so the series stays gapless) and no payments.
+ */
+export function draftBill(input: Omit<BuildOrderInput, 'payments' | 'seq'>): OrderPayload {
+  // Built through buildOrder with a stand-in payment, so the two can never drift apart.
+  const stand = Math.max(1, input.totals.totalPaise);
+  const order = buildOrder({
+    ...input,
+    totals: { ...input.totals, totalPaise: stand },
+    payments: [{ mode: 'cash', amountPaise: stand }],
+    seq: 1,
+  });
+  return {
+    ...order,
+    billSeq: 0,
+    billNumber: '',
+    totals: { ...order.totals, totalPaise: input.totals.totalPaise },
+    payments: [],
+  };
+}
+
 export function buildOrder(input: BuildOrderInput): OrderPayload {
   const paid = input.payments.reduce((sum, p) => sum + p.amountPaise, 0);
   if (
