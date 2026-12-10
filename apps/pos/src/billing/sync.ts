@@ -1,6 +1,12 @@
 // The device's outbox and the background sync that empties it (CLAUDE.md §7).
-import { Outbox, serverLastBillSeq, syncOutbox } from '@repo/db';
-import { financialYear } from '@repo/pos-core';
+import {
+  myPersonalDevices,
+  Outbox,
+  serverLastBillSeq,
+  serverLastKotSeq,
+  syncOutbox,
+} from '@repo/db';
+import { businessDate, financialYear } from '@repo/pos-core';
 import type { SyncState } from '@repo/ui';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { db } from '../lib/db.ts';
@@ -15,6 +21,34 @@ export interface SyncTarget {
   deviceId: string;
   /** A counter tablet's key; personal phones sync with the signed-in login. */
   secret?: string;
+  dayCloseHour?: number;
+}
+
+/**
+ * Whose records this screen answers for. A counter tablet: its own. Someone's own phone or
+ * computer: everything kept in this browser, so nothing made under an older code is forgotten.
+ */
+export async function devicesHere({ deviceId, secret }: SyncTarget): Promise<string[]> {
+  if (secret) return [deviceId];
+  return [...new Set([deviceId, ...(await outbox.deviceIds())])];
+}
+
+async function countHere(target: SyncTarget): Promise<{ queued: number; failed: number }> {
+  const each = await Promise.all((await devicesHere(target)).map((id) => outbox.pending(id)));
+  return {
+    queued: each.reduce((n, c) => n + c.queued, 0),
+    failed: each.reduce((n, c) => n + c.failed, 0),
+  };
+}
+
+/** Sends what this login made here under another code (an older one, or at another outlet). */
+async function syncOthers(deviceId: string): Promise<void> {
+  const waiting: string[] = [];
+  for (const id of await outbox.deviceIds()) {
+    if (id !== deviceId && (await outbox.pending(id)).queued > 0) waiting.push(id);
+  }
+  // Only this person's own: someone else's would be refused, and marked so for good.
+  for (const id of await myPersonalDevices(db, waiting)) await syncOutbox(db, outbox, id);
 }
 
 export interface SyncView {
@@ -25,7 +59,7 @@ export interface SyncView {
   kick: () => void;
 }
 
-export function useSync({ deviceId, secret }: SyncTarget): SyncView {
+export function useSync({ deviceId, secret, dayCloseHour = 4 }: SyncTarget): SyncView {
   const online = useOnline();
   const [counts, setCounts] = useState({ queued: 0, failed: 0 });
   const [syncing, setSyncing] = useState(false);
@@ -34,8 +68,8 @@ export function useSync({ deviceId, secret }: SyncTarget): SyncView {
   const again = useRef(false);
 
   const refresh = useCallback(async () => {
-    setCounts(await outbox.pending(deviceId));
-  }, [deviceId]);
+    setCounts(await countHere({ deviceId, ...(secret ? { secret } : {}) }));
+  }, [deviceId, secret]);
 
   const run = useCallback(async () => {
     if (!navigator.onLine) return;
@@ -52,6 +86,7 @@ export function useSync({ deviceId, secret }: SyncTarget): SyncView {
         again.current = false;
         try {
           await syncOutbox(db, outbox, deviceId, secret);
+          if (!secret) await syncOthers(deviceId);
         } catch {
           // Network or auth hiccup: the bills stay queued and we try again shortly.
         }
@@ -70,16 +105,21 @@ export function useSync({ deviceId, secret }: SyncTarget): SyncView {
     serverLastBillSeq(db, deviceId, fy, secret)
       .then((last) => outbox.catchUpCounter(deviceId, fy, last))
       .catch(() => undefined);
-  }, [online, deviceId, secret]);
+    const day = businessDate(new Date().toISOString(), dayCloseHour);
+    serverLastKotSeq(db, deviceId, day, secret)
+      .then((last) => outbox.catchUpKotCounter(deviceId, day, last))
+      .catch(() => undefined);
+  }, [online, deviceId, secret, dayCloseHour]);
 
   useEffect(() => {
-    outbox.pending(deviceId).then(setCounts, () => undefined);
-    if (online) void run();
+    countHere({ deviceId, ...(secret ? { secret } : {}) }).then(setCounts, () => undefined);
+    const first = online ? window.setTimeout(() => void run(), 0) : undefined;
     const id = window.setInterval(() => void run(), EVERY_MS);
     return () => {
+      window.clearTimeout(first);
       window.clearInterval(id);
     };
-  }, [online, run, deviceId]);
+  }, [online, run, deviceId, secret]);
 
   return {
     state: !online ? 'offline' : syncing && counts.queued > 0 ? 'syncing' : 'live',

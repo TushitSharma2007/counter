@@ -1,16 +1,17 @@
 // The offline outbox (CLAUDE.md §7). Every paid bill is written here first, numbered in the same
 // IndexedDB transaction, then sent to the server in the background. Billing never waits for the
 // network. A bill the server refuses is kept and marked for attention, never dropped.
-import type {
-  Cart,
-  CashMovement,
-  Kot,
-  OrderPayload,
-  Receipt,
-  RunningOrderHeader,
-  ShiftClose,
-  ShiftEvent,
-  ShiftOpen,
+import {
+  formatBillNumber,
+  type Cart,
+  type CashMovement,
+  type Kot,
+  type OrderPayload,
+  type Receipt,
+  type RunningOrderHeader,
+  type ShiftClose,
+  type ShiftEvent,
+  type ShiftOpen,
 } from '@repo/pos-core';
 import { Dexie, type EntityTable } from 'dexie';
 import type { Json } from '@repo/types';
@@ -107,6 +108,23 @@ export interface StoredReceipt {
   status: SyncStatus;
   error?: string;
 }
+
+/** Something the server refused, kept here until someone sorts it out. */
+export interface SyncProblem {
+  kind: 'bill' | 'void' | 'payment' | 'order' | 'receipt' | 'drawer';
+  id: string;
+  deviceId: string;
+  /** What it is: a bill number, KOT 3, or empty. */
+  ref: string;
+  amountPaise?: number;
+  at: string;
+  error: string;
+  /** Its number was already taken on the server: trying again as it is can never work. */
+  numberTaken: boolean;
+}
+
+const numberTaken = (error: string | undefined) =>
+  /duplicate key|unique constraint/i.test(error ?? '');
 
 interface Counter {
   /** `${deviceId}:${financialYear}` */
@@ -339,6 +357,132 @@ export class Outbox {
         orders.filter((o) => o.status === 'failed').length +
         receipts.filter((r) => r.status === 'failed').length,
     };
+  }
+
+  /** Every device with anything kept in this browser. */
+  async deviceIds(): Promise<string[]> {
+    const { bills, shiftEvents, runningOrders, receipts } = this.store;
+    const keys = await Promise.all(
+      [bills, shiftEvents, runningOrders, receipts].map((t) => t.orderBy('deviceId').uniqueKeys()),
+    );
+    return [...new Set(keys.flat().map(String))];
+  }
+
+  /** What the server refused from these devices, newest first. */
+  async problems(deviceIds: string[]): Promise<SyncProblem[]> {
+    const found: SyncProblem[] = [];
+    const add = (p: Omit<SyncProblem, 'error' | 'numberTaken'>, error: string | undefined) => {
+      found.push({ ...p, error: error ?? '', numberTaken: numberTaken(error) });
+    };
+    for (const b of await this.store.bills.where('deviceId').anyOf(deviceIds).toArray()) {
+      const base = {
+        id: b.id,
+        deviceId: b.deviceId,
+        ref: b.payload.billNumber,
+        amountPaise: b.payload.totals.totalPaise,
+      };
+      if (b.status === 'failed') add({ ...base, kind: 'bill', at: b.createdAt }, b.error);
+      if (b.void?.status === 'failed') add({ ...base, kind: 'void', at: b.void.at }, b.void.error);
+      if (b.paymentChange?.status === 'failed')
+        add({ ...base, kind: 'payment', at: b.paymentChange.at }, b.paymentChange.error);
+    }
+    for (const o of await this.store.runningOrders.where('deviceId').anyOf(deviceIds).toArray()) {
+      if (o.status !== 'failed') continue;
+      const ref = o.kots.map((k) => `KOT ${String(k.seq)}`).join(', ');
+      add({ kind: 'order', id: o.id, deviceId: o.deviceId, ref, at: o.updatedAt }, o.error);
+    }
+    for (const r of await this.store.receipts.where('deviceId').anyOf(deviceIds).toArray()) {
+      if (r.status !== 'failed') continue;
+      const { amountPaise, at } = r.receipt;
+      add({ kind: 'receipt', id: r.id, deviceId: r.deviceId, ref: '', amountPaise, at }, r.error);
+    }
+    for (const e of await this.store.shiftEvents.where('deviceId').anyOf(deviceIds).toArray()) {
+      if (e.status !== 'failed') continue;
+      add({ kind: 'drawer', id: e.id, deviceId: e.deviceId, ref: '', at: e.at }, e.error);
+    }
+    return found.sort((a, b) => b.at.localeCompare(a.at));
+  }
+
+  /** Puts something the server refused back in the queue, as it is. */
+  async retry({ kind, id }: Pick<SyncProblem, 'kind' | 'id'>): Promise<void> {
+    if (kind === 'bill') await this.store.bills.update(id, { status: 'queued' });
+    else if (kind === 'order') await this.store.runningOrders.update(id, { status: 'queued' });
+    else if (kind === 'receipt') await this.store.receipts.update(id, { status: 'queued' });
+    else if (kind === 'drawer') await this.store.shiftEvents.update(id, { status: 'queued' });
+    else {
+      const bill = await this.store.bills.get(id);
+      if (kind === 'void' && bill?.void)
+        await this.store.bills.update(id, { void: { ...bill.void, status: 'queued' } });
+      if (kind === 'payment' && bill?.paymentChange)
+        await this.store.bills.update(id, {
+          paymentChange: { ...bill.paymentChange, status: 'queued' },
+        });
+    }
+  }
+
+  /**
+   * A bill whose number the server already had: the next number in this device's own series. Only
+   * for a bill the server refused, so it was never in the books under the old number.
+   */
+  async renumberBill(
+    id: string,
+    device: { id: string; code: string },
+    outlet: { id: string; code: string },
+  ): Promise<StoredBill> {
+    return this.store.transaction('rw', this.store.bills, this.store.counters, async () => {
+      const bill = await this.store.bills.get(id);
+      if (bill?.status !== 'failed') throw new Error('Only a bill the server refused');
+      if (bill.payload.outletId !== outlet.id) throw new Error('That bill is from another outlet');
+      const fy = bill.payload.financialYear;
+      const key = `${device.id}:${fy}`;
+      const seq = ((await this.store.counters.get(key))?.last ?? 0) + 1;
+      await this.store.counters.put({ key, last: seq });
+      const next: StoredBill = {
+        ...bill,
+        deviceId: device.id,
+        status: 'queued',
+        payload: {
+          ...bill.payload,
+          deviceId: device.id,
+          billSeq: seq,
+          billNumber: formatBillNumber(outlet.code, device.code, fy, seq),
+        },
+      };
+      delete next.error;
+      await this.store.bills.put(next);
+      return next;
+    });
+  }
+
+  /**
+   * KOTs whose numbers the server already had: the next numbers in this device's own series.
+   * `onServer` are the tickets that did arrive; those keep theirs.
+   */
+  async renumberKots(
+    orderId: string,
+    device: { id: string; code: string },
+    onServer: string[],
+  ): Promise<void> {
+    await this.store.transaction('rw', this.store.runningOrders, this.store.counters, async () => {
+      const order = await this.store.runningOrders.get(orderId);
+      if (!order) return;
+      const kots: Kot[] = [];
+      for (const kot of order.kots) {
+        if (onServer.includes(kot.id)) {
+          kots.push(kot);
+          continue;
+        }
+        const key = `kot:${device.id}:${kot.businessDate}`;
+        const seq = ((await this.store.counters.get(key))?.last ?? 0) + 1;
+        await this.store.counters.put({ key, last: seq });
+        kots.push({ ...kot, deviceId: device.id, deviceCode: device.code, seq });
+      }
+      await this.store.runningOrders.update(orderId, {
+        kots,
+        status: 'queued',
+        localRev: order.localRev + 1,
+      });
+    });
   }
 
   /** This tablet's open cash drawer, if the day has been started. */
@@ -631,6 +775,13 @@ export async function serverLastBillSeq(
   });
   if (error) throw error;
   return data;
+}
+
+/** The tickets of an order that reached the server. */
+export async function kotsOnServer(db: Db, orderId: string): Promise<string[]> {
+  const { data, error } = await db.from('kots').select('id').eq('order_id', orderId);
+  if (error) throw error;
+  return data.map((k) => k.id);
 }
 
 /** Where the server says this device's KOT numbers got to on a business day. */

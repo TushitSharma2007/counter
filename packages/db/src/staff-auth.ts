@@ -178,18 +178,39 @@ export const PersonalDevice = z.object({
 });
 export type PersonalDevice = z.infer<typeof PersonalDevice>;
 
-/** This phone's counter at an outlet, created the first time. Same device every time after. */
+/**
+ * This install's counter at an outlet, created the first time. Same device every time after.
+ * `installId` is this browser's or app's own id: the same login elsewhere gets another code.
+ */
 export async function ensurePersonalDevice(
   db: Db,
   outletId: string,
   label: string,
+  installId?: string,
 ): Promise<PersonalDevice> {
   const { data, error } = await db.rpc('ensure_personal_device', {
     p_outlet_id: outletId,
     p_label: label,
+    ...(installId ? { p_install_id: installId } : {}),
   });
   if (error) throw error;
   return PersonalDevice.parse(data);
+}
+
+/** Which of these devices are the signed-in person's own, so this login may sync what they made. */
+export async function myPersonalDevices(db: Db, ids: string[]): Promise<string[]> {
+  const { data: session } = await db.auth.getSession();
+  const userId = session.session?.user.id;
+  if (!userId || ids.length === 0) return [];
+  const { data, error } = await db
+    .from('devices')
+    .select('id')
+    .eq('user_id', userId)
+    .eq('kind', 'personal')
+    .is('revoked_at', null)
+    .in('id', ids);
+  if (error) throw error;
+  return data.map((d) => d.id);
 }
 
 export interface Me {

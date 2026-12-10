@@ -129,6 +129,7 @@ function Billing({
   const kitchenOn = context?.outlet.kotsEnabled ?? false;
   const sync = useSync({
     deviceId: device.id,
+    ...(context ? { dayCloseHour: context.org.dayCloseHour } : {}),
     ...(device.secret ? { secret: device.secret } : {}),
   });
   const { cart, dispatch, totals, count, held, hold, resume } = useBilling(tax);
@@ -858,7 +859,8 @@ function Billing({
           />
           <BillsSheet
             open={billsOpen}
-            deviceId={device.id}
+            device={device}
+            syncKey={`${String(sync.queued)}:${String(sync.failed)}`}
             context={context}
             approvers={approvers}
             {...(selfApprover ? { self: selfApprover } : {})}

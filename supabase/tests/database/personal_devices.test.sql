@@ -1,7 +1,7 @@
 -- Personal devices: an owner's phone bills at any of their outlets, with its own code at each,
 -- but can never be used to sign staff in with a PIN.
 begin;
-select plan(9);
+select plan(13);
 
 insert into auth.users (id, email) values
   ('a0000000-0000-0000-0000-00000000000a', 'owner-a@test.local'),
@@ -49,6 +49,17 @@ select isnt((select result ->> 'deviceId' from got where n = 3), (select result 
 select is((select result ->> 'code' from got where n = 3), 'T1', 'codes are per outlet');
 select is((select count(*) from public.devices where kind = 'personal'), 2::bigint,
   'the owner sees their two personal devices');
+
+-- The same login on two installs: each gets its own code, and keeps it.
+insert into got select 4, public.ensure_personal_device('a1000000-0000-0000-0000-0000000000a1', 'Windows app', 'f0000000-0000-0000-0000-000000000001');
+insert into got select 5, public.ensure_personal_device('a1000000-0000-0000-0000-0000000000a1', 'Phone', 'f0000000-0000-0000-0000-000000000002');
+insert into got select 6, public.ensure_personal_device('a1000000-0000-0000-0000-0000000000a1', 'Windows app', 'f0000000-0000-0000-0000-000000000001');
+select is((select result ->> 'code' from got where n = 4), 'T3', 'an install gets its own code, not the older shared one');
+select is((select result ->> 'code' from got where n = 5), 'T4', 'the same login on another install gets another code');
+select is((select result ->> 'deviceId' from got where n = 6), (select result ->> 'deviceId' from got where n = 4),
+  'the same install keeps its device');
+select is((select public.ensure_personal_device('a1000000-0000-0000-0000-0000000000a1', 'Old app') ->> 'deviceId'),
+  (select result ->> 'deviceId' from got where n = 1), 'an app from before installs still gets its old device');
 reset role;
 
 -- Others ----------------------------------------------------------------------------------------

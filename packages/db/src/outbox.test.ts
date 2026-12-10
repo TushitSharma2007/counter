@@ -387,3 +387,65 @@ describe('receipts', () => {
     expect(await outbox.pending('device-1')).toEqual({ queued: 0, failed: 1 });
   });
 });
+
+describe('what the server refused', () => {
+  const clash = {
+    error: {
+      code: '23505',
+      message: 'duplicate key value violates unique constraint "orders_device_id_key"',
+    },
+  };
+  const t3 = { id: 'device-3', code: 'T3' };
+  const outlet = { id: 'outlet-1', code: 'ARC' };
+
+  it('lists a bill whose number was taken, and gives it one from this device', async () => {
+    const outbox = fresh();
+    await outbox.addBill('device-1', '2627', (seq) => payload(seq));
+    await syncOutbox(fakeDb(() => clash).db, outbox, 'device-1');
+
+    const [problem] = await outbox.problems(await outbox.deviceIds());
+    expect(problem).toMatchObject({
+      kind: 'bill',
+      ref: 'ARC-T1/2627/000001',
+      amountPaise: 4900,
+      numberTaken: true,
+    });
+
+    await outbox.catchUpCounter(t3.id, '2627', 7);
+    const bill = await outbox.renumberBill(problem?.id ?? '', t3, outlet);
+    expect(bill.payload).toMatchObject({
+      deviceId: 'device-3',
+      billSeq: 8,
+      billNumber: 'ARC-T3/2627/000008',
+    });
+
+    const ok = fakeDb(() => ({ error: null }));
+    expect(await syncOutbox(ok.db, outbox, 'device-3')).toMatchObject({ sent: 1, failed: 0 });
+    expect(await outbox.problems(await outbox.deviceIds())).toEqual([]);
+    // The next bill carries on after it.
+    const next = await outbox.addBill('device-3', '2627', (seq) => payload(seq, 'next'));
+    expect(next.payload.billSeq).toBe(9);
+  });
+
+  it('never renumbers a bill the server has, or one from another outlet', async () => {
+    const outbox = fresh();
+    const bill = await outbox.addBill('device-1', '2627', (seq) => payload(seq));
+    await expect(outbox.renumberBill(bill.id, t3, outlet)).rejects.toThrow('refused');
+    await syncOutbox(fakeDb(() => clash).db, outbox, 'device-1');
+    await expect(outbox.renumberBill(bill.id, t3, { id: 'outlet-2', code: 'MPN' })).rejects.toThrow(
+      'another outlet',
+    );
+  });
+
+  it('sends anything else again as it was', async () => {
+    const outbox = fresh();
+    const bill = await outbox.addBill('device-1', '2627', (seq) => payload(seq));
+    const refused = { error: { code: '22023', message: "Payments don't add up to the bill." } };
+    await syncOutbox(fakeDb(() => refused).db, outbox, 'device-1');
+    const [problem] = await outbox.problems(['device-1']);
+    expect(problem).toMatchObject({ numberTaken: false, error: refused.error.message });
+    await outbox.retry({ kind: 'bill', id: bill.id });
+    await syncOutbox(fakeDb(() => ({ error: null })).db, outbox, 'device-1');
+    expect((await outbox.get(bill.id))?.status).toBe('synced');
+  });
+});

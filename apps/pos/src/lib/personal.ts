@@ -5,10 +5,43 @@ import { z } from 'zod';
 
 const DEVICES_KEY = 'counter.personal-devices';
 const LAST_KEY = 'counter.last-outlet';
+const INSTALL_KEY = 'counter.install-id';
 
-const Cached = PersonalDevice.extend({ outletName: z.string().optional() });
+const Cached = PersonalDevice.extend({
+  outletName: z.string().optional(),
+  /** Missing on one cached before every install had its own code. */
+  installId: z.string().optional(),
+});
 type Cached = z.infer<typeof Cached>;
 const Cache = z.record(z.string(), Cached);
+
+/**
+ * This browser's (or installed app's) own id. The same login on another phone or computer has a
+ * different one, so each gets its own counter code and no two share a bill series. Kept when
+ * someone signs out.
+ */
+export function installId(): string | undefined {
+  try {
+    const kept = localStorage.getItem(INSTALL_KEY);
+    if (kept) return kept;
+    const made = crypto.randomUUID();
+    localStorage.setItem(INSTALL_KEY, made);
+    return made;
+  } catch {
+    return undefined;
+  }
+}
+
+/** How this device shows up under Staff & devices, e.g. "Satish's phone". */
+export function installLabel(name: string): string {
+  const ua = navigator.userAgent;
+  const what = /Electron/i.test(ua)
+    ? 'Windows app'
+    : /Android|iPhone|iPad/i.test(ua)
+      ? 'phone'
+      : 'computer';
+  return `${name}’s ${what}`;
+}
 
 function readCache(): Record<string, Cached> {
   try {

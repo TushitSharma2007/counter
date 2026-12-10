@@ -6,7 +6,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { savedPaperWidth, usePrint } from './print.ts';
 import { Receipt } from './Receipt.tsx';
 import { whatsAppLink } from './share.ts';
-import { outbox } from './sync.ts';
+import { SyncProblems } from './SyncProblems.tsx';
+import { devicesHere, outbox } from './sync.ts';
 import { VoidDialog, type Approver } from './VoidDialog.tsx';
 import { ChangePaymentDialog } from './ChangePaymentDialog.tsx';
 
@@ -50,7 +51,8 @@ function Status({ bill }: { bill: StoredBill }) {
 /** Bills made on this device: status, reprint, share, void. */
 export function BillsSheet({
   open,
-  deviceId,
+  device,
+  syncKey,
   context,
   approvers,
   self,
@@ -59,7 +61,9 @@ export function BillsSheet({
   onRebill,
 }: {
   open: boolean;
-  deviceId: string;
+  device: { id: string; code: string; secret?: string };
+  /** Changes whenever something syncs or fails, so the list keeps up. */
+  syncKey: string;
   context: BillingContext;
   approvers: Approver[];
   self?: Approver;
@@ -79,11 +83,22 @@ export function BillsSheet({
     setSelected((current) => (current ? list.find((b) => b.id === current.id) : undefined));
   }, []);
 
-  const load = useCallback(() => outbox.recent(deviceId, 200).then(show), [deviceId, show]);
+  const { id: deviceId, secret } = device;
+  const outletId = context.outlet.id;
+  const fetchBills = useCallback(async () => {
+    const ids = await devicesHere({ deviceId, ...(secret ? { secret } : {}) });
+    const lists = await Promise.all(ids.map((id) => outbox.recent(id, 200)));
+    return lists
+      .flat()
+      .filter((b) => b.payload.outletId === outletId)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .slice(0, 200);
+  }, [deviceId, secret, outletId]);
+  const load = useCallback(() => fetchBills().then(show), [fetchBills, show]);
 
   useEffect(() => {
-    if (open) outbox.recent(deviceId, 200).then(show, () => undefined);
-  }, [open, deviceId, show]);
+    if (open) fetchBills().then(show, () => undefined);
+  }, [open, fetchBills, show, syncKey]);
 
   const today = bills.filter((b) => b.payload.businessDate === bills[0]?.payload.businessDate);
   const total = today.filter((b) => !b.void).reduce((s, b) => s + b.payload.totals.totalPaise, 0);
@@ -184,40 +199,49 @@ export function BillsSheet({
               </p>
             )}
           </div>
-        ) : bills.length === 0 ? (
-          <p className="py-8 text-ink-2">No bills on this device yet.</p>
         ) : (
-          <ul>
-            {bills.map((bill) => (
-              <li key={bill.id} className="border-b border-line last:border-0">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSelected(bill);
-                  }}
-                  className="flex w-full items-center gap-3 py-3 text-left active:bg-sunken"
-                >
-                  <div className="min-w-0 flex-1">
-                    <p className="flex items-baseline gap-2">
-                      <span className="num font-semibold">{bill.payload.billNumber}</span>
-                      <span className="text-sm text-ink-2">
-                        {time.format(new Date(bill.createdAt))}
-                      </span>
-                    </p>
-                    <p className="truncate text-sm text-ink-2">
-                      {bill.payload.lines.map((l) => `${l.qty} × ${l.name}`).join(', ')}
-                    </p>
-                    <div className="mt-1">
-                      <Status bill={bill} />
+          <>
+            <SyncProblems
+              device={device}
+              outlet={context.outlet}
+              syncKey={syncKey}
+              onChanged={onChanged}
+            />
+            {bills.length === 0 ? (
+              <p className="py-8 text-ink-2">No bills on this device yet.</p>
+            ) : null}
+            <ul>
+              {bills.map((bill) => (
+                <li key={bill.id} className="border-b border-line last:border-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelected(bill);
+                    }}
+                    className="flex w-full items-center gap-3 py-3 text-left active:bg-sunken"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <p className="flex items-baseline gap-2">
+                        <span className="num font-semibold">{bill.payload.billNumber}</span>
+                        <span className="text-sm text-ink-2">
+                          {time.format(new Date(bill.createdAt))}
+                        </span>
+                      </p>
+                      <p className="truncate text-sm text-ink-2">
+                        {bill.payload.lines.map((l) => `${l.qty} × ${l.name}`).join(', ')}
+                      </p>
+                      <div className="mt-1">
+                        <Status bill={bill} />
+                      </div>
                     </div>
-                  </div>
-                  <span className={bill.void ? 'num text-ink-3 line-through' : 'num font-medium'}>
-                    {formatINR(bill.payload.totals.totalPaise)}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
+                    <span className={bill.void ? 'num text-ink-3 line-through' : 'num font-medium'}>
+                      {formatINR(bill.payload.totals.totalPaise)}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </>
         )}
         {portal}
       </SheetContent>

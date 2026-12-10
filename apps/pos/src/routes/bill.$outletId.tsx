@@ -7,7 +7,13 @@ import { useEffect } from 'react';
 import { BillingScreen } from '../billing/BillingScreen.tsx';
 import { db } from '../lib/db.ts';
 import { loadDevice } from '../lib/device.ts';
-import { cachedPersonalDevice, cachePersonalDevice, rememberOutlet } from '../lib/personal.ts';
+import {
+  cachedPersonalDevice,
+  cachePersonalDevice,
+  installId,
+  installLabel,
+  rememberOutlet,
+} from '../lib/personal.ts';
 
 // An owner or manager billing from their own phone at the outlet they're at. The phone gets its
 // own counter code there the first time, so its bill numbers never clash with the counter tablet.
@@ -34,12 +40,33 @@ function PersonalBilling() {
     queryKey: ['personal-device', outletId],
     enabled: me.data !== undefined,
     queryFn: async () => {
-      const fresh = await ensurePersonalDevice(db, outletId, `${me.data?.name ?? 'Owner'}’s phone`);
-      cachePersonalDevice({ ...fresh, ...(outlet ? { outletName: outlet.name } : {}) });
-      return fresh;
+      const install = installId();
+      try {
+        const fresh = await ensurePersonalDevice(
+          db,
+          outletId,
+          installLabel(me.data?.name ?? 'Owner'),
+          install,
+        );
+        cachePersonalDevice({
+          ...fresh,
+          ...(outlet ? { outletName: outlet.name } : {}),
+          ...(install ? { installId: install } : {}),
+        });
+        return fresh;
+      } catch (error) {
+        // Can't reach the server: billing still opens on the code this install had before.
+        const before = cachedPersonalDevice(outletId);
+        if (before && !navigator.onLine) return before;
+        throw error;
+      }
     },
     // Offline: billing still opens at an outlet this phone has used before.
-    initialData: () => cachedPersonalDevice(outletId),
+    // A code cached before every install had its own may be in use elsewhere: only when offline.
+    initialData: () => {
+      const cached = cachedPersonalDevice(outletId);
+      return cached && (cached.installId === installId() || !navigator.onLine) ? cached : undefined;
+    },
     initialDataUpdatedAt: 0,
     retry: false,
   });

@@ -193,14 +193,14 @@ isOneToOne: false
                   ]
                 },"devices": {
                   Row: {
-                    "code": string,"created_at": string,"created_by": string | null,"id": string,"kind": string,"label": string,"last_seen_at": string | null,"org_id": string,"outlet_id": string,"revoked_at": string | null,"secret_hash": string | null,"user_id": string | null
+                    "code": string,"created_at": string,"created_by": string | null,"id": string,"install_id": string | null,"kind": string,"label": string,"last_seen_at": string | null,"org_id": string,"outlet_id": string,"revoked_at": string | null,"secret_hash": string | null,"user_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "code": string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"kind"?: string,"label": string,"last_seen_at"?: string | null,"org_id": string,"outlet_id": string,"revoked_at"?: string | null,"secret_hash"?: string | null,"user_id"?: string | null
+                    "code": string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"install_id"?: string | null,"kind"?: string,"label": string,"last_seen_at"?: string | null,"org_id": string,"outlet_id": string,"revoked_at"?: string | null,"secret_hash"?: string | null,"user_id"?: string | null
                   }
                   Update: {
-                    "code"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"kind"?: string,"label"?: string,"last_seen_at"?: string | null,"org_id"?: string,"outlet_id"?: string,"revoked_at"?: string | null,"secret_hash"?: string | null,"user_id"?: string | null
+                    "code"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"install_id"?: string | null,"kind"?: string,"label"?: string,"last_seen_at"?: string | null,"org_id"?: string,"outlet_id"?: string,"revoked_at"?: string | null,"secret_hash"?: string | null,"user_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -1145,7 +1145,7 @@ isOneToOne: true
                   }
                   ComputedFields: never
                   Insert: {
-                    "business_date"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"kind": string,"order_id"?: string | null,"order_item_id"?: string | null,"org_id": string,"outlet_id": string,"production_id"?: string | null,"purchase_id"?: string | null,"qty": number,"raw_material_id": string,"reason"?: string | null,"transfer_id"?: string | null,"unit_cost_paise"?: number
+                    "business_date": string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"kind": string,"order_id"?: string | null,"order_item_id"?: string | null,"org_id": string,"outlet_id": string,"production_id"?: string | null,"purchase_id"?: string | null,"qty": number,"raw_material_id": string,"reason"?: string | null,"transfer_id"?: string | null,"unit_cost_paise"?: number
                   }
                   Update: {
                     "business_date"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"kind"?: string,"order_id"?: string | null,"order_item_id"?: string | null,"org_id"?: string,"outlet_id"?: string,"production_id"?: string | null,"purchase_id"?: string | null,"qty"?: number,"raw_material_id"?: string,"reason"?: string | null,"transfer_id"?: string | null,"unit_cost_paise"?: number
@@ -1392,7 +1392,7 @@ isOneToOne: false
 { Args: { "p_limit"?: number,"p_offset"?: number,"p_org": string,"p_search"?: string }; Returns: Json
                            },
 "ensure_personal_device":
-{ Args: { "p_label": string,"p_outlet_id": string }; Returns: Json
+{ Args: { "p_install_id"?: string,"p_label": string,"p_outlet_id": string }; Returns: Json
                            },
 "google_account_forget":
 { Args: Record<PropertyKey, never>; Returns: undefined
