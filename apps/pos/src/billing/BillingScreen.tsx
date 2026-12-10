@@ -7,6 +7,7 @@ import {
   draftBill,
   EMPTY_CART,
   cartFromBill,
+  cartTotals,
   discountAmount,
   discountNeedsApproval,
   financialYear,
@@ -61,6 +62,8 @@ import {
   type KotContext,
   type RunningEntry,
 } from './running.ts';
+import { SplitBillDialog, type SplitPart } from './SplitBillDialog.tsx';
+import { SplitPaidSheet } from './SplitPaidSheet.tsx';
 import { RunningSheet } from './RunningSheet.tsx';
 import { TableMapDialog } from './TableMap.tsx';
 import { Receipt } from './Receipt.tsx';
@@ -171,6 +174,8 @@ function Billing({
   const [closedDay, setClosedDay] = useState<{ shift: StoredShift; summary: ShiftSummary }>();
   const { print, portal } = usePrint();
   const [paidBill, setPaidBill] = useState<StoredBill>();
+  const [splitting, setSplitting] = useState(false);
+  const [splitBills, setSplitBills] = useState<StoredBill[]>();
   const [billsOpen, setBillsOpen] = useState(false);
 
   const [category, setCategory] = useState(ALL);
@@ -440,6 +445,8 @@ function Billing({
     billOpen ||
     billsOpen ||
     paidBill !== undefined ||
+    splitting ||
+    splitBills !== undefined ||
     runningOpen ||
     tablesOpen ||
     change !== undefined ||
@@ -532,6 +539,51 @@ function Billing({
     setPaidBill(stored);
     sync.kick();
     // Their visit count changes once this bill syncs.
+    void queryClient.invalidateQueries({ queryKey: ['customer-glance'] });
+    if (drawer.status === 'open') drawer.refresh();
+  };
+
+  /** A table split by person: every bill numbered and queued together. */
+  const paidSplit = async (parts: SplitPart[]) => {
+    if (!context) return;
+    const shiftId = drawer.status === 'open' ? drawer.shift.id : undefined;
+    // One ticket for whatever the kitchen hasn't had, not one per person.
+    const whole =
+      kitchenOn && !cart.replacesOrderId && unsentItems(cart).length > 0
+        ? await sendToKitchen(cart)
+        : cart;
+    const now = new Date().toISOString();
+    const stored = await outbox.addBills(
+      device.id,
+      financialYear(now),
+      parts.map((part, i) => (seq: number) => {
+        const partTotals = cartTotals(part.cart, tax);
+        return buildOrder({
+          // The first bill is the order the kitchen knows.
+          cart: i === 0 && whole.orderId ? { ...part.cart, orderId: whole.orderId } : part.cart,
+          totals: partTotals,
+          tax,
+          payments: [{ mode: part.mode, amountPaise: partTotals.totalPaise }],
+          device: { id: device.id, code: device.code },
+          outlet: { id: context.outlet.id, code: context.outlet.code },
+          billedBy,
+          ...(shiftId ? { shiftId } : {}),
+          seq,
+          now,
+          dayCloseHour: context.org.dayCloseHour,
+        });
+      }),
+    );
+    if (whole.orderId) {
+      await markBilled(kotContext, whole, activeKots);
+      running.refresh();
+    }
+    setSplitting(false);
+    setBillOpen(false);
+    setScreenKots([]);
+    dispatch({ type: 'reset' });
+    setSplitBills(stored);
+    sync.kick();
     void queryClient.invalidateQueries({ queryKey: ['customer-glance'] });
     if (drawer.status === 'open') drawer.refresh();
   };
@@ -890,6 +942,28 @@ function Billing({
           setPaying(false);
         }}
         onPaid={(p, extras) => void paid(p, extras)}
+        {...(count > 1 && heldAdvance === 0
+          ? {
+              onSplit: () => {
+                setPaying(false);
+                setSplitting(true);
+              },
+            }
+          : {})}
+      />
+      <SplitBillDialog
+        open={splitting}
+        cart={cart}
+        tax={tax}
+        upi={
+          context?.outlet.upiVpa
+            ? { vpa: context.outlet.upiVpa, payeeName: context.org.name }
+            : undefined
+        }
+        onClose={() => {
+          setSplitting(false);
+        }}
+        onPaid={(parts) => void paidSplit(parts)}
       />
       {context ? (
         <DuesSheet
@@ -951,6 +1025,13 @@ function Billing({
             context={context}
             onNext={() => {
               setPaidBill(undefined);
+            }}
+          />
+          <SplitPaidSheet
+            bills={splitBills}
+            context={context}
+            onNext={() => {
+              setSplitBills(undefined);
             }}
           />
           <BillsSheet

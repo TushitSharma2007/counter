@@ -194,6 +194,19 @@ export class Outbox {
     });
   }
 
+  /** Several bills numbered one after another, all or none (a table split by person). */
+  async addBills(
+    deviceId: string,
+    financialYear: string,
+    builds: ((seq: number) => OrderPayload)[],
+  ): Promise<StoredBill[]> {
+    return this.store.transaction('rw', this.store.bills, this.store.counters, async () => {
+      const bills: StoredBill[] = [];
+      for (const build of builds) bills.push(await this.addBill(deviceId, financialYear, build));
+      return bills;
+    });
+  }
+
   /** After the server says where this device's series got to (e.g. storage was wiped). */
   async catchUpCounter(deviceId: string, financialYear: string, serverLast: number): Promise<void> {
     await this.store.transaction('rw', this.store.counters, async () => {

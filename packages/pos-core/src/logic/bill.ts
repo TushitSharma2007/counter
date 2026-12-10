@@ -52,7 +52,7 @@ export function discountNeedsApproval(
  * Shares a bill discount across lines in proportion to what each comes to, so every GST rate's
  * taxable value goes down by its fair part. Whole paise; leftovers go to the largest remainders.
  */
-function allocate(total: number, weights: number[]): number[] {
+export function allocate(total: number, weights: number[]): number[] {
   const sum = weights.reduce((a, b) => a + b, 0);
   if (sum === 0 || total === 0) return weights.map(() => 0);
   const exact = weights.map((w) => (total * w) / sum);

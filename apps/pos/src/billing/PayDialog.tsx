@@ -17,7 +17,7 @@ import {
   PriceTag,
   Segmented,
 } from '@repo/ui';
-import { X } from 'lucide-react';
+import { Users, X } from 'lucide-react';
 import { useState } from 'react';
 import { PAYMENT_MODES } from './options.ts';
 import { UpiQr } from './UpiQr.tsx';
@@ -74,6 +74,7 @@ export function PayDialog({
   advancePaise = 0,
   customer,
   onClose,
+  onSplit,
   onPaid,
 }: {
   open: boolean;
@@ -86,6 +87,8 @@ export function PayDialog({
   /** The customer on the bill, if any (a due needs one). */
   customer: Customer;
   onClose: () => void;
+  /** A bill each, by items (when there is something to split). */
+  onSplit?: () => void;
   onPaid: (payments: PaymentPart[], extras: PaidExtras) => void;
 }) {
   return (
@@ -103,6 +106,7 @@ export function PayDialog({
           advancePaise={advancePaise}
           customer={customer}
           onPaid={onPaid}
+          {...(onSplit ? { onSplit } : {})}
         />
       ) : null}
     </Dialog>
@@ -116,6 +120,7 @@ function PayBody({
   advancePaise,
   customer,
   onPaid,
+  onSplit,
 }: {
   totalPaise: number;
   initialMode: Choice;
@@ -123,6 +128,7 @@ function PayBody({
   advancePaise: number;
   customer: Customer;
   onPaid: (payments: PaymentPart[], extras: PaidExtras) => void;
+  onSplit?: () => void;
 }) {
   const advance = applyAdvance(totalPaise, advancePaise);
   /** What's left once the advance has paid its part. */
@@ -223,19 +229,27 @@ function PayBody({
       title="Take payment"
       size="lg"
       footer={
-        <Button
-          variant="accent"
-          size="lg"
-          disabled={!canConfirm}
-          onClick={confirm}
-          className="w-full text-lg sm:w-auto sm:min-w-56"
-        >
-          {toPay > 0 && choice === 'due'
-            ? 'Bill on due'
-            : toPay === 0 || choice === 'cash' || choice === 'split'
-              ? 'Bill paid'
-              : 'Payment received'}
-        </Button>
+        <>
+          {onSplit ? (
+            <Button size="lg" className="sm:mr-auto" onClick={onSplit}>
+              <Icon icon={Users} size={18} />
+              Split by person
+            </Button>
+          ) : null}
+          <Button
+            variant="accent"
+            size="lg"
+            disabled={!canConfirm}
+            onClick={confirm}
+            className="w-full text-lg sm:w-auto sm:min-w-56"
+          >
+            {toPay > 0 && choice === 'due'
+              ? 'Bill on due'
+              : toPay === 0 || choice === 'cash' || choice === 'split'
+                ? 'Bill paid'
+                : 'Payment received'}
+          </Button>
+        </>
       }
     >
       <div className="flex flex-col gap-4">

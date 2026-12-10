@@ -15,7 +15,7 @@ Key: **Have** = built and live · **Part** = partly built · **New** = to build.
 | Save · Save & Print · Save & eBill | Part | Print and WhatsApp share exist. Add "Save" (unpaid, open bill) and an eBill: a bill link sent by WhatsApp/SMS |
 | KOT · KOT & Print | **New** | See §2 |
 | Hold | Have | |
-| Split | Have | Split payment exists. Add **split bill** (one table, several bills) |
+| Split | **Have** (10 Dec) | Split payment, and split by person: put items on people, take each payment, one bill each |
 | Advance order | **Have** (7 Dec) | Date, time, note and advance taken; waits under Running; the advance pays first on its bill, any excess is given back; cancelling gives the advance back |
 | Not paid / Cash / Card / UPI / More, "It's paid" | Part | Add "Not paid" (pay later the same day, closed before day close) and **Due** (see §4) |
 | Discount per item | Have, and better | Tap a line in the bill → % or ₹ discount with a reason. Petpooja can't do this. |
