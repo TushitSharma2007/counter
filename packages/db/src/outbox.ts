@@ -263,6 +263,12 @@ export class Outbox {
     return open.sort((a, b) => a.header.openedAt.localeCompare(b.header.openedAt));
   }
 
+  /** Orders closed on this device lately (the server's copy may still say open until they sync). */
+  async closedRunningIds(deviceId: string, sinceIso: string): Promise<string[]> {
+    const closed = await this.store.runningOrders.where({ deviceId, isOpen: 0 }).toArray();
+    return closed.filter((o) => o.updatedAt >= sinceIso || o.status !== 'synced').map((o) => o.id);
+  }
+
   /** After the server says where this device's KOT numbers got to today. */
   async catchUpKotCounter(
     deviceId: string,

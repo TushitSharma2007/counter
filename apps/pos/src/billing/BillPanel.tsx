@@ -61,6 +61,8 @@ export interface BillPanelProps {
   onCancelOrder?: () => void;
   /** Save the bill as an advance order for a later day. */
   onAdvance?: () => void;
+  /** Pick the table from the map, at outlets with tables set up. */
+  onPickTable?: () => void;
   /** About the order on screen, e.g. "Collect Wed 9 Dec, 5:00 pm · ₹500 advance paid". */
   orderNote?: string;
   className?: string;
@@ -86,6 +88,7 @@ export function BillPanel({
   onPrintBill,
   onCancelOrder,
   onAdvance,
+  onPickTable,
   orderNote,
   className,
 }: BillPanelProps) {
@@ -167,19 +170,26 @@ export function BillPanel({
           <p className="-mt-1 text-sm text-ink-2">New customer</p>
         ) : null}
         {cart.orderType === 'dine_in' ? (
-          <label className="flex h-12 items-center gap-2 rounded-md border border-line-strong bg-surface px-3 focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-accent">
-            <Icon icon={Armchair} size={18} className="shrink-0 text-ink-2" />
-            <span className="text-sm text-ink-2">Table</span>
-            <input
-              value={cart.table}
-              onChange={(event) => {
-                dispatch({ type: 'table', value: event.target.value });
-              }}
-              placeholder="e.g. 4"
-              maxLength={20}
-              className="h-full min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-ink-3"
-            />
-          </label>
+          <div className="flex gap-2">
+            <label className="flex h-12 min-w-0 flex-1 items-center gap-2 rounded-md border border-line-strong bg-surface px-3 focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-accent">
+              <Icon icon={Armchair} size={18} className="shrink-0 text-ink-2" />
+              <span className="text-sm text-ink-2">Table</span>
+              <input
+                value={cart.table}
+                onChange={(event) => {
+                  dispatch({ type: 'table', value: event.target.value });
+                }}
+                placeholder="e.g. 4"
+                maxLength={20}
+                className="h-full min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-ink-3"
+              />
+            </label>
+            {onPickTable ? (
+              <Button onClick={onPickTable} aria-label="Pick a table">
+                Pick
+              </Button>
+            ) : null}
+          </div>
         ) : null}
       </div>
 

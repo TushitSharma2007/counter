@@ -1,6 +1,7 @@
 import { brand } from '@repo/config/brand';
 import { Avatar, cx, Icon, SyncIndicator } from '@repo/ui';
 import {
+  Armchair,
   ChefHat,
   ClipboardList,
   HandCoins,
@@ -28,6 +29,8 @@ export interface TopBarProps {
   /** With kitchen tickets on: orders sent to the kitchen and not paid yet, at this outlet. */
   runningCount?: number;
   onOpenRunning?: () => void;
+  /** The table map, at outlets with tables set up. */
+  onOpenTables?: () => void;
   /** The live kitchen view for this outlet. */
   onOpenLive?: () => void;
   /** Counter tablets: the day's cash drawer. */
@@ -53,6 +56,7 @@ export function TopBar({
   onOpenHeld,
   runningCount = 0,
   onOpenRunning,
+  onOpenTables,
   onOpenLive,
   onOpenDrawer,
   onOpenDues,
@@ -60,15 +64,15 @@ export function TopBar({
   endAction,
 }: TopBarProps) {
   return (
-    <header className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 bg-ink px-3 py-2 text-canvas md:h-16 md:flex-nowrap md:py-0">
+    <header className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 bg-ink px-3 py-2 text-canvas xl:h-16 xl:flex-nowrap xl:py-0">
       <div className="flex min-w-0 items-baseline gap-2 pr-1">
-        <span className="font-display text-lg font-semibold">{brand.pos.name}</span>
+        <span className="shrink-0 font-display text-lg font-semibold">{brand.pos.name}</span>
         <span className="truncate text-sm text-canvas/70">
           {outletName} · {deviceCode}
         </span>
       </div>
 
-      <label className="order-last flex h-11 w-full items-center gap-2 rounded-md bg-canvas/10 px-3 focus-within:bg-canvas/15 md:order-none md:ml-4 md:max-w-md md:flex-1">
+      <label className="order-last flex h-11 w-full items-center gap-2 rounded-md bg-canvas/10 px-3 focus-within:bg-canvas/15 xl:order-none xl:ml-2 xl:max-w-md xl:flex-1">
         <Icon icon={Search} size={18} className="shrink-0 text-canvas/70" />
         <span className="sr-only">Search items by name or code</span>
         <input
@@ -104,7 +108,7 @@ export function TopBar({
         )}
       </label>
 
-      <div className="ml-auto flex items-center gap-1.5">
+      <div className="ml-auto flex items-center gap-0 max-sm:w-full max-sm:justify-between sm:gap-1.5">
         <button
           type="button"
           onClick={sync.kick}
@@ -120,10 +124,11 @@ export function TopBar({
         <button
           type="button"
           onClick={onOpenBills}
-          className="relative flex h-11 items-center gap-2 rounded-md px-3 text-sm font-medium text-canvas/90 active:bg-canvas/10"
+          aria-label="Bills"
+          className="relative flex h-11 items-center gap-2 rounded-md px-2.5 text-sm font-medium text-canvas/90 active:bg-canvas/10"
         >
           <Icon icon={ReceiptText} size={18} />
-          <span className="hidden sm:inline">Bills</span>
+          <span className="hidden lg:inline">Bills</span>
           {sync.failed > 0 ? (
             <span
               aria-label={`${sync.failed} need attention`}
@@ -137,15 +142,26 @@ export function TopBar({
             </span>
           ) : null}
         </button>
+        {onOpenTables ? (
+          <button
+            type="button"
+            onClick={onOpenTables}
+            aria-label="Tables"
+            className="flex h-11 items-center gap-2 rounded-md px-2.5 text-sm font-medium text-canvas/90 active:bg-canvas/10"
+          >
+            <Icon icon={Armchair} size={18} />
+            <span className="hidden xl:inline">Tables</span>
+          </button>
+        ) : null}
         {onOpenRunning ? (
           <button
             type="button"
             onClick={onOpenRunning}
             aria-label="Running orders"
-            className="flex h-11 items-center gap-2 rounded-md px-3 text-sm font-medium text-canvas/90 active:bg-canvas/10"
+            className="flex h-11 items-center gap-2 rounded-md px-2.5 text-sm font-medium text-canvas/90 active:bg-canvas/10"
           >
             <Icon icon={ClipboardList} size={18} />
-            <span className="hidden sm:inline">Running</span>
+            <span className="hidden lg:inline">Running</span>
             {runningCount > 0 ? (
               <span className="num grid h-5 min-w-5 place-items-center rounded-full bg-canvas px-1 text-xs font-semibold text-ink">
                 {runningCount}
@@ -158,19 +174,20 @@ export function TopBar({
             type="button"
             onClick={onOpenLive}
             aria-label="Kitchen live view"
-            className="flex h-11 items-center gap-2 rounded-md px-3 text-sm font-medium text-canvas/90 active:bg-canvas/10"
+            className="flex h-11 items-center gap-2 rounded-md px-2.5 text-sm font-medium text-canvas/90 active:bg-canvas/10"
           >
             <Icon icon={ChefHat} size={18} />
-            <span className="hidden sm:inline">Live</span>
+            <span className="hidden 2xl:inline">Kitchen</span>
           </button>
         ) : null}
         <button
           type="button"
           onClick={onOpenHeld}
-          className="flex h-11 items-center gap-2 rounded-md px-3 text-sm font-medium text-canvas/90 active:bg-canvas/10"
+          aria-label="Held"
+          className="flex h-11 items-center gap-2 rounded-md px-2.5 text-sm font-medium text-canvas/90 active:bg-canvas/10"
         >
           <Icon icon={PauseCircle} size={18} />
-          <span className="hidden sm:inline">Held</span>
+          <span className="hidden 2xl:inline">Held</span>
           {heldCount > 0 ? (
             <span className="num grid h-5 min-w-5 place-items-center rounded-full bg-canvas px-1 text-xs font-semibold text-ink">
               {heldCount}
@@ -182,10 +199,10 @@ export function TopBar({
             type="button"
             onClick={onOpenDues}
             aria-label="Customer dues"
-            className="flex h-11 items-center gap-2 rounded-md px-3 text-sm font-medium text-canvas/90 active:bg-canvas/10"
+            className="flex h-11 items-center gap-2 rounded-md px-2.5 text-sm font-medium text-canvas/90 active:bg-canvas/10"
           >
             <Icon icon={HandCoins} size={18} />
-            <span className="hidden xl:inline">Dues</span>
+            <span className="hidden 2xl:inline">Dues</span>
           </button>
         ) : null}
         {onOpenDrawer ? (
@@ -193,14 +210,16 @@ export function TopBar({
             type="button"
             onClick={onOpenDrawer}
             aria-label="Cash drawer"
-            className="flex h-11 items-center gap-2 rounded-md px-3 text-sm font-medium text-canvas/90 active:bg-canvas/10"
+            className="flex h-11 items-center gap-2 rounded-md px-2.5 text-sm font-medium text-canvas/90 active:bg-canvas/10"
           >
             <Icon icon={Wallet} size={18} />
-            <span className="hidden sm:inline">Drawer</span>
+            <span className="hidden 2xl:inline">Drawer</span>
           </button>
         ) : null}
-        <div className="flex items-center gap-2 border-l border-canvas/15 pl-3">
-          <Avatar name={staff.name} id={staff.id} size={32} />
+        <div className="flex items-center gap-2 border-l border-canvas/15 pl-1 sm:pl-3">
+          <span className="max-sm:hidden">
+            <Avatar name={staff.name} id={staff.id} size={32} />
+          </span>
           <div className="hidden leading-tight lg:block">
             <p className="text-sm font-medium">{staff.name}</p>
             <p className="text-xs text-canvas/60 capitalize">{staff.role}</p>
@@ -208,10 +227,11 @@ export function TopBar({
           <button
             type="button"
             onClick={endAction.onClick}
-            className="ml-1 flex h-11 items-center gap-1.5 rounded-md px-3 text-sm font-medium active:bg-canvas/10"
+            aria-label={endAction.label}
+            className="flex sm:ml-1 h-11 items-center gap-1.5 rounded-md px-3 text-sm font-medium active:bg-canvas/10"
           >
             <Icon icon={endAction.icon} size={18} />
-            {endAction.label}
+            <span className="max-sm:hidden">{endAction.label}</span>
           </button>
         </div>
       </div>

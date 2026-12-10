@@ -21,10 +21,11 @@ import {
 } from '@repo/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, Link, redirect } from '@tanstack/react-router';
-import { ArrowLeft, Layers, ListTree, Plus, Search } from 'lucide-react';
+import { ArrowLeft, Layers, ListTree, Percent, Plus, Search } from 'lucide-react';
 import { useState } from 'react';
 import { AddOnsSheet } from '../menu/AddOnsSheet.tsx';
 import { CategoriesSheet } from '../menu/CategoriesSheet.tsx';
+import { DiscountsSheet } from '../menu/DiscountsSheet.tsx';
 import { ItemEditor } from '../menu/ItemEditor.tsx';
 import { db } from '../lib/db.ts';
 import { requireBackOffice } from '../lib/subscription.ts';
@@ -68,6 +69,7 @@ function MenuPage() {
   const [editing, setEditing] = useState<MenuItem | 'new'>();
   const [categoriesOpen, setCategoriesOpen] = useState(false);
   const [addOnsOpen, setAddOnsOpen] = useState(false);
+  const [discountsOpen, setDiscountsOpen] = useState(false);
 
   // Managers always look at one of their outlets; owners can also see plain menu prices.
   const viewOutlet = outletId || (isOwner ? '' : (outlets.data?.[0]?.id ?? ''));
@@ -155,6 +157,14 @@ function MenuPage() {
               >
                 <Icon icon={Layers} size={18} />
                 Add-ons
+              </Button>
+              <Button
+                onClick={() => {
+                  setDiscountsOpen(true);
+                }}
+              >
+                <Icon icon={Percent} size={18} />
+                Discounts
               </Button>
               <Button
                 variant="accent"
@@ -327,6 +337,13 @@ function MenuPage() {
               setCategoriesOpen(false);
             }}
             onChanged={refresh}
+          />
+          <DiscountsSheet
+            open={discountsOpen}
+            orgId={menu.data.orgId}
+            onClose={() => {
+              setDiscountsOpen(false);
+            }}
           />
           <AddOnsSheet
             open={addOnsOpen}

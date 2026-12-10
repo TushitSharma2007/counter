@@ -235,6 +235,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"discount_presets": {
+                  Row: {
+                    "created_at": string,"id": string,"is_active": boolean,"kind": string,"name": string,"org_id": string,"sort": number,"value": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"is_active"?: boolean,"kind": string,"name": string,"org_id": string,"sort"?: number,"value": number
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"is_active"?: boolean,"kind"?: string,"name"?: string,"org_id"?: string,"sort"?: number,"value"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "discount_presets_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "orgs"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"expenses": {
                   Row: {
                     "amount_paise": number,"category": string,"created_at": string,"created_by": string | null,"deleted_at": string | null,"id": string,"note": string | null,"org_id": string,"outlet_id": string | null,"paid_via": string,"shift_id": string | null,"spent_on": string,"updated_at": string,"vendor": string | null
@@ -841,6 +861,32 @@ isOneToOne: true
 isOneToOne: true
       referencedRelation: "stock_levels"
       referencedColumns: ["outlet_id"]
+    }
+                  ]
+                },"outlet_tables": {
+                  Row: {
+                    "area": string,"created_at": string,"id": string,"name": string,"org_id": string,"outlet_id": string,"seats": number | null,"sort": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "area"?: string,"created_at"?: string,"id"?: string,"name": string,"org_id": string,"outlet_id": string,"seats"?: number | null,"sort"?: number
+                  }
+                  Update: {
+                    "area"?: string,"created_at"?: string,"id"?: string,"name"?: string,"org_id"?: string,"outlet_id"?: string,"seats"?: number | null,"sort"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "outlet_tables_outlet_id_org_id_fkey"
+      columns: ["outlet_id","org_id"]
+isOneToOne: false
+      referencedRelation: "outlets"
+      referencedColumns: ["id","org_id"]
+    },{
+      foreignKeyName: "outlet_tables_outlet_id_org_id_fkey"
+      columns: ["outlet_id","org_id"]
+isOneToOne: false
+      referencedRelation: "stock_levels"
+      referencedColumns: ["outlet_id","org_id"]
     }
                   ]
                 },"outlets": {

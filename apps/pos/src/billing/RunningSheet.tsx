@@ -1,30 +1,20 @@
 import { minutesSince } from '@repo/pos-core';
-import { Button, formatINR, Icon, PriceTag, Sheet, SheetContent, StatusPill, Switch } from '@repo/ui';
+import {
+  Button,
+  formatINR,
+  Icon,
+  PriceTag,
+  Sheet,
+  SheetContent,
+  StatusPill,
+  Switch,
+} from '@repo/ui';
 import { Printer } from 'lucide-react';
-import { runningLabel } from '../kitchen/labels.ts';
+import { runningLabel, waited } from '../kitchen/labels.ts';
 import { useNow } from '../lib/now.ts';
 import { collectAt } from './collect-at.ts';
+import { kitchenSummary } from './kitchen-summary.ts';
 import type { RunningEntry } from './running.ts';
-
-function kitchenSummary(entry: RunningEntry): {
-  text: string;
-  tone: 'success' | 'warning' | 'neutral';
-} {
-  const live = entry.kots.filter((k) => !k.cancelled);
-  if (live.length === 0) {
-    return entry.header.scheduledFor
-      ? { text: 'Advance', tone: 'warning' }
-      : { text: 'Nothing sent', tone: 'neutral' };
-  }
-  if (live.every((k) => k.kitchenStatus === 'served')) return { text: 'Served', tone: 'success' };
-  if (live.every((k) => k.kitchenStatus === 'ready' || k.kitchenStatus === 'served')) {
-    return { text: 'Ready', tone: 'success' };
-  }
-  if (live.some((k) => k.kitchenStatus === 'preparing')) {
-    return { text: 'Preparing', tone: 'warning' };
-  }
-  return { text: 'Sent', tone: 'neutral' };
-}
 
 /** Orders sent to the kitchen and not paid yet, at this outlet, from every counter. */
 export function RunningSheet({
@@ -173,7 +163,7 @@ function Row({
                   {live.map((k) => `KOT ${String(k.seq)}`).join(', ') || 'No KOT'}
                 </span>
                 {' · '}
-                <span className="num">{mins}</span> min
+                <span className="num">{waited(mins)}</span>
               </>
             )}
             {entry.advancePaise > 0 ? ` · ${formatINR(entry.advancePaise)} advance paid` : ''}

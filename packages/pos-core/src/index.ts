@@ -114,3 +114,4 @@ export {
   type StoredRecipeLine,
   type TaxSetting,
 } from './logic/costing.ts';
+export { joinCarts, sameTable, tableNames, type TableSpec } from './logic/tables.ts';

@@ -1,6 +1,8 @@
 // The menu as billing and the menu editor see it, with each outlet's own prices and availability.
+import type { TableSpec } from '@repo/pos-core';
 import type { Db } from './client.ts';
 import { ItemInput, ModifierGroupInput } from './contracts/menu.ts';
+import { listDiscountPresets, listTables, type DiscountPreset } from './floor.ts';
 
 export type FoodType = 'veg' | 'nonveg' | 'egg';
 
@@ -69,6 +71,10 @@ export interface BillingContext {
     pricesIncludeTax: boolean;
     dayCloseHour: number;
   };
+  /** The owner's named discounts. Missing on a copy kept from before they existed. */
+  discountPresets?: DiscountPreset[];
+  /** Tables at this outlet, for the table map. Missing on an older kept copy. */
+  tables?: TableSpec[];
 }
 
 export interface Menu {
@@ -339,6 +345,10 @@ async function fetchBillingContextWithOrg(
     .eq('id', outletId)
     .single();
   if (error) throw error;
+  const [discountPresets, tables] = await Promise.all([
+    listDiscountPresets(db, data.org_id),
+    listTables(db, outletId),
+  ]);
   const billing: BillingContext = {
     outlet: {
       id: data.id,
@@ -356,6 +366,8 @@ async function fetchBillingContextWithOrg(
       pricesIncludeTax: data.orgs.prices_include_tax,
       dayCloseHour: data.orgs.day_close_hour,
     },
+    discountPresets,
+    tables,
   };
   return { orgId: data.org_id, billing };
 }

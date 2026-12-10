@@ -88,6 +88,15 @@ export {
   type BusinessDetails,
   type OutletDetails,
 } from './settings.ts';
+export {
+  addDiscountPreset,
+  addTables,
+  listDiscountPresets,
+  listTables,
+  removeDiscountPreset,
+  removeTable,
+  type DiscountPreset,
+} from './floor.ts';
 export { fetchBills, voidBillFromPhone, type ServerBill } from './bills.ts';
 export { fetchCashMovements, fetchLogBook, type LogBookDay, type LogBookShift } from './logbook.ts';
 export {

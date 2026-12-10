@@ -5,6 +5,7 @@ import type { Menu, MenuItem } from '@repo/db';
 import {
   buildOrder,
   draftBill,
+  EMPTY_CART,
   cartFromBill,
   discountAmount,
   discountNeedsApproval,
@@ -49,8 +50,10 @@ import { KitchenChangeDialog, type KitchenChange } from './KitchenChangeDialog.t
 import { printsKots, setPrintsKots } from './print-kots.ts';
 import {
   cancelRunning,
+  joinOrders,
   markBilled,
   saveAdvanceOrder,
+  saveOnTable,
   saveRunning,
   sendKot,
   takeOff,
@@ -59,6 +62,7 @@ import {
   type RunningEntry,
 } from './running.ts';
 import { RunningSheet } from './RunningSheet.tsx';
+import { TableMapDialog } from './TableMap.tsx';
 import { Receipt } from './Receipt.tsx';
 import { runningLabel } from '../kitchen/labels.ts';
 
@@ -230,10 +234,76 @@ function Billing({
     dispatch({ type: 'reset' });
   };
 
+  const tables = context?.tables ?? [];
+  const [tablesOpen, setTablesOpen] = useState(false);
+  /** This outlet's dine-in table on the bill, or null. */
+  const tableNow = cart.orderType === 'dine_in' ? cart.table.trim() || null : null;
+  /** A bill with a table but nothing sent yet waits on its table, not under Held. */
+  const waitsOnTable = !cart.orderId && tableNow !== null && tables.length > 0;
+
+  /** Puts away what's on screen: with its running order, on its table, or under Held. */
+  const putAway = async () => {
+    if (cart.orderId) await saveRunning(kotContext, cart, activeKots, onScreen?.header);
+    else if (cart.lines.length === 0) return;
+    else if (waitsOnTable) await saveOnTable(kotContext, cart);
+    else hold();
+  };
+
+  /** A free table: the bill on screen goes there if it has no table yet, else a new one starts. */
+  const startAtTable = async (table: string) => {
+    if (tableNow === null && (!cart.orderId || cart.orderType === 'dine_in')) {
+      dispatch({ type: 'restore', cart: { ...cart, orderType: 'dine_in', table } });
+    } else {
+      await putAway();
+      setScreenKots([]);
+      dispatch({ type: 'restore', cart: { ...EMPTY_CART, orderType: 'dine_in', table } });
+      running.refresh();
+      sync.kick();
+    }
+    setTablesOpen(false);
+  };
+
+  /** An order as it is this moment, with what's been changed on screen. */
+  const orderNow = (entry: RunningEntry) =>
+    entry.id === cart.orderId ? { ...entry, cart, kots: activeKots } : entry;
+
+  const moveTable = async (entry: RunningEntry, table: string) => {
+    const now = orderNow(entry);
+    const moved: Cart = { ...now.cart, orderType: 'dine_in', table };
+    await saveRunning(kotContext, moved, now.kots, now.header);
+    if (entry.id === cart.orderId) dispatch({ type: 'restore', cart: moved });
+    toast({ title: `${runningLabel(entry.header)} moved to Table ${table}`, tone: 'success' });
+    running.refresh();
+    sync.kick();
+  };
+
+  const joinTables = async (from: RunningEntry, into: RunningEntry) => {
+    if (from.advancePaise > 0) {
+      toast({
+        title: `${runningLabel(from.header)} has an advance on it`,
+        description: `Join ${runningLabel(into.header)} into it instead, so the advance stays.`,
+        tone: 'danger',
+      });
+      return;
+    }
+    const joined = await joinOrders(kotContext, orderNow(from), orderNow(into));
+    if (cart.orderId === from.id || cart.orderId === into.id) {
+      setScreenKots(joined.kots);
+      dispatch({ type: 'restore', cart: joined.cart });
+    }
+    toast({
+      title: `${runningLabel(from.header)} is now on ${runningLabel(into.header)}’s bill`,
+      tone: 'success',
+    });
+    running.refresh();
+    sync.kick();
+  };
+
   const resumeRunning = async (entry: RunningEntry) => {
-    if (cart.orderId) await saveRunning(kotContext, cart, activeKots);
-    else if (cart.lines.length > 0) hold();
-    if (entry.elsewhere) await saveRunning(kotContext, entry.cart, entry.kots);
+    setTablesOpen(false);
+    if (entry.id === cart.orderId) return;
+    await putAway();
+    if (entry.elsewhere) await saveRunning(kotContext, entry.cart, entry.kots, entry.header);
     setScreenKots(entry.kots);
     dispatch({ type: 'restore', cart: entry.cart });
     setRunningOpen(false);
@@ -371,6 +441,7 @@ function Billing({
     billsOpen ||
     paidBill !== undefined ||
     runningOpen ||
+    tablesOpen ||
     change !== undefined ||
     optionsFor !== undefined;
   useEffect(() => {
@@ -538,6 +609,15 @@ function Billing({
           toast({ title: 'Order parked', description: 'Find it under Running in the top bar.' });
           return;
         }
+        if (waitsOnTable) {
+          void saveOnTable(kotContext, cart).then(() => {
+            running.refresh();
+            sync.kick();
+          });
+          dispatch({ type: 'reset' });
+          toast({ title: `Kept on Table ${tableNow}`, description: 'Find it under Tables.' });
+          return;
+        }
         hold();
         toast({ title: 'Bill held', description: 'Find it under Held in the top bar.' });
       }}
@@ -563,7 +643,8 @@ function Billing({
               ...(activeKots.some((k) => !k.cancelled)
                 ? {
                     onReprint: () => {
-                      for (const k of activeKots.filter((x) => !x.cancelled)) printKot(k, cart, undefined, true);
+                      for (const k of activeKots.filter((x) => !x.cancelled))
+                        printKot(k, cart, undefined, true);
                     },
                   }
                 : {}),
@@ -571,6 +652,13 @@ function Billing({
           }
         : {})}
       {...(context ? { onPrintBill: printBill } : {})}
+      {...(tables.length > 0
+        ? {
+            onPickTable: () => {
+              setTablesOpen(true);
+            },
+          }
+        : {})}
       className={className}
     />
   );
@@ -646,6 +734,13 @@ function Billing({
         onOpenRunning={() => {
           setRunningOpen(true);
         }}
+        {...(tables.length > 0
+          ? {
+              onOpenTables: () => {
+                setTablesOpen(true);
+              },
+            }
+          : {})}
         {...(kitchenOn && onOpenLive ? { onOpenLive } : {})}
         {...(context
           ? {
@@ -746,6 +841,7 @@ function Billing({
       />
       <DiscountDialog
         open={discountOpen}
+        presets={context?.discountPresets ?? []}
         current={cart.billDiscount}
         basePaise={cart.lines.reduce(
           (sum, l) =>
@@ -906,6 +1002,19 @@ function Billing({
       {portal}
       {context ? (
         <>
+          <TableMapDialog
+            open={tablesOpen}
+            tables={tables}
+            entries={running.entries}
+            currentId={cart.orderId}
+            onClose={() => {
+              setTablesOpen(false);
+            }}
+            onFree={(table) => void startAtTable(table)}
+            onResume={(entry) => void resumeRunning(entry)}
+            onMove={(entry, table) => void moveTable(entry, table)}
+            onJoin={(from, into) => void joinTables(from, into)}
+          />
           <RunningSheet
             open={runningOpen}
             entries={running.entries}
@@ -921,7 +1030,8 @@ function Billing({
               setPrintsKots(on);
             }}
             onPrintKots={(entry) => {
-              for (const k of entry.kots.filter((x) => !x.cancelled)) printKot(k, entry.cart, undefined, true);
+              for (const k of entry.kots.filter((x) => !x.cancelled))
+                printKot(k, entry.cart, undefined, true);
             }}
           />
           <KitchenChangeDialog

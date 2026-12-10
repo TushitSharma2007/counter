@@ -4,6 +4,7 @@ import { Avatar, cx, formatINR, Icon, StatusPill } from '@repo/ui';
 import { useQuery } from '@tanstack/react-query';
 import { createFileRoute, Link, redirect, useNavigate } from '@tanstack/react-router';
 import {
+  Armchair,
   ChefHat,
   Building2,
   ChartNoAxesColumn,
@@ -29,6 +30,7 @@ import { useSubscription } from '../lib/subscription.ts';
 import { useLiveSummary } from '../dashboard/live.ts';
 import { businessDate } from '@repo/pos-core';
 import { BusinessSheet, OutletSheet } from '../settings/SettingsSheets.tsx';
+import { TablesSheet } from '../settings/TablesSheet.tsx';
 import { SheetsSheet } from '../settings/SheetsSheet.tsx';
 import { SummarySheet } from '../settings/SummarySheet.tsx';
 import { loadDevice } from '../lib/device.ts';
@@ -61,6 +63,7 @@ function Home() {
   const [businessOpen, setBusinessOpen] = useState(false);
   const [summaryOpen, setSummaryOpen] = useState(false);
   const [sheetsOpen, setSheetsOpen] = useState(false);
+  const [tablesOpen, setTablesOpen] = useState(false);
 
   const leave = async () => {
     forgetPersonal();
@@ -334,6 +337,24 @@ function Home() {
             </div>
             <Icon icon={ChevronRight} className="text-ink-2" />
           </Link>
+          <button
+            type="button"
+            onClick={() => {
+              setTablesOpen(true);
+            }}
+            className="mt-2 flex h-20 w-full items-center gap-4 rounded-lg border border-line bg-surface px-4 text-left active:bg-sunken"
+          >
+            <span className="grid size-11 place-items-center rounded-md bg-sunken text-ink-2">
+              <Icon icon={Armchair} size={22} />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="text-md font-semibold">Tables</p>
+              <p className="text-sm text-ink-2">
+                For dine-in: see at the counter which are free, and what’s on each
+              </p>
+            </div>
+            <Icon icon={ChevronRight} className="text-ink-2" />
+          </button>
           <Link
             to="/staff"
             className="mt-2 flex h-20 items-center gap-4 rounded-lg border border-line bg-surface px-4 active:bg-sunken"
@@ -381,6 +402,13 @@ function Home() {
         open={summaryOpen}
         onClose={() => {
           setSummaryOpen(false);
+        }}
+      />
+      <TablesSheet
+        open={tablesOpen}
+        outlets={outlets.data ?? []}
+        onClose={() => {
+          setTablesOpen(false);
         }}
       />
       <SheetsSheet

@@ -11,6 +11,7 @@ import {
   cancelKot,
   cartReducer,
   cartTotals,
+  joinCarts,
   mergeKots,
   resumeCart,
   takeOffKots,
@@ -123,11 +124,17 @@ export async function sendKot(
 }
 
 /** Keeps a running order's bill (unsent items, discounts) on this device, e.g. when parking it. */
-export async function saveRunning(ctx: KotContext, cart: Cart, kots: Kot[]): Promise<void> {
+export async function saveRunning(
+  ctx: KotContext,
+  cart: Cart,
+  kots: Kot[],
+  /** As another counter last saved it, when it was opened or changed there. */
+  known?: RunningOrderHeader,
+): Promise<void> {
   if (!cart.orderId) return;
   const stored = await outbox.runningOrder(cart.orderId);
   const now = new Date().toISOString();
-  const header = headerFor(ctx, cart, stored?.header, now);
+  const header = headerFor(ctx, cart, newest(stored?.header, known), now);
   await outbox.saveRunningOrder(ctx.device.id, {
     id: header.id,
     header,
@@ -135,6 +142,57 @@ export async function saveRunning(ctx: KotContext, cart: Cart, kots: Kot[]): Pro
     cart,
     updatedAt: now,
   });
+}
+
+/** The header changed last: the server ignores anything saved on top of an older one. */
+function newest(
+  mine: RunningOrderHeader | undefined,
+  known: RunningOrderHeader | undefined,
+): RunningOrderHeader | undefined {
+  if (!mine || !known) return mine ?? known;
+  return known.rev > mine.rev ? known : mine;
+}
+
+/** Puts a dine-in bill with nothing sent yet on its table, so every counter sees it there. */
+export async function saveOnTable(ctx: KotContext, cart: Cart): Promise<void> {
+  await saveRunning(ctx, { ...cart, orderId: cart.orderId ?? uuidv7() }, []);
+}
+
+/** One order as it is now: its bill, tickets and header. */
+export interface TableOrder {
+  cart: Cart;
+  kots: Kot[];
+  header: RunningOrderHeader;
+}
+
+/**
+ * Two tables on one bill: `from`'s items and kitchen tickets go to `into`, and `from` is closed.
+ * Returns the joined bill and its tickets.
+ */
+export async function joinOrders(
+  ctx: KotContext,
+  from: TableOrder,
+  into: TableOrder,
+): Promise<{ cart: Cart; kots: Kot[] }> {
+  const cart = joinCarts(into.cart, from.cart);
+  const moved = from.kots
+    .filter((k) => !k.cancelled)
+    .map((k) => ({ ...k, orderId: into.header.id, version: k.version + 1 }));
+  const kots = mergeKots(into.kots, moved);
+  // Into the new order first: if anything stops here, the items show twice rather than nowhere.
+  await saveRunning(ctx, cart, kots, into.header);
+  const now = new Date().toISOString();
+  const stored = await outbox.runningOrder(from.header.id);
+  const header = headerFor(ctx, from.cart, newest(stored?.header, from.header), now);
+  const onto = into.header.table ? `Table ${into.header.table}` : 'another order';
+  await outbox.saveRunningOrder(ctx.device.id, {
+    id: header.id,
+    header: { ...header, status: 'cancelled', cancelReason: `Joined with ${onto}` },
+    kots: [],
+    cart: from.cart,
+    updatedAt: now,
+  });
+  return { cart, kots };
 }
 
 export interface AdvanceOrder {
@@ -266,7 +324,7 @@ export interface RunningEntry {
   /** The bill as it would come back on screen. */
   cart: Cart;
   totalPaise: number;
-  /** Opened on another counter and not picked up here. */
+  /** Opened, or last changed, on another counter: pick it up from the server's copy. */
   elsewhere: boolean;
   /** Advance still held for this order (taken here or anywhere at the outlet). */
   advancePaise: number;
@@ -287,7 +345,13 @@ export function useRunning(
   const local = useQuery({
     queryKey: localKey,
     enabled,
-    queryFn: () => outbox.openRunningOrders(ctx.device.id),
+    queryFn: async () => ({
+      open: await outbox.openRunningOrders(ctx.device.id),
+      closed: await outbox.closedRunningIds(
+        ctx.device.id,
+        new Date(Date.now() - 2 * 86_400_000).toISOString(),
+      ),
+    }),
   });
   const live = useOutletLive(ctx.outletId, device, enabled);
   const advances = useQuery({
@@ -297,7 +361,13 @@ export function useRunning(
   });
 
   const entries = useMemo(
-    () => mergeRunning(local.data ?? [], live.data, advances.data ?? [], tax),
+    () =>
+      mergeRunning(
+        local.data?.open ?? [],
+        live.data?.filter((o) => !local.data?.closed.includes(o.id)),
+        advances.data ?? [],
+        tax,
+      ),
     [local.data, live.data, advances.data, tax],
   );
   const refresh = useCallback(() => {
@@ -307,6 +377,30 @@ export function useRunning(
   }, [queryClient, ctx.device.id, ctx.outletId]);
 
   return { entries, live: live.data, refresh };
+}
+
+/** This device's copy of a ticket is ahead of the server's (not synced yet). */
+function isNewer(mine: Kot, server: Kot | undefined): boolean {
+  return !server || mine.version > server.version;
+}
+
+/** Just the header of the server's copy, without its tickets and draft. */
+function headerOf(order: LiveOrder): RunningOrderHeader {
+  return {
+    id: order.id,
+    outletId: order.outletId,
+    deviceId: order.deviceId,
+    orderType: order.orderType,
+    table: order.table,
+    customerPhone: order.customerPhone,
+    customerName: order.customerName ?? null,
+    scheduledFor: order.scheduledFor ?? null,
+    note: order.note ?? null,
+    openedAt: order.openedAt,
+    openedBy: order.openedBy,
+    status: order.status,
+    rev: order.rev,
+  };
 }
 
 function mergeRunning(
@@ -324,19 +418,28 @@ function mergeRunning(
         serverById.get(id)?.advances ?? [],
       ),
     );
+  const serverKots = new Map((live ?? []).flatMap((o) => o.kots.map((k) => [k.id, k])));
   for (const order of local) {
     const server = serverById.get(order.id);
     // Paid or cancelled on another counter: gone from here too.
     if (server && server.status !== 'open') continue;
-    const kots = mergeKots(order.kots, server?.kots ?? []);
-    const cart = resumeCart(order.header, kots, order.cart);
+    // A ticket another counter moved to a joined table's order is no longer this one's.
+    const gone = new Set(
+      (live ?? []).filter((o) => o.id !== order.id).flatMap((o) => o.kots.map((k) => k.id)),
+    );
+    const kots = mergeKots(order.kots, server?.kots ?? []).filter(
+      (k) => !gone.has(k.id) || isNewer(k, serverKots.get(k.id)),
+    );
+    const newer = server && server.rev > order.header.rev ? server : undefined;
+    const header = newer ? headerOf(newer) : order.header;
+    const cart = resumeCart(header, kots, newer?.draft ?? order.cart);
     out.set(order.id, {
       id: order.id,
-      header: order.header,
+      header,
       kots,
       cart,
       totalPaise: cartTotals(cart, tax).totalPaise,
-      elsewhere: false,
+      elsewhere: newer !== undefined,
       advancePaise: advanceFor(order.id),
     });
   }
@@ -345,7 +448,7 @@ function mergeRunning(
     const cart = resumeCart(server, server.kots, server.draft ?? undefined);
     out.set(server.id, {
       id: server.id,
-      header: server,
+      header: headerOf(server),
       kots: server.kots,
       cart,
       totalPaise: cartTotals(cart, tax).totalPaise,

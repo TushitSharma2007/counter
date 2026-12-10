@@ -1,3 +1,4 @@
+import type { DiscountPreset } from '@repo/db';
 import { discountAmount, type BillDiscount } from '@repo/pos-core';
 import {
   Button,
@@ -20,6 +21,7 @@ export function DiscountDialog({
   open,
   current,
   basePaise,
+  presets,
   onClose,
   onApply,
 }: {
@@ -27,6 +29,8 @@ export function DiscountDialog({
   current: BillDiscount | undefined;
   /** What the bill comes to before this discount (after any item discounts). */
   basePaise: number;
+  /** The owner's named discounts. */
+  presets: DiscountPreset[];
   onClose: () => void;
   onApply: (discount: BillDiscount | null) => void;
 }) {
@@ -37,7 +41,9 @@ export function DiscountDialog({
         if (!next) onClose();
       }}
     >
-      {open ? <DiscountBody current={current} basePaise={basePaise} onApply={onApply} /> : null}
+      {open ? (
+        <DiscountBody current={current} basePaise={basePaise} presets={presets} onApply={onApply} />
+      ) : null}
     </Dialog>
   );
 }
@@ -45,10 +51,12 @@ export function DiscountDialog({
 function DiscountBody({
   current,
   basePaise,
+  presets,
   onApply,
 }: {
   current: BillDiscount | undefined;
   basePaise: number;
+  presets: DiscountPreset[];
   onApply: (discount: BillDiscount | null) => void;
 }) {
   const [kind, setKind] = useState<Kind>(current?.discount.kind ?? 'percent');
@@ -102,6 +110,39 @@ function DiscountBody({
     >
       <div className="grid gap-5 sm:grid-cols-[1fr_16rem]">
         <div className="flex flex-col gap-4">
+          {presets.length > 0 ? (
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Your discounts">
+              {presets.map((p) => {
+                const on =
+                  reason === p.name &&
+                  kind === p.kind &&
+                  (discount.kind === 'percent' ? discount.bp : discount.paise) === p.value;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => {
+                      setKind(p.kind);
+                      setValue(String(p.value / 100));
+                      setReason(p.name);
+                    }}
+                    className={cx(
+                      'h-12 rounded-md border px-4 font-medium',
+                      on
+                        ? 'border-accent bg-accent-soft'
+                        : 'border-line-strong bg-surface active:bg-sunken',
+                    )}
+                  >
+                    {p.name}{' '}
+                    <span className="num text-ink-2">
+                      {p.kind === 'percent' ? `${String(p.value / 100)}%` : formatINR(p.value)}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          ) : null}
           <Segmented
             label="Discount as"
             value={kind}
