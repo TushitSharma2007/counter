@@ -9,10 +9,12 @@ import {
   listPurchases,
   listRecipeLines,
   listSops,
+  listStockOrders,
   listVendors,
   setMaterialActive,
   type Material,
   type MovementKind,
+  type StockOrder,
   type Vendor,
 } from '@repo/db';
 import { businessDate } from '@repo/pos-core';
@@ -41,6 +43,7 @@ import {
   ArrowLeft,
   ArrowRightLeft,
   ClipboardCheck,
+  ClipboardList,
   CookingPot,
   PackagePlus,
   Plus,
@@ -48,6 +51,8 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import { CostingTable } from '../inventory/CostingTable.tsx';
+import { OrderDialog } from '../inventory/OrderDialog.tsx';
+import { OrdersTab } from '../inventory/OrdersTab.tsx';
 import { ProductionDialog } from '../inventory/ProductionDialog.tsx';
 import { ProfitTab } from '../inventory/ProfitTab.tsx';
 import { RecipeDialog, type RecipeTarget } from '../inventory/RecipeDialog.tsx';
@@ -96,9 +101,10 @@ function InventoryPage() {
   const queryClient = useQueryClient();
   const me = useQuery({ queryKey: ['me'], queryFn: () => getMe(db) });
   const outlets = useQuery({
-    queryKey: ['managed-outlets'],
-    queryFn: () => listManagedOutlets(db),
+    queryKey: ['stock-places'],
+    queryFn: () => listManagedOutlets(db, { withStore: true }),
   });
+  const store = outlets.data?.find((o) => o.isStore);
   const first = outlets.data?.[0];
   const orgId = first?.orgId ?? '';
   const isOwner = me.data?.role === 'owner';
@@ -151,8 +157,16 @@ function InventoryPage() {
     enabled: orgId !== '' && outlet !== '',
     queryFn: () => listPurchases(db, { orgId, outletId: outlet }),
   });
+  const orders = useQuery({
+    queryKey: ['stock-orders', orgId, outlet],
+    enabled: orgId !== '' && outlet !== '',
+    queryFn: () => listStockOrders(db, { orgId, outletId: outlet }),
+  });
   const refresh = () => {
     for (const key of [
+      'stock-places',
+      'stock-orders',
+      'stock-needs',
       'materials',
       'vendors',
       'stock',
@@ -167,6 +181,8 @@ function InventoryPage() {
   };
 
   const [stockMode, setStockMode] = useState<StockMode>();
+  const [ordering, setOrdering] = useState(false);
+  const [arrived, setArrived] = useState<StockOrder>();
   const [editMaterial, setEditMaterial] = useState<Material | null>();
   const [editVendor, setEditVendor] = useState<Vendor | null>();
   const [recipeFor, setRecipeFor] = useState<RecipeTarget>();
@@ -175,6 +191,7 @@ function InventoryPage() {
 
   const here = (stock.data ?? []).filter((s) => s.outletId === outlet);
   const low = here.filter((s) => s.isLow && s.lowStockAt > 0);
+  const openOrders = (orders.data ?? []).filter((o) => o.status === 'open').length;
   const value = here.reduce((s, r) => s + Math.max(0, r.valuePaise), 0);
   const lines = recipes.data ?? [];
   const linesFor = (t: RecipeTarget['target']) =>
@@ -236,6 +253,15 @@ function InventoryPage() {
             <Button
               size="md"
               onClick={() => {
+                setOrdering(true);
+              }}
+            >
+              <Icon icon={ClipboardList} size={18} />
+              Order stock
+            </Button>
+            <Button
+              size="md"
+              onClick={() => {
                 setStockMode('count');
               }}
             >
@@ -281,6 +307,9 @@ function InventoryPage() {
             <TabsList>
               <TabsTrigger value="stock">
                 Stock{low.length > 0 ? ` (${String(low.length)} low)` : ''}
+              </TabsTrigger>
+              <TabsTrigger value="orders">
+                Orders{openOrders > 0 ? ` (${String(openOrders)})` : ''}
               </TabsTrigger>
               <TabsTrigger value="report">Opening &amp; closing</TabsTrigger>
               <TabsTrigger value="recipes">Recipes &amp; cost</TabsTrigger>
@@ -358,6 +387,23 @@ function InventoryPage() {
                 </p>
               ) : null}
             </div>
+          </TabsContent>
+
+          <TabsContent value="orders">
+            <OrdersTab
+              orders={orders.data}
+              outlet={outlets.data?.find((o) => o.id === outlet)}
+              store={store}
+              orgId={orgId}
+              isOwner={isOwner}
+              outletName={outletName}
+              stock={stock.data ?? []}
+              onReceive={(order) => {
+                setArrived(order);
+                setStockMode('purchase');
+              }}
+              onChanged={refresh}
+            />
           </TabsContent>
 
           <TabsContent value="report">
@@ -599,6 +645,7 @@ function InventoryPage() {
 
       <StockDialog
         mode={stockMode}
+        order={arrived}
         outlets={outlets.data ?? []}
         outletId={outlet}
         materials={materials.data ?? []}
@@ -607,9 +654,25 @@ function InventoryPage() {
         today={today}
         onClose={() => {
           setStockMode(undefined);
+          setArrived(undefined);
         }}
         onDone={(message) => {
           setStockMode(undefined);
+          setArrived(undefined);
+          toast({ title: message, tone: 'success' });
+          refresh();
+        }}
+      />
+      <OrderDialog
+        open={ordering}
+        outlet={outlets.data?.find((o) => o.id === outlet)}
+        store={store}
+        vendors={vendors.data ?? []}
+        onClose={() => {
+          setOrdering(false);
+        }}
+        onDone={(message) => {
+          setOrdering(false);
           toast({ title: message, tone: 'success' });
           refresh();
         }}

@@ -923,14 +923,14 @@ isOneToOne: false
                   ]
                 },"outlets": {
                   Row: {
-                    "address": string | null,"city": string | null,"code": string,"created_at": string,"feedback_enabled": boolean,"id": string,"is_active": boolean,"kots_enabled": boolean,"name": string,"org_id": string,"upi_vpa": string | null
+                    "address": string | null,"city": string | null,"code": string,"created_at": string,"feedback_enabled": boolean,"id": string,"is_active": boolean,"is_store": boolean,"kots_enabled": boolean,"name": string,"org_id": string,"upi_vpa": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "address"?: string | null,"city"?: string | null,"code": string,"created_at"?: string,"feedback_enabled"?: boolean,"id"?: string,"is_active"?: boolean,"kots_enabled"?: boolean,"name": string,"org_id": string,"upi_vpa"?: string | null
+                    "address"?: string | null,"city"?: string | null,"code": string,"created_at"?: string,"feedback_enabled"?: boolean,"id"?: string,"is_active"?: boolean,"is_store"?: boolean,"kots_enabled"?: boolean,"name": string,"org_id": string,"upi_vpa"?: string | null
                   }
                   Update: {
-                    "address"?: string | null,"city"?: string | null,"code"?: string,"created_at"?: string,"feedback_enabled"?: boolean,"id"?: string,"is_active"?: boolean,"kots_enabled"?: boolean,"name"?: string,"org_id"?: string,"upi_vpa"?: string | null
+                    "address"?: string | null,"city"?: string | null,"code"?: string,"created_at"?: string,"feedback_enabled"?: boolean,"id"?: string,"is_active"?: boolean,"is_store"?: boolean,"kots_enabled"?: boolean,"name"?: string,"org_id"?: string,"upi_vpa"?: string | null
                   }
                   Relationships: [
                     {
@@ -1255,6 +1255,94 @@ isOneToOne: false
       referencedColumns: ["id","org_id"]
     }
                   ]
+                },"stock_order_lines": {
+                  Row: {
+                    "got_qty": number | null,"order_id": string,"org_id": string,"qty": number,"raw_material_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "got_qty"?: number | null,"order_id": string,"org_id": string,"qty": number,"raw_material_id": string
+                  }
+                  Update: {
+                    "got_qty"?: number | null,"order_id"?: string,"org_id"?: string,"qty"?: number,"raw_material_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "stock_order_lines_order_id_org_id_fkey"
+      columns: ["order_id","org_id"]
+isOneToOne: false
+      referencedRelation: "stock_orders"
+      referencedColumns: ["id","org_id"]
+    },{
+      foreignKeyName: "stock_order_lines_raw_material_id_org_id_fkey"
+      columns: ["raw_material_id","org_id"]
+isOneToOne: false
+      referencedRelation: "raw_materials"
+      referencedColumns: ["id","org_id"]
+    }
+                  ]
+                },"stock_orders": {
+                  Row: {
+                    "closed_at": string | null,"created_at": string,"from_outlet_id": string | null,"id": string,"note": string | null,"number": number,"org_id": string,"outlet_id": string,"placed_by": string | null,"placed_by_name": string,"purchase_id": string | null,"status": string,"transfer_id": string | null,"vendor_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "closed_at"?: string | null,"created_at"?: string,"from_outlet_id"?: string | null,"id"?: string,"note"?: string | null,"number": number,"org_id": string,"outlet_id": string,"placed_by"?: string | null,"placed_by_name": string,"purchase_id"?: string | null,"status"?: string,"transfer_id"?: string | null,"vendor_id"?: string | null
+                  }
+                  Update: {
+                    "closed_at"?: string | null,"created_at"?: string,"from_outlet_id"?: string | null,"id"?: string,"note"?: string | null,"number"?: number,"org_id"?: string,"outlet_id"?: string,"placed_by"?: string | null,"placed_by_name"?: string,"purchase_id"?: string | null,"status"?: string,"transfer_id"?: string | null,"vendor_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "stock_orders_from_outlet_id_org_id_fkey"
+      columns: ["from_outlet_id","org_id"]
+isOneToOne: false
+      referencedRelation: "outlets"
+      referencedColumns: ["id","org_id"]
+    },{
+      foreignKeyName: "stock_orders_from_outlet_id_org_id_fkey"
+      columns: ["from_outlet_id","org_id"]
+isOneToOne: false
+      referencedRelation: "stock_levels"
+      referencedColumns: ["outlet_id","org_id"]
+    },{
+      foreignKeyName: "stock_orders_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "orgs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "stock_orders_outlet_id_org_id_fkey"
+      columns: ["outlet_id","org_id"]
+isOneToOne: false
+      referencedRelation: "outlets"
+      referencedColumns: ["id","org_id"]
+    },{
+      foreignKeyName: "stock_orders_outlet_id_org_id_fkey"
+      columns: ["outlet_id","org_id"]
+isOneToOne: false
+      referencedRelation: "stock_levels"
+      referencedColumns: ["outlet_id","org_id"]
+    },{
+      foreignKeyName: "stock_orders_placed_by_fkey"
+      columns: ["placed_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "stock_orders_purchase_id_org_id_fkey"
+      columns: ["purchase_id","org_id"]
+isOneToOne: false
+      referencedRelation: "purchases"
+      referencedColumns: ["id","org_id"]
+    },{
+      foreignKeyName: "stock_orders_vendor_id_org_id_fkey"
+      columns: ["vendor_id","org_id"]
+isOneToOne: false
+      referencedRelation: "vendors"
+      referencedColumns: ["id","org_id"]
+    }
+                  ]
                 },"subscription_periods": {
                   Row: {
                     "amount_paise": number,"created_at": string,"ends_on": string,"id": string,"method": string | null,"note": string | null,"org_id": string,"paid_on": string | null,"reference": string | null,"starts_on": string
@@ -1430,6 +1518,9 @@ isOneToOne: false
             "add_staff":
 { Args: { "p": Json }; Returns: string
                            },
+"cancel_stock_order":
+{ Args: { "p_order": string }; Returns: undefined
+                           },
 "change_payments":
 { Args: { "p": Json,"p_secret"?: string }; Returns: Json
                            },
@@ -1577,8 +1668,14 @@ isOneToOne: false
 "pair_device":
 { Args: { "p_code": string }; Returns: Json
                            },
+"place_stock_order":
+{ Args: { "p": Json }; Returns: Json
+                           },
 "profit_and_loss":
 { Args: { "p_from": string,"p_org": string,"p_outlet"?: string,"p_to": string }; Returns: Json
+                           },
+"receive_stock_order":
+{ Args: { "p": Json }; Returns: string
                            },
 "record_production":
 { Args: { "p": Json }; Returns: string
@@ -1622,6 +1719,9 @@ isOneToOne: false
 "save_running_order":
 { Args: { "p": Json,"p_secret"?: string }; Returns: Json
                            },
+"send_stock_order":
+{ Args: { "p": Json }; Returns: undefined
+                           },
 "set_kot_status":
 { Args: { "p": Json,"p_secret"?: string }; Returns: Json
                            },
@@ -1632,6 +1732,9 @@ isOneToOne: false
 { Args: { "p_limit"?: number,"p_org"?: string }; Returns: {
               "customer_code": string,"folder_id": string,"org_id": string,"org_name": string,"outlet_code": string,"outlet_id": string,"outlet_name": string,"owner_emails": (string)[],"shared_with": (string)[],"spreadsheet_id": string
             }[]
+                           },
+"stock_needs":
+{ Args: { "p_outlet": string }; Returns: Json
                            },
 "stock_report":
 { Args: { "p_from": string,"p_outlet": string,"p_to": string }; Returns: Json

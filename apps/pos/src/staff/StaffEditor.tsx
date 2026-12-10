@@ -61,8 +61,14 @@ function EditorBody({ member, orgId, outlets, canEdit, onClose, onSaved }: Staff
       ? member.role
       : 'cashier',
   );
+  const selling = outlets.filter((o) => !o.isStore);
   const [outletIds, setOutletIds] = useState<string[]>(
-    member?.outletIds ?? (outlets.length === 1 && outlets[0] ? [outlets[0].id] : []),
+    member?.outletIds ?? (selling.length === 1 && selling[0] ? [selling[0].id] : []),
+  );
+  // Only a manager can run the central store: nobody else has anything to do there.
+  const places = outlets.filter((o) => role === 'manager' || !o.isStore);
+  const worksAt = outletIds.filter(
+    (id) => role === 'manager' || !outlets.some((o) => o.id === id && o.isStore),
   );
   const [pin, setPin] = useState('');
   const [emailLogin, setEmailLogin] = useState(false);
@@ -84,7 +90,7 @@ function EditorBody({ member, orgId, outlets, canEdit, onClose, onSaved }: Staff
         orgId,
         name,
         role,
-        outletIds,
+        outletIds: worksAt,
         ...(phone.trim() ? { phone } : {}),
         ...(pin ? { pin } : {}),
         ...(role === 'manager' && emailLogin ? { email: email.trim() } : {}),
@@ -117,8 +123,7 @@ function EditorBody({ member, orgId, outlets, canEdit, onClose, onSaved }: Staff
     }
 
     if (canEdit && !name.trim()) errs.name = 'Give their name';
-    if (canEdit && !isOwnerRow && outletIds.length === 0)
-      errs.outletIds = 'Pick at least one outlet';
+    if (canEdit && !isOwnerRow && worksAt.length === 0) errs.outletIds = 'Pick at least one outlet';
     setErrors(errs);
     if (Object.keys(errs).length > 0) return;
 
@@ -129,7 +134,7 @@ function EditorBody({ member, orgId, outlets, canEdit, onClose, onSaved }: Staff
           membershipId: member.membershipId,
           name,
           phone: phone.trim() || null,
-          ...(isOwnerRow ? {} : { role, outletIds, isActive }),
+          ...(isOwnerRow ? {} : { role, outletIds: worksAt, isActive }),
         });
       }
       if (pin) await setStaffPin(db, member.membershipId, pin);
@@ -206,7 +211,7 @@ function EditorBody({ member, orgId, outlets, canEdit, onClose, onSaved }: Staff
 
             <fieldset className="flex flex-col gap-2">
               <legend className="mb-1.5 text-sm font-medium text-ink-2">Works at</legend>
-              {outlets.map((outlet) => {
+              {places.map((outlet) => {
                 const on = outletIds.includes(outlet.id);
                 return (
                   <label

@@ -71,8 +71,8 @@ Key: **Have** = built and live · **Part** = partly built · **New** = to build.
 | SOP per menu item | Have (built 8 Dec): "How to make" written by the owner in the recipe dialog, for items and batches made here; the kitchen view has a How to make list and a button on each ticket line that has one |
 | Production execution (raw → semi-finished, e.g. cold brew concentrate, syrups) | Have (built 8 Dec): a material can be *made here* with a batch recipe; Make a batch takes its inputs out and puts the batch in at their cost, so drinks using it are costed through it |
 | Opening–closing stock report | Have (built 8 Dec): per material at an outlet for today, yesterday, 7 days or this month: opening, bought, made, received, sold, used in batches, wasted, sent, count difference, closing, valued at cost; CSV |
-| Indent management (calculate what to order) | **New**: pick items or use par levels → the materials and quantities to order, and send it to the store/vendor |
-| Store (central store → outlets) | Part: transfers exist. Add a central store as a location |
+| Indent management (calculate what to order) | Have (built 10 Dec): Order stock works out what each outlet needs from its use, stock and open orders; sent to the central store, or to a vendor on WhatsApp |
+| Store (central store → outlets) | Have (built 10 Dec): one per business; outlets order from it, it sends all or part, and the stock moves |
 
 ## 6. Reports (Petpooja's list → ours)
 
@@ -164,7 +164,7 @@ Switching it on (once, by the seller):
    - opening–closing stock (built 8 Dec);
    - cup closing;
    - indent;
-   - central store.
+   - central store and stock orders (built 10 Dec).
 5. **Reports v2:** the full list in §6, xlsx export, executive report (built 9 Dec: Summary, Sizes, Counters, Order types, Taken off KOTs, Excel).
 6. **Automation:** scheduled daily summary (built 8 Dec) (email + Telegram now; WhatsApp when the API is set up) and Google Sheets sync (built 8 Dec).
 7. **Tables map, split bill, discount presets, feedback, customer display, captain role.** (Hindi dropped by the owner, 10 Dec. Table map, split bill, discount presets, captain, customer screen and feedback built 10 Dec.)

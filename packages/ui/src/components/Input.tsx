@@ -11,6 +11,8 @@ export interface InputProps extends Omit<ComponentProps<'input'>, 'prefix'> {
   error?: string;
   /** Shown inside the field before the value, e.g. "₹" or a search icon. */
   prefix?: ReactNode;
+  /** Shown after the value: its unit, e.g. "kg". */
+  suffix?: ReactNode;
   /** Tabular figures and a numeric keyboard, for amounts and quantities. */
   numeric?: boolean;
 }
@@ -21,6 +23,7 @@ export function Input({
   hint,
   error,
   prefix,
+  suffix,
   numeric = false,
   className,
   id,
@@ -58,6 +61,7 @@ export function Input({
           )}
           {...props}
         />
+        {suffix ? <span className="shrink-0 text-sm text-ink-2">{suffix}</span> : null}
       </div>
       {note ? (
         <p

@@ -116,3 +116,4 @@ export {
 } from './logic/costing.ts';
 export { joinCarts, sameTable, tableNames, type TableSpec } from './logic/tables.ts';
 export { leftToSplit, splitCart, type SplitPlan } from './logic/split.ts';
+export { toOrder, type StockNeed } from './logic/reorder.ts';

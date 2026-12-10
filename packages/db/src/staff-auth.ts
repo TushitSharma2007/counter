@@ -70,10 +70,18 @@ export interface ManagedOutlet {
   orgId: string;
   name: string;
   code: string;
+  /** The central store: holds stock, never bills. */
+  isStore: boolean;
 }
 
-/** Outlets where the signed-in owner or manager may register a device. */
-export async function listManagedOutlets(db: Db): Promise<ManagedOutlet[]> {
+/**
+ * Outlets where the signed-in owner or manager may register a device. The central store is left
+ * out, as nothing is sold there, unless asked for (inventory, staff): then it comes last.
+ */
+export async function listManagedOutlets(
+  db: Db,
+  { withStore = false } = {},
+): Promise<ManagedOutlet[]> {
   const { data: session } = await db.auth.getSession();
   const userId = session.session?.user.id;
   if (!userId) return [];
@@ -89,8 +97,10 @@ export async function listManagedOutlets(db: Db): Promise<ManagedOutlet[]> {
 
   const { data: outlets, error: outletError } = await db
     .from('outlets')
-    .select('id, name, code, org_id')
+    .select('id, name, code, org_id, is_store')
     .eq('is_active', true)
+    .in('is_store', withStore ? [false, true] : [false])
+    .order('is_store')
     .order('name')
     .limit(200);
   if (outletError) throw outletError;
@@ -102,7 +112,13 @@ export async function listManagedOutlets(db: Db): Promise<ManagedOutlet[]> {
           m.org_id === outlet.org_id && (m.role === 'owner' || m.outlet_ids.includes(outlet.id)),
       ),
     )
-    .map(({ id, org_id, name, code }) => ({ id, orgId: org_id, name, code }));
+    .map(({ id, org_id, name, code, is_store }) => ({
+      id,
+      orgId: org_id,
+      name,
+      code,
+      isStore: is_store,
+    }));
 }
 
 export async function registerDevice(

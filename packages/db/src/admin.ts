@@ -198,6 +198,7 @@ export async function cafeSheets(db: AdminDb, orgId: string): Promise<CafeSheets
       .select('id, name')
       .eq('org_id', orgId)
       .eq('is_active', true)
+      .eq('is_store', false)
       .order('name')
       .limit(100),
     db

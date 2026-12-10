@@ -1,10 +1,12 @@
 import {
+  receiveStockOrder,
   recordPurchase,
   recordStockChange,
   transferStock,
   type ManagedOutlet,
   type Material,
   type StockLevel,
+  type StockOrder,
   type Vendor,
 } from '@repo/db';
 import {
@@ -42,9 +44,13 @@ interface Line {
 
 const blank = (): Line => ({ materialId: '', qty: '', amount: '' });
 
-/** Purchases, wastage, counts and transfers: one outlet (or two), a few materials, a reason. */
+/**
+ * Purchases, wastage, counts and transfers: one outlet (or two), a few materials, a reason. A
+ * vendor's order that came is a purchase, filled in from the order and closing it.
+ */
 export function StockDialog({
   mode,
+  order,
   outlets,
   outletId,
   materials,
@@ -55,6 +61,7 @@ export function StockDialog({
   onDone,
 }: {
   mode: StockMode | undefined;
+  order?: StockOrder | undefined;
   outlets: ManagedOutlet[];
   outletId: string;
   materials: Material[];
@@ -73,10 +80,11 @@ export function StockDialog({
     >
       {mode ? (
         <StockBody
-          key={mode}
+          key={`${mode}${order?.id ?? ''}`}
           mode={mode}
+          order={order}
           outlets={outlets}
-          initialOutlet={outletId || (outlets[0]?.id ?? '')}
+          initialOutlet={order?.outletId ?? (outletId || (outlets[0]?.id ?? ''))}
           materials={materials.filter((m) => m.isActive)}
           vendors={vendors.filter((v) => v.isActive)}
           stock={stock}
@@ -90,6 +98,7 @@ export function StockDialog({
 
 function StockBody({
   mode,
+  order,
   outlets,
   initialOutlet,
   materials,
@@ -99,6 +108,7 @@ function StockBody({
   onDone,
 }: {
   mode: StockMode;
+  order: StockOrder | undefined;
   outlets: ManagedOutlet[];
   initialOutlet: string;
   materials: Material[];
@@ -111,11 +121,19 @@ function StockBody({
   const [toOutletId, setToOutletId] = useState(
     outlets.find((o) => o.id !== initialOutlet)?.id ?? '',
   );
-  const [vendorId, setVendorId] = useState('');
+  const [vendorId, setVendorId] = useState(order?.vendor?.id ?? '');
   const [invoiceRef, setInvoiceRef] = useState('');
   const [date, setDate] = useState(today);
   const [reason, setReason] = useState('');
-  const [lines, setLines] = useState<Line[]>([blank()]);
+  const [lines, setLines] = useState<Line[]>(
+    order
+      ? order.lines.map((l) => ({
+          materialId: l.materialId,
+          qty: String(toBig(l.qty, l.unit)),
+          amount: '',
+        }))
+      : [blank()],
+  );
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
 
@@ -153,6 +171,11 @@ function StockBody({
       setError('Check the quantities.');
       return;
     }
+    // A blank amount would make the material cost nothing from now on.
+    if (mode === 'purchase' && filled.some((l) => parseRupees(l.amount) === undefined)) {
+      setError('Enter what each one cost. Put 0 if it was free.');
+      return;
+    }
     if (mode === 'wastage' && !reason.trim()) {
       setError('Say why it was thrown away.');
       return;
@@ -165,13 +188,15 @@ function StockBody({
     setError(undefined);
     try {
       if (mode === 'purchase') {
-        await recordPurchase(db, {
+        const purchase = {
           outletId,
           ...(vendorId ? { vendorId } : {}),
           ...(invoiceRef.trim() ? { invoiceRef } : {}),
           purchasedOn: date,
           lines: parsed.map(({ materialId, qty, totalPaise }) => ({ materialId, qty, totalPaise })),
-        });
+        };
+        if (order) await receiveStockOrder(db, order.id, purchase);
+        else await recordPurchase(db, purchase);
         onDone(`Purchase of ${formatINR(total)} added to stock`);
       } else if (mode === 'transfer') {
         await transferStock(db, {
@@ -200,10 +225,12 @@ function StockBody({
 
   return (
     <DialogContent
-      title={TITLE[mode]}
+      title={order ? `Order ${String(order.number)} is here` : TITLE[mode]}
       {...(mode === 'count'
         ? { description: 'Enter what is actually there. The difference is recorded.' }
-        : {})}
+        : order
+          ? { description: 'Check it against the vendor’s bill: what came, and what each cost.' }
+          : {})}
       size="lg"
       footer={
         <>
@@ -219,6 +246,7 @@ function StockBody({
           <Select
             label={mode === 'transfer' ? 'From' : 'Outlet'}
             value={outletId}
+            disabled={order !== undefined}
             options={outlets.map((o) => ({ value: o.id, label: o.name }))}
             onChange={(e) => {
               setOutletId(e.target.value);

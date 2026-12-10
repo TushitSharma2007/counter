@@ -59,6 +59,10 @@ function StaffPage() {
     queryKey: ['managed-outlets'],
     queryFn: () => listManagedOutlets(db),
   });
+  const places = useQuery({
+    queryKey: ['stock-places'],
+    queryFn: () => listManagedOutlets(db, { withStore: true }),
+  });
   const orgId = outlets.data?.[0]?.orgId;
   const isOwner = me.data?.role === 'owner';
 
@@ -74,7 +78,7 @@ function StaffPage() {
   const [revoking, setRevoking] = useState<DeviceRow>();
   const [created, setCreated] = useState<{ name: string; email: string; tempPassword: string }>();
 
-  const outletName = (id: string) => outlets.data?.find((o) => o.id === id)?.name ?? '';
+  const outletName = (id: string) => places.data?.find((o) => o.id === id)?.name ?? '';
 
   const revoke = async (device: DeviceRow) => {
     try {
@@ -260,7 +264,7 @@ function StaffPage() {
           open={editing !== undefined}
           member={editing === 'new' ? undefined : editing}
           orgId={orgId}
-          outlets={outlets.data ?? []}
+          outlets={places.data ?? outlets.data ?? []}
           canEdit={isOwner}
           onClose={() => {
             setEditing(undefined);
