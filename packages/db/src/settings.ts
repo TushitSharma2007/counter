@@ -15,6 +15,8 @@ export interface OutletDetails {
   upiVpa: string | null;
   /** Kitchen tickets (KOTs) and the live kitchen view. */
   kotsEnabled: boolean;
+  /** Receipts ask "How was it?" with a QR. */
+  feedbackEnabled: boolean;
 }
 
 export interface BusinessDetails {
@@ -28,7 +30,7 @@ export interface BusinessDetails {
 export async function fetchOutletDetails(db: Db, outletId: string): Promise<OutletDetails> {
   const { data, error } = await db
     .from('outlets')
-    .select('id, name, address, city, upi_vpa, kots_enabled')
+    .select('id, name, address, city, upi_vpa, kots_enabled, feedback_enabled')
     .eq('id', outletId)
     .single();
   if (error) throw error;
@@ -39,6 +41,7 @@ export async function fetchOutletDetails(db: Db, outletId: string): Promise<Outl
     city: data.city,
     upiVpa: data.upi_vpa,
     kotsEnabled: data.kots_enabled,
+    feedbackEnabled: data.feedback_enabled,
   };
 }
 
@@ -51,6 +54,7 @@ export async function updateOutletDetails(db: Db, o: OutletDetails): Promise<voi
       city: blank(o.city),
       upi_vpa: blank(o.upiVpa),
       kots_enabled: o.kotsEnabled,
+      feedback_enabled: o.feedbackEnabled,
     })
     .eq('id', o.id);
   if (error) throw error;

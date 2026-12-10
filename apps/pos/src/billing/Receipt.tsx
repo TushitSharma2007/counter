@@ -2,6 +2,8 @@ import type { BillingContext } from '@repo/db';
 import { computeBill, type OrderPayload } from '@repo/pos-core';
 import { cx, formatINR } from '@repo/ui';
 import type { PaperWidth } from './print.ts';
+import { QrCode } from './QrCode.tsx';
+import { feedbackUrl } from './share.ts';
 
 const when = new Intl.DateTimeFormat('en-IN', {
   day: 'numeric',
@@ -63,6 +65,7 @@ export function Receipt({
   const cash = bill.payments.find((p) => p.tenderedPaise !== null);
   const change = cash?.tenderedPaise ? cash.tenderedPaise - cash.amountPaise : 0;
   const split = bill.payments.length > 1;
+  const rate = voided || unpaid ? undefined : feedbackUrl(bill, context);
   const address = [context.outlet.address, context.outlet.city].filter(Boolean).join(', ');
 
   return (
@@ -193,6 +196,12 @@ export function Receipt({
 
       <div className="my-2 border-t border-dashed border-receipt-ink" />
       <p className="text-center">Thank you! Visit again.</p>
+      {rate ? (
+        <div className="mt-[2mm] flex flex-col items-center">
+          <QrCode text={rate} label="QR to rate your visit" className="size-[24mm]" />
+          <p>How was it? Scan to tell us.</p>
+        </div>
+      ) : null}
     </article>
   );
 }

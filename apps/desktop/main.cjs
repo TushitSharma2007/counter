@@ -1,7 +1,7 @@
 // Counter for Windows: the live Counter app in its own window. Every push that deploys the site
 // shows up here on the next start (the app's own update banner covers a running window), and
 // billing works offline after the first launch, through the app's service worker.
-const { app, BrowserWindow, shell, Menu } = require('electron');
+const { app, BrowserWindow, screen, shell, Menu } = require('electron');
 const path = require('node:path');
 
 const APP_URL = process.env.COUNTER_URL || 'https://counter-pos.acceleron-ai-worker.workers.dev';
@@ -38,7 +38,22 @@ function createWindow() {
   });
 
   // WhatsApp, phone links and anything outside Counter open in the normal browser.
+  // The customer's screen is a second Counter window, filling the second display if there is one.
   win.webContents.setWindowOpenHandler(({ url }) => {
+    const target = new URL(url);
+    if (target.origin === APP_ORIGIN && target.pathname === '/customer') {
+      const here = screen.getDisplayMatching(win.getBounds()).id;
+      const other = screen.getAllDisplays().find((d) => d.id !== here);
+      return {
+        action: 'allow',
+        overrideBrowserWindowOptions: {
+          title: 'Counter: customer screen',
+          backgroundColor: '#f6f1e8',
+          autoHideMenuBar: true,
+          ...(other ? { ...other.bounds, fullscreen: true } : { width: 1024, height: 700 }),
+        },
+      };
+    }
     void shell.openExternal(url);
     return { action: 'deny' };
   });
@@ -69,6 +84,9 @@ function createWindow() {
       win.webContents.toggleDevTools();
     }
   });
+
+  // Closing Counter closes the customer's screen with it.
+  win.on('closed', () => app.quit());
 
   void win.loadURL(APP_URL);
 }

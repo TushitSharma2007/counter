@@ -18,6 +18,7 @@ import {
   MessageSquareText,
   ReceiptText,
   Settings2,
+  Star,
   Table2,
   Tablet,
   Users,
@@ -302,6 +303,21 @@ function Home() {
             <div className="min-w-0 flex-1">
               <p className="text-md font-semibold">Customers</p>
               <p className="text-sm text-ink-2">Regulars, new and lapsed; visits and spend</p>
+            </div>
+            <Icon icon={ChevronRight} className="text-ink-2" />
+          </Link>
+          <Link
+            to="/ratings"
+            className="mb-2 flex h-20 items-center gap-4 rounded-lg border border-line bg-surface px-4 active:bg-sunken"
+          >
+            <span className="grid size-11 place-items-center rounded-md bg-sunken text-ink-2">
+              <Icon icon={Star} size={22} />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="text-md font-semibold">Feedback</p>
+              <p className="text-sm text-ink-2">
+                What customers said after scanning the QR on their bill
+              </p>
             </div>
             <Icon icon={ChevronRight} className="text-ink-2" />
           </Link>

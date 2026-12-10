@@ -7,7 +7,11 @@ import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig({
   server: { port: 5280, strictPort: true },
-  build: { manifest: true },
+  build: {
+    manifest: true,
+    // feedback.html: the customer's rating page, without any of the POS.
+    rolldownOptions: { input: ['index.html', 'feedback.html'] },
+  },
   plugins: [
     {
       name: 'brand-title',
@@ -31,10 +35,28 @@ export default defineConfig({
         icons: [
           { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: '/icon-512.png', sizes: '512x512', type: 'image/png' },
-          { src: '/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          {
+            src: '/icon-maskable-512.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'maskable',
+          },
         ],
       },
+      workbox: { navigateFallbackDenylist: [/^\/feedback/] },
       includeAssets: ['icon.svg', 'favicon-32.png', 'apple-touch-icon.png'],
     }),
+    {
+      // A customer rating a visit must not be offered the POS as an app to install.
+      name: 'feedback-not-installable',
+      enforce: 'post',
+      transformIndexHtml: {
+        order: 'post',
+        handler: (html, page) =>
+          page.filename.endsWith('feedback.html')
+            ? html.replace(/<link rel="manifest"[^>]*>/, '')
+            : html,
+      },
+    },
   ],
 });

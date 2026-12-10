@@ -293,6 +293,38 @@ isOneToOne: false
       referencedColumns: ["outlet_id","org_id"]
     }
                   ]
+                },"feedback": {
+                  Row: {
+                    "comment": string | null,"created_at": string,"order_id": string,"org_id": string,"outlet_id": string,"rating": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "comment"?: string | null,"created_at"?: string,"order_id": string,"org_id": string,"outlet_id": string,"rating": number
+                  }
+                  Update: {
+                    "comment"?: string | null,"created_at"?: string,"order_id"?: string,"org_id"?: string,"outlet_id"?: string,"rating"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "feedback_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: true
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "feedback_outlet_id_org_id_fkey"
+      columns: ["outlet_id","org_id"]
+isOneToOne: false
+      referencedRelation: "outlets"
+      referencedColumns: ["id","org_id"]
+    },{
+      foreignKeyName: "feedback_outlet_id_org_id_fkey"
+      columns: ["outlet_id","org_id"]
+isOneToOne: false
+      referencedRelation: "stock_levels"
+      referencedColumns: ["outlet_id","org_id"]
+    }
+                  ]
                 },"item_modifier_groups": {
                   Row: {
                     "group_id": string,"item_id": string,"org_id": string,"sort": number
@@ -891,14 +923,14 @@ isOneToOne: false
                   ]
                 },"outlets": {
                   Row: {
-                    "address": string | null,"city": string | null,"code": string,"created_at": string,"id": string,"is_active": boolean,"kots_enabled": boolean,"name": string,"org_id": string,"upi_vpa": string | null
+                    "address": string | null,"city": string | null,"code": string,"created_at": string,"feedback_enabled": boolean,"id": string,"is_active": boolean,"kots_enabled": boolean,"name": string,"org_id": string,"upi_vpa": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "address"?: string | null,"city"?: string | null,"code": string,"created_at"?: string,"id"?: string,"is_active"?: boolean,"kots_enabled"?: boolean,"name": string,"org_id": string,"upi_vpa"?: string | null
+                    "address"?: string | null,"city"?: string | null,"code": string,"created_at"?: string,"feedback_enabled"?: boolean,"id"?: string,"is_active"?: boolean,"kots_enabled"?: boolean,"name": string,"org_id": string,"upi_vpa"?: string | null
                   }
                   Update: {
-                    "address"?: string | null,"city"?: string | null,"code"?: string,"created_at"?: string,"id"?: string,"is_active"?: boolean,"kots_enabled"?: boolean,"name"?: string,"org_id"?: string,"upi_vpa"?: string | null
+                    "address"?: string | null,"city"?: string | null,"code"?: string,"created_at"?: string,"feedback_enabled"?: boolean,"id"?: string,"is_active"?: boolean,"kots_enabled"?: boolean,"name"?: string,"org_id"?: string,"upi_vpa"?: string | null
                   }
                   Relationships: [
                     {
@@ -1439,6 +1471,15 @@ isOneToOne: false
                            },
 "ensure_personal_device":
 { Args: { "p_install_id"?: string,"p_label": string,"p_outlet_id": string }; Returns: Json
+                           },
+"feedback_for":
+{ Args: { "p_order": string }; Returns: Json
+                           },
+"feedback_report":
+{ Args: { "p_from": string,"p_org": string,"p_outlet"?: string,"p_to": string }; Returns: Json
+                           },
+"give_feedback":
+{ Args: { "p_comment"?: string,"p_order": string,"p_rating": number }; Returns: boolean
                            },
 "google_account_forget":
 { Args: Record<PropertyKey, never>; Returns: undefined

@@ -38,6 +38,8 @@ export interface TopBarProps {
   onOpenDrawer?: () => void;
   /** Customers paying back what they owe. */
   onOpenDues?: () => void;
+  /** Settings of this device: the customer's screen, the paper. */
+  onOpenCounter?: () => void;
   staff: { id: string; name: string; role: string };
   /** Lock on a shared tablet; Outlets on an owner's own phone. */
   endAction: { label: string; icon: LucideIcon; onClick: () => void };
@@ -61,6 +63,7 @@ export function TopBar({
   onOpenLive,
   onOpenDrawer,
   onOpenDues,
+  onOpenCounter,
   staff,
   endAction,
 }: TopBarProps) {
@@ -220,13 +223,19 @@ export function TopBar({
           </button>
         ) : null}
         <div className="flex items-center gap-2 border-l border-canvas/15 pl-1 sm:pl-3">
-          <span className="max-sm:hidden">
+          <button
+            type="button"
+            onClick={onOpenCounter}
+            disabled={!onOpenCounter}
+            aria-label="This counter"
+            className="flex h-12 items-center gap-2 rounded-md px-1 text-left active:bg-canvas/10 max-sm:hidden"
+          >
             <Avatar name={staff.name} id={staff.id} size={32} />
-          </span>
-          <div className="hidden leading-tight lg:block">
-            <p className="text-sm font-medium">{staff.name}</p>
-            <p className="text-xs text-canvas/60 capitalize">{staff.role}</p>
-          </div>
+            <span className="hidden leading-tight lg:block">
+              <span className="block text-sm font-medium">{staff.name}</span>
+              <span className="block text-xs text-canvas/60 capitalize">{staff.role}</span>
+            </span>
+          </button>
           <button
             type="button"
             onClick={endAction.onClick}

@@ -3,6 +3,7 @@ import { Button, cx, formatINR, Icon } from '@repo/ui';
 import { Maximize2, X } from 'lucide-react';
 import QRCode from 'qrcode';
 import { useEffect, useState } from 'react';
+import { coverCustomer } from '../customer/screen.ts';
 
 /** A UPI QR for the customer to scan. The cashier confirms when the money shows on their phone. */
 export function UpiQr({
@@ -34,6 +35,12 @@ export function UpiQr({
       live = false;
     };
   }, [vpa, payeeName, amountPaise, note]);
+
+  // The same QR on the customer's screen, if there is one.
+  useEffect(() => {
+    if (!image) return;
+    return coverCustomer({ kind: 'upi', amountPaise, payeeName, image });
+  }, [image, amountPaise, payeeName]);
 
   if (!image) return <div className="aspect-square w-56 animate-pulse rounded-md bg-sunken" />;
 

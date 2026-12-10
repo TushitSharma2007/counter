@@ -144,6 +144,18 @@ function OutletForm({ initial, onClose }: { initial: OutletDetails; onClose: () 
               : 'No KOTs: bills only'
           }
         />
+        <Switch
+          checked={o.feedbackEnabled}
+          onChange={(feedbackEnabled) => {
+            setO({ ...o, feedbackEnabled });
+          }}
+          label="Ask for feedback"
+          text={
+            o.feedbackEnabled
+              ? 'Bills have a QR for the customer to rate the visit'
+              : 'Bills don’t ask for a rating'
+          }
+        />
         {error ? <p className="text-sm text-danger">{error}</p> : null}
       </div>
     </SheetContent>

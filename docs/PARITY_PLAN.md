@@ -142,7 +142,8 @@ Switching it on (once, by the seller):
 
 ## 9. Also on Petpooja's screens
 
-- **Feedback:** a customer rating after the bill (via the eBill link).
+- **Feedback:** a customer rating after the bill. **Built 10 Dec:** a QR on the receipt and a link in the WhatsApp bill; 1 to 5 stars and a comment, once per bill; the owner reads them under Feedback.
+- **Customer screen:** **built 10 Dec.** A second window on the counter PC (tap your name, then Open customer screen) with the bill, the UPI QR and a thank you.
 - **LED display / dual screen:** a customer-facing screen showing the bill and the UPI QR. This is a second browser window on the same PC.
 - **Captain app:** waiters take orders on a phone and send KOTs to the counter. **Built 10 Dec:** the captain role (PIN staff) opens on the table map, sends KOTs, and takes no money. A counter can print the KOTs other devices send (switch under Running).
 - **Language profiles:** not needed (owner, 10 Dec).
@@ -166,7 +167,7 @@ Switching it on (once, by the seller):
    - central store.
 5. **Reports v2:** the full list in §6, xlsx export, executive report (built 9 Dec: Summary, Sizes, Counters, Order types, Taken off KOTs, Excel).
 6. **Automation:** scheduled daily summary (built 8 Dec) (email + Telegram now; WhatsApp when the API is set up) and Google Sheets sync (built 8 Dec).
-7. **Tables map, split bill, discount presets, feedback, customer display, captain role.** (Hindi dropped by the owner, 10 Dec. Table map, split bill, discount presets and captain built 10 Dec.)
+7. **Tables map, split bill, discount presets, feedback, customer display, captain role.** (Hindi dropped by the owner, 10 Dec. Table map, split bill, discount presets, captain, customer screen and feedback built 10 Dec.)
 
 ## 11. Zomato and Swiggy (decided 7 Dec 2026: the outlets don't deliver themselves)
 

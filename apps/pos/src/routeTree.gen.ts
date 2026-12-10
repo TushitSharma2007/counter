@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as BillsRouteImport } from './routes/bills'
 import { Route as CounterRouteImport } from './routes/counter'
+import { Route as CustomerRouteImport } from './routes/customer'
 import { Route as CustomersRouteImport } from './routes/customers'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as ExpensesRouteImport } from './routes/expenses'
@@ -24,6 +25,7 @@ import { Route as MenuRouteImport } from './routes/menu'
 import { Route as PairRouteImport } from './routes/pair'
 import { Route as PinRouteImport } from './routes/pin'
 import { Route as PlaygroundRouteImport } from './routes/playground'
+import { Route as RatingsRouteImport } from './routes/ratings'
 import { Route as ReportsRouteImport } from './routes/reports'
 import { Route as StaffRouteImport } from './routes/staff'
 import { Route as WelcomeRouteImport } from './routes/welcome'
@@ -44,6 +46,11 @@ const BillsRoute = BillsRouteImport.update({
 const CounterRoute = CounterRouteImport.update({
   id: '/counter',
   path: '/counter',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CustomerRoute = CustomerRouteImport.update({
+  id: '/customer',
+  path: '/customer',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CustomersRoute = CustomersRouteImport.update({
@@ -106,6 +113,11 @@ const PlaygroundRoute = PlaygroundRouteImport.update({
   path: '/playground',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RatingsRoute = RatingsRouteImport.update({
+  id: '/ratings',
+  path: '/ratings',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ReportsRoute = ReportsRouteImport.update({
   id: '/reports',
   path: '/reports',
@@ -141,6 +153,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/bills': typeof BillsRoute
   '/counter': typeof CounterRoute
+  '/customer': typeof CustomerRoute
   '/customers': typeof CustomersRoute
   '/dashboard': typeof DashboardRoute
   '/expenses': typeof ExpensesRoute
@@ -153,6 +166,7 @@ export interface FileRoutesByFullPath {
   '/pair': typeof PairRoute
   '/pin': typeof PinRoute
   '/playground': typeof PlaygroundRoute
+  '/ratings': typeof RatingsRoute
   '/reports': typeof ReportsRoute
   '/staff': typeof StaffRoute
   '/welcome': typeof WelcomeRoute
@@ -164,6 +178,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/bills': typeof BillsRoute
   '/counter': typeof CounterRoute
+  '/customer': typeof CustomerRoute
   '/customers': typeof CustomersRoute
   '/dashboard': typeof DashboardRoute
   '/expenses': typeof ExpensesRoute
@@ -176,6 +191,7 @@ export interface FileRoutesByTo {
   '/pair': typeof PairRoute
   '/pin': typeof PinRoute
   '/playground': typeof PlaygroundRoute
+  '/ratings': typeof RatingsRoute
   '/reports': typeof ReportsRoute
   '/staff': typeof StaffRoute
   '/welcome': typeof WelcomeRoute
@@ -188,6 +204,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/bills': typeof BillsRoute
   '/counter': typeof CounterRoute
+  '/customer': typeof CustomerRoute
   '/customers': typeof CustomersRoute
   '/dashboard': typeof DashboardRoute
   '/expenses': typeof ExpensesRoute
@@ -200,6 +217,7 @@ export interface FileRoutesById {
   '/pair': typeof PairRoute
   '/pin': typeof PinRoute
   '/playground': typeof PlaygroundRoute
+  '/ratings': typeof RatingsRoute
   '/reports': typeof ReportsRoute
   '/staff': typeof StaffRoute
   '/welcome': typeof WelcomeRoute
@@ -213,6 +231,7 @@ export interface FileRouteTypes {
     | '/'
     | '/bills'
     | '/counter'
+    | '/customer'
     | '/customers'
     | '/dashboard'
     | '/expenses'
@@ -225,6 +244,7 @@ export interface FileRouteTypes {
     | '/pair'
     | '/pin'
     | '/playground'
+    | '/ratings'
     | '/reports'
     | '/staff'
     | '/welcome'
@@ -236,6 +256,7 @@ export interface FileRouteTypes {
     | '/'
     | '/bills'
     | '/counter'
+    | '/customer'
     | '/customers'
     | '/dashboard'
     | '/expenses'
@@ -248,6 +269,7 @@ export interface FileRouteTypes {
     | '/pair'
     | '/pin'
     | '/playground'
+    | '/ratings'
     | '/reports'
     | '/staff'
     | '/welcome'
@@ -259,6 +281,7 @@ export interface FileRouteTypes {
     | '/'
     | '/bills'
     | '/counter'
+    | '/customer'
     | '/customers'
     | '/dashboard'
     | '/expenses'
@@ -271,6 +294,7 @@ export interface FileRouteTypes {
     | '/pair'
     | '/pin'
     | '/playground'
+    | '/ratings'
     | '/reports'
     | '/staff'
     | '/welcome'
@@ -283,6 +307,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   BillsRoute: typeof BillsRoute
   CounterRoute: typeof CounterRoute
+  CustomerRoute: typeof CustomerRoute
   CustomersRoute: typeof CustomersRoute
   DashboardRoute: typeof DashboardRoute
   ExpensesRoute: typeof ExpensesRoute
@@ -295,6 +320,7 @@ export interface RootRouteChildren {
   PairRoute: typeof PairRoute
   PinRoute: typeof PinRoute
   PlaygroundRoute: typeof PlaygroundRoute
+  RatingsRoute: typeof RatingsRoute
   ReportsRoute: typeof ReportsRoute
   StaffRoute: typeof StaffRoute
   WelcomeRoute: typeof WelcomeRoute
@@ -324,6 +350,13 @@ declare module '@tanstack/react-router' {
       path: '/counter'
       fullPath: '/counter'
       preLoaderRoute: typeof CounterRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/customer': {
+      id: '/customer'
+      path: '/customer'
+      fullPath: '/customer'
+      preLoaderRoute: typeof CustomerRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/customers': {
@@ -410,6 +443,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PlaygroundRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/ratings': {
+      id: '/ratings'
+      path: '/ratings'
+      fullPath: '/ratings'
+      preLoaderRoute: typeof RatingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/reports': {
       id: '/reports'
       path: '/reports'
@@ -459,6 +499,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   BillsRoute: BillsRoute,
   CounterRoute: CounterRoute,
+  CustomerRoute: CustomerRoute,
   CustomersRoute: CustomersRoute,
   DashboardRoute: DashboardRoute,
   ExpensesRoute: ExpensesRoute,
@@ -471,6 +512,7 @@ const rootRouteChildren: RootRouteChildren = {
   PairRoute: PairRoute,
   PinRoute: PinRoute,
   PlaygroundRoute: PlaygroundRoute,
+  RatingsRoute: RatingsRoute,
   ReportsRoute: ReportsRoute,
   StaffRoute: StaffRoute,
   WelcomeRoute: WelcomeRoute,

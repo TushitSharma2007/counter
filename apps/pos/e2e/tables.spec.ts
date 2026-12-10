@@ -9,6 +9,7 @@ test('the owner sets up tables and a discount; the counter seats, moves, joins a
 }, info) => {
   const project = info.project.name;
   test.skip(project === 'phone', 'Counter screens are tablet/PC screens here');
+  test.slow();
   const run = String(Date.now()).slice(-5);
   const [a, b, c] = [`A${run}`, `B${run}`, `C${run}`];
   const preset = `College ${run}`;

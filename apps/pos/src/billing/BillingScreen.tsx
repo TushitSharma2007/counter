@@ -43,6 +43,9 @@ import { ALL, CategoryChips, CategoryRail, ItemGrid } from './Menu.tsx';
 import { OptionsDialog, type OptionsChoice } from './OptionsDialog.tsx';
 import { PayDialog, type PaidExtras } from './PayDialog.tsx';
 import { AdvanceDialog } from './AdvanceDialog.tsx';
+import { CounterSheet } from './CounterSheet.tsx';
+import { feedbackUrl } from './share.ts';
+import { showCustomer, type CustomerView } from '../customer/screen.ts';
 import { collectAt } from './collect-at.ts';
 import { DuesSheet } from './DuesSheet.tsx';
 import { useBilling } from './state.ts';
@@ -185,6 +188,7 @@ function Billing({
   const { print, portal, busy: printerBusy } = usePrint();
   const [paidBill, setPaidBill] = useState<StoredBill>();
   const [splitting, setSplitting] = useState(false);
+  const [counterOpen, setCounterOpen] = useState(false);
   const [splitBills, setSplitBills] = useState<StoredBill[]>();
   const [billsOpen, setBillsOpen] = useState(false);
 
@@ -482,6 +486,7 @@ function Billing({
     billsOpen ||
     paidBill !== undefined ||
     splitting ||
+    counterOpen ||
     splitBills !== undefined ||
     runningOpen ||
     tablesOpen ||
@@ -578,6 +583,45 @@ function Billing({
     void queryClient.invalidateQueries({ queryKey: ['customer-glance'] });
     if (drawer.status === 'open') drawer.refresh();
   };
+
+  // The customer's screen follows along: the bill, then a thank you.
+  const orgName = context?.org.name ?? outletName;
+  useEffect(() => {
+    const done = splitBills ?? (paidBill ? [paidBill] : undefined);
+    let view: CustomerView = { kind: 'idle' };
+    if (done && context) {
+      const cash =
+        done.length === 1 ? done[0]?.payload.payments.find((p) => p.tenderedPaise) : undefined;
+      // Split bills are rated from their own receipts.
+      const rate = done.length === 1 && done[0] ? feedbackUrl(done[0].payload, context) : undefined;
+      view = {
+        kind: 'paid',
+        totalPaise: done.reduce((sum, b) => sum + b.payload.totals.totalPaise, 0),
+        changePaise: cash?.tenderedPaise ? cash.tenderedPaise - cash.amountPaise : 0,
+        ...(rate ? { feedbackUrl: rate } : {}),
+      };
+    } else if (cart.lines.length > 0) {
+      view = {
+        kind: 'bill',
+        lines: cart.lines.map((l) => ({
+          name: l.name,
+          detail: [l.variant?.name, ...l.modifiers.map((m) => m.name)].filter(Boolean).join(', '),
+          qty: l.qty,
+          amountPaise: l.unitPaise * l.qty,
+        })),
+        discountPaise: totals.discountPaise,
+        totalPaise: totals.totalPaise,
+      };
+    }
+    showCustomer({ name: orgName, outlet: outletName }, view);
+  }, [cart.lines, totals, paidBill, splitBills, context, orgName, outletName]);
+  // Locked or left: nothing of the last bill stays up.
+  useEffect(
+    () => () => {
+      showCustomer({ name: orgName, outlet: outletName }, { kind: 'idle' });
+    },
+    [orgName, outletName],
+  );
 
   /** A table split by person: every bill numbered and queued together. */
   const paidSplit = async (parts: SplitPart[]) => {
@@ -854,6 +898,9 @@ function Billing({
             }
           : {})}
         staff={staff}
+        onOpenCounter={() => {
+          setCounterOpen(true);
+        }}
         endAction={endAction}
       />
       {banner}
@@ -1177,6 +1224,14 @@ function Billing({
           />
         </>
       ) : null}
+      <CounterSheet
+        open={counterOpen}
+        deviceCode={device.code}
+        staffName={staff.name}
+        onClose={() => {
+          setCounterOpen(false);
+        }}
+      />
       <HeldSheet
         open={heldOpen}
         held={held}

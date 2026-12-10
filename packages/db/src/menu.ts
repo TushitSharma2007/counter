@@ -63,6 +63,8 @@ export interface BillingContext {
     upiVpa: string | null;
     /** Send kitchen tickets (KOTs) from billing. */
     kotsEnabled: boolean;
+    /** Receipts ask for a rating. Missing on an older kept copy. */
+    feedbackEnabled?: boolean;
   };
   org: {
     name: string;
@@ -340,7 +342,7 @@ async function fetchBillingContextWithOrg(
   const { data, error } = await db
     .from('outlets')
     .select(
-      'id, org_id, name, code, address, city, upi_vpa, kots_enabled, orgs (name, gstin, gst_scheme, prices_include_tax, day_close_hour)',
+      'id, org_id, name, code, address, city, upi_vpa, kots_enabled, feedback_enabled, orgs (name, gstin, gst_scheme, prices_include_tax, day_close_hour)',
     )
     .eq('id', outletId)
     .single();
@@ -358,6 +360,7 @@ async function fetchBillingContextWithOrg(
       city: data.city,
       upiVpa: data.upi_vpa,
       kotsEnabled: data.kots_enabled,
+      feedbackEnabled: data.feedback_enabled,
     },
     org: {
       name: data.orgs.name,
