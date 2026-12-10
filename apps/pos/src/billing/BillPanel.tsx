@@ -66,6 +66,9 @@ export interface BillPanelProps {
   className?: string;
 }
 
+/** Hold, Discount and Bill: icon over a small label, one width on every screen, so Pay always fits. */
+const SMALL = 'w-15 shrink-0 flex-col !gap-0.5 !px-0 !text-xs';
+
 /** The bill being built: who it's for, what's on it, what it comes to, how they're paying. */
 export function BillPanel({
   cart,
@@ -365,31 +368,31 @@ export function BillPanel({
         ) : null}
 
         <div className={cx('flex gap-2', kitchen ? 'mt-2' : 'mt-3')}>
-          <Button size="lg" disabled={empty} onClick={onHold} className="px-3" aria-label="Hold">
+          <Button size="lg" disabled={empty} onClick={onHold} className={SMALL} aria-label="Hold">
             <Icon icon={PauseCircle} size={18} />
-            <span className="hidden 2xl:inline">Hold</span>
+            <span>Hold</span>
           </Button>
 
           <Button
             size="lg"
             disabled={empty}
             onClick={onDiscount}
-            className={cx('px-3', cart.billDiscount && 'border-success text-success')}
+            className={cx(SMALL, cart.billDiscount && 'border-success text-success')}
             aria-label="Discount"
           >
             <Icon icon={Percent} size={18} />
-            <span className="hidden 2xl:inline">Discount</span>
+            <span>Discount</span>
           </Button>
           {onPrintBill ? (
             <Button
               size="lg"
               disabled={empty}
               onClick={onPrintBill}
-              className="px-3"
+              className={SMALL}
               aria-label="Print bill"
             >
               <Icon icon={Printer} size={18} />
-              <span className="hidden 2xl:inline">Bill</span>
+              <span>Bill</span>
             </Button>
           ) : null}
           <Button
@@ -397,7 +400,7 @@ export function BillPanel({
             size="lg"
             disabled={empty}
             onClick={onPay}
-            className="flex-1 text-lg whitespace-nowrap"
+            className="min-w-0 flex-1 !px-2 text-lg whitespace-nowrap"
           >
             Pay {formatINR(totals.totalPaise)}
           </Button>

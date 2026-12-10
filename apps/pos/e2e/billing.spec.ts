@@ -63,3 +63,30 @@ test('bill a takeaway order and take cash', async ({ page }, info) => {
   await paid.getByRole('button', { name: 'New bill' }).click();
   await expect(paid).toBeHidden();
 });
+
+test('Pay and every other bill button fit inside the bill at any screen width', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== 'desktop', 'one run goes through the widths itself');
+  await registerTablet(page);
+  await pinIn(page, 'Priya Sharma', '1357');
+  await startDay(page);
+  // A five-figure bill: the widest Pay button a counter is likely to see.
+  for (let i = 0; i < 60; i += 1) await page.getByRole('button', { name: /^Cold Brew,/ }).click();
+  const bill = page.getByRole('complementary', { name: 'Bill' }).last();
+  await expect(bill.getByRole('button', { name: 'Pay ₹11,940' })).toBeVisible();
+  for (const width of [1920, 1536, 1440, 1280, 1024, 360]) {
+    await page.setViewportSize({ width, height: 816 });
+    if (width === 360) await page.getByRole('button', { name: /View bill/ }).click();
+    await expect(bill.getByRole('button', { name: 'Pay ₹11,940' })).toBeInViewport({ ratio: 1 });
+    for (const name of [/^Pay /, 'Hold', 'Discount', 'Print bill', 'Send KOT', 'KOT & Print']) {
+      const button = bill.getByRole('button', { name });
+      const box = await button.boundingBox();
+      expect(box, `${String(name)} at ${String(width)}`).not.toBeNull();
+      expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(width);
+      // Its label isn't cut off either.
+      expect(await button.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    }
+    await page.screenshot({ path: shot(`bill-buttons-${String(width)}`, info.project.name) });
+  }
+});
