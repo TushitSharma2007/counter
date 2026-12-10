@@ -1617,7 +1617,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "app_role": "owner"|"manager"|"cashier"|"kitchen"|"loyalty_staff","food_type": "veg"|"nonveg"|"egg","kitchen_status": "new"|"preparing"|"ready"|"served","order_status": "paid"|"void","payment_mode": "cash"|"upi"|"card"|"due"|"advance"
+            "app_role": "owner"|"manager"|"cashier"|"captain"|"kitchen"|"loyalty_staff","food_type": "veg"|"nonveg"|"egg","kitchen_status": "new"|"preparing"|"ready"|"served","order_status": "paid"|"void","payment_mode": "cash"|"upi"|"card"|"due"|"advance"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -1733,7 +1733,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "app_role": ["owner", "manager", "cashier", "kitchen", "loyalty_staff"],"food_type": ["veg", "nonveg", "egg"],"kitchen_status": ["new", "preparing", "ready", "served"],"order_status": ["paid", "void"],"payment_mode": ["cash", "upi", "card", "due", "advance"]
+            "app_role": ["owner", "manager", "cashier", "captain", "kitchen", "loyalty_staff"],"food_type": ["veg", "nonveg", "egg"],"kitchen_status": ["new", "preparing", "ready", "served"],"order_status": ["paid", "void"],"payment_mode": ["cash", "upi", "card", "due", "advance"]
           }
         }
 } as const

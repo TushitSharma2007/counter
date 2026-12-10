@@ -26,6 +26,8 @@ export function RunningSheet({
   onResume,
   printing,
   onPrintingChange,
+  printingOthers,
+  onPrintingOthersChange,
   onPrintKots,
 }: {
   open: boolean;
@@ -37,6 +39,9 @@ export function RunningSheet({
   /** This device has a KOT printer. */
   printing: boolean;
   onPrintingChange: (on: boolean) => void;
+  /** KOTs sent from other devices (a captain's phone) print here too. */
+  printingOthers: boolean;
+  onPrintingOthersChange: (on: boolean) => void;
   /** Print an order's KOTs again (a lost or spoilt slip). */
   onPrintKots: (entry: RunningEntry) => void;
 }) {
@@ -65,16 +70,26 @@ export function RunningSheet({
         title="Running orders"
         description="Not paid yet: sent to the kitchen, or for a later day. Tap one to add items or take payment."
         footer={
-          <Switch
-            checked={printing}
-            onChange={onPrintingChange}
-            label="KOT printer on this device"
-            text={
-              printing
-                ? 'KOT & Print prints a slip; KOT sends without one'
-                : 'No printer here: KOTs go to the live view only'
-            }
-          />
+          <div className="flex flex-col gap-1">
+            <Switch
+              checked={printing}
+              onChange={onPrintingChange}
+              label="KOT printer on this device"
+              text={
+                printing
+                  ? 'KOT & Print prints a slip; KOT sends without one'
+                  : 'No printer here: KOTs go to the live view only'
+              }
+            />
+            {printing ? (
+              <Switch
+                checked={printingOthers}
+                onChange={onPrintingOthersChange}
+                label="Print KOTs from other devices here"
+                text="Captains’ phones and other counters print here too, while billing is open"
+              />
+            ) : null}
+          </div>
         }
       >
         {entries.length === 0 ? (

@@ -16,11 +16,14 @@ const same = (a: Discount | null, b: Discount | null) => JSON.stringify(a) === J
 /** One item on the bill: a note for whoever makes it, and a discount on just this item. */
 export function LineDialog({
   line,
+  discounts = true,
   onClose,
   onSave,
   onRemove,
 }: {
   line: CartLine | undefined;
+  /** Off for a captain: discounts are for the counter. */
+  discounts?: boolean;
   onClose: () => void;
   onSave: (v: { note: string; discount: Discount | null }) => void;
   onRemove: () => void;
@@ -32,17 +35,27 @@ export function LineDialog({
         if (!open) onClose();
       }}
     >
-      {line ? <LineBody key={line.key} line={line} onSave={onSave} onRemove={onRemove} /> : null}
+      {line ? (
+        <LineBody
+          key={line.key}
+          line={line}
+          discounts={discounts}
+          onSave={onSave}
+          onRemove={onRemove}
+        />
+      ) : null}
     </Dialog>
   );
 }
 
 function LineBody({
   line,
+  discounts,
   onSave,
   onRemove,
 }: {
   line: CartLine;
+  discounts: boolean;
   onSave: (v: { note: string; discount: Discount | null }) => void;
   onRemove: () => void;
 }) {
@@ -121,42 +134,44 @@ function LineBody({
         />
       </fieldset>
 
-      <fieldset className="mt-4 flex flex-col gap-2">
-        <legend className="mb-1.5 text-sm font-medium text-ink-2">Discount on this item</legend>
-        <div className="flex flex-wrap gap-2">
-          {LINE_STEPS.map((step) => (
-            <button
-              key={step.label}
-              type="button"
-              aria-pressed={same(discount, step.discount)}
-              onClick={() => {
-                setDiscount(step.discount);
-                setRupees('');
-              }}
-              className={cx(
-                'h-11 min-w-16 rounded-md border px-3 font-medium',
-                same(discount, step.discount)
-                  ? 'border-accent bg-accent-soft'
-                  : 'border-line-strong bg-surface active:bg-sunken',
-              )}
-            >
-              {step.label}
-            </button>
-          ))}
-        </div>
-        <Input
-          label="Or rupees off"
-          prefix="₹"
-          numeric
-          value={rupees}
-          onChange={(e) => {
-            const v = e.target.value.replace(/[^\d.]/g, '');
-            setRupees(v);
-            const paise = Math.round(Number(v || '0') * 100);
-            setDiscount(paise > 0 ? { kind: 'amount', paise } : null);
-          }}
-        />
-      </fieldset>
+      {discounts ? (
+        <fieldset className="mt-4 flex flex-col gap-2">
+          <legend className="mb-1.5 text-sm font-medium text-ink-2">Discount on this item</legend>
+          <div className="flex flex-wrap gap-2">
+            {LINE_STEPS.map((step) => (
+              <button
+                key={step.label}
+                type="button"
+                aria-pressed={same(discount, step.discount)}
+                onClick={() => {
+                  setDiscount(step.discount);
+                  setRupees('');
+                }}
+                className={cx(
+                  'h-11 min-w-16 rounded-md border px-3 font-medium',
+                  same(discount, step.discount)
+                    ? 'border-accent bg-accent-soft'
+                    : 'border-line-strong bg-surface active:bg-sunken',
+                )}
+              >
+                {step.label}
+              </button>
+            ))}
+          </div>
+          <Input
+            label="Or rupees off"
+            prefix="₹"
+            numeric
+            value={rupees}
+            onChange={(e) => {
+              const v = e.target.value.replace(/[^\d.]/g, '');
+              setRupees(v);
+              const paise = Math.round(Number(v || '0') * 100);
+              setDiscount(paise > 0 ? { kind: 'amount', paise } : null);
+            }}
+          />
+        </fieldset>
+      ) : null}
     </DialogContent>
   );
 }

@@ -45,6 +45,7 @@ const date = new Intl.DateTimeFormat('en-IN', {
 const ROLE_LABEL: Record<RosterMember['role'], string> = {
   manager: 'Manager',
   cashier: 'Cashier',
+  captain: 'Captain',
   kitchen: 'Kitchen',
 };
 

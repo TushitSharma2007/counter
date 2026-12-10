@@ -96,7 +96,7 @@ org (tenant / business)
 user ── membership(org_id, role, outlet_ids[])
 ```
 
-- **Roles:** `owner`, `manager`, `cashier`, `kitchen`, `loyalty_staff` (loyalty-only tenants). Kitchen staff sign in with a PIN and land on the live kitchen view; they can't bill.
+- **Roles:** `owner`, `manager`, `cashier`, `captain`, `kitchen`, `loyalty_staff` (loyalty-only tenants). Kitchen staff sign in with a PIN and land on the live kitchen view; they can't bill. Captains sign in with a PIN on a paired phone, start from the table map and send KOTs; no payments, discounts or cash drawer.
 - **Each login gets its own screen:** kitchen PIN → live kitchen tickets (`/kitchen`); cashier or manager PIN → billing (`/counter`); owner/manager email → My outlets (`/home`), with billing and the live kitchen per outlet.
 - Owners see all outlets. Managers and cashiers see only the outlets assigned to them.
 - **Staff login:** email/phone + password for owners and managers. Cashiers use a **4–6 digit PIN on a registered device** for fast switching at the counter. A shared kiosk tablet must never stay logged in as the owner.
@@ -363,6 +363,7 @@ Decided 2026-11-04, after the first doc review. The sections above already refle
 | A personal device is per install, not per person; whatever the server refuses shows under Bills with the reason and a fix (a bill or KOT whose number was taken gets the next number in this device's own series) | 10 Dec 2026: one login open in the Windows app and a browser shared T1, so both gave out the same KOT number and the second was refused for good, out of sight |
 | Tables are a list per outlet (name, area, seats), not a drawing; a table is busy when a running order has its name. Moving changes the order's table; joining moves the other order's KOTs onto this one and closes it as "Joined with Table X" (never when that order holds an advance) | 10 Dec 2026: works offline on the running-order sync already there; one bill, one GST number |
 | Split by person gives whole items to people and makes every bill at once (all or none); the first bill keeps the running order's id, its KOTs and the customer. Not offered when an advance is held; an equal share of one bill is a split payment | 10 Dec 2026: no half-paid table to track, and no fractions of an item on a GST bill |
+| A counter prints KOTs sent from other devices only when switched on there (Running orders), once each, remembered on that device | 10 Dec 2026: a captain's phone has no printer; off by default so two counters never print the same ticket |
 | Discount presets are named by the owner ("Staff 20%"); the name is the reason on the bill, and the manager-PIN limit still applies | One tap for the cashier without loosening the rule |
 | Short dedicated stamp-link domain for `/s/` and `/q/` only | It's baked into tags; the brand domain can change |
 | Counter HQ (sign up cafés, customer IDs `C-1001…`, subscriptions) runs only on the seller's PC; the secret key stays in its local server (127.0.0.1), never in a page | Owner decision: no hosted admin. A key in a browser bundle would expose every tenant |

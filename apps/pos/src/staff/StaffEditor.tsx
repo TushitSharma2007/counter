@@ -11,16 +11,18 @@ import { Button, cx, Input, Segmented, Sheet, SheetContent, Switch, toast } from
 import { useState } from 'react';
 import { db } from '../lib/db.ts';
 
-type Role = 'manager' | 'cashier' | 'kitchen';
+type Role = 'manager' | 'cashier' | 'captain' | 'kitchen';
 
 const ROLE_OPTIONS: { value: Role; label: string }[] = [
   { value: 'cashier', label: 'Cashier' },
+  { value: 'captain', label: 'Captain' },
   { value: 'kitchen', label: 'Kitchen' },
   { value: 'manager', label: 'Manager' },
 ];
 
 const ROLE_TEXT: Record<Role, string> = {
   cashier: 'Bills at the counter.',
+  captain: 'Takes orders at the tables and sends KOTs. Can’t bill, discount or open the drawer.',
   kitchen: 'Signs in with their PIN and sees the live kitchen tickets. Can’t bill.',
   manager: 'Bills, marks items sold out, resets cashier PINs and adds tablets at their outlets.',
 };
@@ -55,7 +57,9 @@ function EditorBody({ member, orgId, outlets, canEdit, onClose, onSaved }: Staff
   const [name, setName] = useState(member?.name ?? '');
   const [phone, setPhone] = useState(member?.phone ?? '');
   const [role, setRole] = useState<Role>(
-    member?.role === 'manager' || member?.role === 'kitchen' ? member.role : 'cashier',
+    member?.role === 'manager' || member?.role === 'captain' || member?.role === 'kitchen'
+      ? member.role
+      : 'cashier',
   );
   const [outletIds, setOutletIds] = useState<string[]>(
     member?.outletIds ?? (outlets.length === 1 && outlets[0] ? [outlets[0].id] : []),

@@ -56,7 +56,9 @@ function Counter() {
         .map((s) => ({ membershipId: s.membershipId, name: s.name, pinHash: s.pinHash }))}
       staff={{ id: actor.membershipId, name: actor.name, role: actor.role }}
       endAction={{ label: 'Lock', icon: Lock, onClick: () => void lock() }}
-      keepsDrawer
+      // Captains take orders; money stays with the counter.
+      keepsDrawer={actor.role !== 'captain'}
+      takesPayments={actor.role !== 'captain'}
       onOpenLive={() => void navigate({ to: '/kitchen' })}
       banner={
         actor.mode === 'offline' ? (

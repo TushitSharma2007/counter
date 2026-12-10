@@ -1,5 +1,5 @@
 import { minutesSince, sameTable, type TableSpec } from '@repo/pos-core';
-import { Button, cx, Dialog, DialogContent, formatINR } from '@repo/ui';
+import { Button, cx, Dialog, DialogClose, DialogContent, formatINR } from '@repo/ui';
 import { useState } from 'react';
 import { runningLabel, waited } from '../kitchen/labels.ts';
 import { useNow } from '../lib/now.ts';
@@ -33,6 +33,9 @@ export function TableMapDialog({
       {open ? (
         <DialogContent title="Tables" size="lg" className="!max-w-4xl">
           <TableMap {...map} />
+          <DialogClose asChild>
+            <Button className="sm:self-end">Close</Button>
+          </DialogClose>
         </DialogContent>
       ) : null}
     </Dialog>

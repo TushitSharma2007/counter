@@ -53,5 +53,7 @@ export function usePrint() {
       setJob({ node, width });
     },
     portal,
+    /** A slip is on its way to the printer. */
+    busy: job !== undefined,
   };
 }

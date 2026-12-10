@@ -10,7 +10,7 @@ export const StaffMember = z.object({
   userId: z.uuid(),
   name: z.string(),
   phone: z.string().nullable(),
-  role: z.enum(['owner', 'manager', 'cashier', 'kitchen', 'loyalty_staff']),
+  role: z.enum(['owner', 'manager', 'cashier', 'captain', 'kitchen', 'loyalty_staff']),
   outletIds: z.array(z.uuid()),
   isActive: z.boolean(),
   hasPin: z.boolean(),
@@ -66,7 +66,7 @@ export async function updateStaff(
     membershipId: string;
     name?: string;
     phone?: string | null;
-    role?: 'manager' | 'cashier' | 'kitchen';
+    role?: 'manager' | 'cashier' | 'captain' | 'kitchen';
     outletIds?: string[];
     isActive?: boolean;
   },

@@ -64,6 +64,13 @@ import {
 } from './running.ts';
 import { SplitBillDialog, type SplitPart } from './SplitBillDialog.tsx';
 import { SplitPaidSheet } from './SplitPaidSheet.tsx';
+import {
+  markPrinted,
+  printedRemoteKots,
+  printsRemoteKots,
+  remoteSlips,
+  setPrintsRemoteKots,
+} from './remote-kots.ts';
 import { RunningSheet } from './RunningSheet.tsx';
 import { TableMapDialog } from './TableMap.tsx';
 import { Receipt } from './Receipt.tsx';
@@ -88,6 +95,8 @@ export interface BillingScreenProps {
   banner?: ReactNode;
   /** Counter tablets keep a cash drawer: start the day, cash in/out, close the day. */
   keepsDrawer?: boolean;
+  /** Off for a captain: orders and KOTs only, starting from the tables. */
+  takesPayments?: boolean;
   /** Opens the outlet's live kitchen view. */
   onOpenLive?: () => void;
 }
@@ -120,6 +129,7 @@ function Billing({
   endAction,
   banner,
   keepsDrawer = false,
+  takesPayments = true,
   onOpenLive,
   menu,
 }: BillingScreenProps & { menu: Menu }) {
@@ -172,7 +182,7 @@ function Billing({
   });
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [closedDay, setClosedDay] = useState<{ shift: StoredShift; summary: ShiftSummary }>();
-  const { print, portal } = usePrint();
+  const { print, portal, busy: printerBusy } = usePrint();
   const [paidBill, setPaidBill] = useState<StoredBill>();
   const [splitting, setSplitting] = useState(false);
   const [splitBills, setSplitBills] = useState<StoredBill[]>();
@@ -219,6 +229,30 @@ function Billing({
     );
   };
 
+  /** With "print KOTs from other devices" on: whatever they send comes out of this printer. */
+  const [othersPrint, setOthersPrint] = useState(printsRemoteKots);
+  useEffect(() => {
+    if (!kotPrinter || !othersPrint || printerBusy || !running.live) return;
+    const slips = remoteSlips(running.live, device.id, printedRemoteKots(), Date.now());
+    if (slips.length === 0) return;
+    markPrinted(slips.map((s) => s.kot));
+    const width = savedPaperWidth();
+    print(
+      slips.map((s, i) => (
+        <div key={i} style={i < slips.length - 1 ? { breakAfter: 'page' } : {}}>
+          <KotSlip
+            kot={s.kot}
+            order={s.order}
+            outletName={outletName}
+            {...(s.change ? { change: s.change } : {})}
+            width={width}
+          />
+        </div>
+      )),
+      width,
+    );
+  }, [kotPrinter, othersPrint, printerBusy, running.live, device.id, outletName, print]);
+
   /** Sends what's new to the kitchen. Returns the bill as it now stands. */
   const sendToKitchen = async (from: Cart, printSlip = kotPrinter): Promise<Cart> => {
     const sent = await sendKot(kotContext, from, activeKots);
@@ -237,10 +271,12 @@ function Billing({
     setBillOpen(false);
     setScreenKots([]);
     dispatch({ type: 'reset' });
+    if (!takesPayments && tables.length > 0) setTablesOpen(true);
   };
 
   const tables = context?.tables ?? [];
-  const [tablesOpen, setTablesOpen] = useState(false);
+  // A captain starts at the tables.
+  const [tablesOpen, setTablesOpen] = useState(!takesPayments && tables.length > 0);
   /** This outlet's dine-in table on the bill, or null. */
   const tableNow = cart.orderType === 'dine_in' ? cart.table.trim() || null : null;
   /** A bill with a table but nothing sent yet waits on its table, not under Held. */
@@ -379,7 +415,7 @@ function Billing({
   };
   /** Pay, once any discount above the cashier's limit has a manager's approval. */
   const startPay = () => {
-    if (cart.lines.length === 0) return;
+    if (cart.lines.length === 0 || !takesPayments) return;
     if (needsApproval) setApproving(true);
     else setPaying(true);
   };
@@ -458,7 +494,7 @@ function Billing({
       if (event.key === '/' && !typing) {
         event.preventDefault();
         searchRef.current?.focus();
-      } else if (event.key === 'Enter' && !typing && cart.lines.length > 0) {
+      } else if (event.key === 'Enter' && !typing && takesPayments && cart.lines.length > 0) {
         if (needsApproval) setApproving(true);
         else setPaying(true);
       }
@@ -467,7 +503,7 @@ function Billing({
     return () => {
       window.removeEventListener('keydown', onKey);
     };
-  }, [overlayOpen, cart.lines.length, needsApproval]);
+  }, [overlayOpen, cart.lines.length, needsApproval, takesPayments]);
 
   const addTopResult = () => {
     const top = results[0];
@@ -611,13 +647,17 @@ function Billing({
       dispatch={dispatch}
       totals={totals}
       count={count}
-      onPay={startPay}
+      {...(takesPayments ? { onPay: startPay } : {})}
       customer={customer.data}
       onLineOptions={setLineKeyOpen}
-      onDiscount={() => {
-        setDiscountOpen(true);
-      }}
-      {...(context
+      {...(takesPayments
+        ? {
+            onDiscount: () => {
+              setDiscountOpen(true);
+            },
+          }
+        : {})}
+      {...(context && takesPayments
         ? {
             onAdvance: () => {
               setAdvanceOpen(true);
@@ -771,9 +811,13 @@ function Billing({
         outletName={outletName}
         deviceCode={device.code}
         sync={sync}
-        onOpenBills={() => {
-          setBillsOpen(true);
-        }}
+        {...(takesPayments
+          ? {
+              onOpenBills: () => {
+                setBillsOpen(true);
+              },
+            }
+          : {})}
         search={search}
         onSearch={setSearch}
         onSearchEnter={addTopResult}
@@ -794,7 +838,7 @@ function Billing({
             }
           : {})}
         {...(kitchenOn && onOpenLive ? { onOpenLive } : {})}
-        {...(context
+        {...(context && takesPayments
           ? {
               onOpenDues: () => {
                 setDuesOpen(true);
@@ -876,6 +920,7 @@ function Billing({
       />
       <LineDialog
         line={cart.lines.find((l) => l.key === lineKeyOpen)}
+        discounts={takesPayments}
         onClose={() => {
           setLineKeyOpen(undefined);
         }}
@@ -1109,6 +1154,11 @@ function Billing({
             onPrintingChange={(on) => {
               setKotPrinter(on);
               setPrintsKots(on);
+            }}
+            printingOthers={othersPrint}
+            onPrintingOthersChange={(on) => {
+              setPrintsRemoteKots(on, running.live ?? []);
+              setOthersPrint(on);
             }}
             onPrintKots={(entry) => {
               for (const k of entry.kots.filter((x) => !x.cancelled))

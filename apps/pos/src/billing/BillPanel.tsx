@@ -33,11 +33,12 @@ export interface BillPanelProps {
   dispatch: (action: CartAction) => void;
   totals: BillTotals;
   count: number;
-  onPay: () => void;
+  /** Missing for a captain, who takes orders but no money. */
+  onPay?: () => void;
   onHold: () => void;
   /** Tap an item on the bill: note, discount, remove. */
   onLineOptions: (key: string) => void;
-  onDiscount: () => void;
+  onDiscount?: () => void;
   /** Who the typed number is, when they've been before (online only). */
   customer?: CustomerGlance | null;
   /** Off inside the phone sheet, which already has a title. */
@@ -328,15 +329,17 @@ export function BillPanel({
           </div>
         </dl>
 
-        <Segmented
-          label="Payment mode"
-          className="mt-3"
-          value={cart.paymentMode === 'split' ? 'cash' : cart.paymentMode}
-          options={PAYMENT_MODES}
-          onChange={(value) => {
-            dispatch({ type: 'paymentMode', value });
-          }}
-        />
+        {onPay ? (
+          <Segmented
+            label="Payment mode"
+            className="mt-3"
+            value={cart.paymentMode === 'split' ? 'cash' : cart.paymentMode}
+            options={PAYMENT_MODES}
+            onChange={(value) => {
+              dispatch({ type: 'paymentMode', value });
+            }}
+          />
+        ) : null}
 
         {kitchen ? (
           <div className="mt-3 flex gap-2">
@@ -383,16 +386,18 @@ export function BillPanel({
             <span>Hold</span>
           </Button>
 
-          <Button
-            size="lg"
-            disabled={empty}
-            onClick={onDiscount}
-            className={cx(SMALL, cart.billDiscount && 'border-success text-success')}
-            aria-label="Discount"
-          >
-            <Icon icon={Percent} size={18} />
-            <span>Discount</span>
-          </Button>
+          {onDiscount ? (
+            <Button
+              size="lg"
+              disabled={empty}
+              onClick={onDiscount}
+              className={cx(SMALL, cart.billDiscount && 'border-success text-success')}
+              aria-label="Discount"
+            >
+              <Icon icon={Percent} size={18} />
+              <span>Discount</span>
+            </Button>
+          ) : null}
           {onPrintBill ? (
             <Button
               size="lg"
@@ -405,15 +410,17 @@ export function BillPanel({
               <span>Bill</span>
             </Button>
           ) : null}
-          <Button
-            variant="accent"
-            size="lg"
-            disabled={empty}
-            onClick={onPay}
-            className="min-w-0 flex-1 !px-2 text-lg whitespace-nowrap"
-          >
-            Pay {formatINR(totals.totalPaise)}
-          </Button>
+          {onPay ? (
+            <Button
+              variant="accent"
+              size="lg"
+              disabled={empty}
+              onClick={onPay}
+              className="min-w-0 flex-1 !px-2 text-lg whitespace-nowrap"
+            >
+              Pay {formatINR(totals.totalPaise)}
+            </Button>
+          ) : null}
         </div>
       </div>
     </aside>

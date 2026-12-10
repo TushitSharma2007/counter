@@ -144,7 +144,7 @@ Switching it on (once, by the seller):
 
 - **Feedback:** a customer rating after the bill (via the eBill link).
 - **LED display / dual screen:** a customer-facing screen showing the bill and the UPI QR. This is a second browser window on the same PC.
-- **Captain app:** waiters take orders on a phone and send KOTs to the counter. In our model this is a manager/cashier device with the "captain" role.
+- **Captain app:** waiters take orders on a phone and send KOTs to the counter. **Built 10 Dec:** the captain role (PIN staff) opens on the table map, sends KOTs, and takes no money. A counter can print the KOTs other devices send (switch under Running).
 - **Language profiles:** not needed (owner, 10 Dec).
 - **Shortcuts:** keyboard shortcuts list.
 - **Manual sync:** a "Sync now" button next to the sync indicator.
@@ -166,7 +166,7 @@ Switching it on (once, by the seller):
    - central store.
 5. **Reports v2:** the full list in §6, xlsx export, executive report (built 9 Dec: Summary, Sizes, Counters, Order types, Taken off KOTs, Excel).
 6. **Automation:** scheduled daily summary (built 8 Dec) (email + Telegram now; WhatsApp when the API is set up) and Google Sheets sync (built 8 Dec).
-7. **Tables map, split bill, discount presets, feedback, customer display, captain role.** (Hindi dropped by the owner, 10 Dec. Table map and discount presets built 10 Dec.)
+7. **Tables map, split bill, discount presets, feedback, customer display, captain role.** (Hindi dropped by the owner, 10 Dec. Table map, split bill, discount presets and captain built 10 Dec.)
 
 ## 11. Zomato and Swiggy (decided 7 Dec 2026: the outlets don't deliver themselves)
 

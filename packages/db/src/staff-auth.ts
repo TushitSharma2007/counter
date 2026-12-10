@@ -16,7 +16,7 @@ export const DeviceCredentials = z.object({
 });
 export type DeviceCredentials = z.infer<typeof DeviceCredentials>;
 
-export const PIN_ROLES = ['manager', 'cashier', 'kitchen'] as const;
+export const PIN_ROLES = ['manager', 'cashier', 'captain', 'kitchen'] as const;
 
 export const RosterMember = z.object({
   membershipId: z.uuid(),

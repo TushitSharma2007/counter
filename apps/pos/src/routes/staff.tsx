@@ -47,6 +47,7 @@ const ROLE_LABEL: Record<StaffMember['role'], string> = {
   owner: 'Owner',
   manager: 'Manager',
   cashier: 'Cashier',
+  captain: 'Captain',
   kitchen: 'Kitchen',
   loyalty_staff: 'Loyalty',
 };

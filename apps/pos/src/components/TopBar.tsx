@@ -19,7 +19,8 @@ export interface TopBarProps {
   outletName: string;
   deviceCode: string;
   sync: SyncView;
-  onOpenBills: () => void;
+  /** Missing for a captain. */
+  onOpenBills?: () => void;
   search: string;
   onSearch: (value: string) => void;
   onSearchEnter: () => void;
@@ -121,27 +122,29 @@ export function TopBar({
             className={cx(sync.state !== 'offline' && '!text-canvas/80')}
           />
         </button>
-        <button
-          type="button"
-          onClick={onOpenBills}
-          aria-label="Bills"
-          className="relative flex h-11 items-center gap-2 rounded-md px-2.5 text-sm font-medium text-canvas/90 active:bg-canvas/10"
-        >
-          <Icon icon={ReceiptText} size={18} />
-          <span className="hidden lg:inline">Bills</span>
-          {sync.failed > 0 ? (
-            <span
-              aria-label={`${sync.failed} need attention`}
-              className="num grid h-5 min-w-5 place-items-center rounded-full bg-danger px-1 text-xs font-semibold text-canvas"
-            >
-              {sync.failed}
-            </span>
-          ) : sync.queued > 0 ? (
-            <span className="num grid h-5 min-w-5 place-items-center rounded-full bg-warning px-1 text-xs font-semibold text-ink sm:hidden">
-              {sync.queued}
-            </span>
-          ) : null}
-        </button>
+        {onOpenBills ? (
+          <button
+            type="button"
+            onClick={onOpenBills}
+            aria-label="Bills"
+            className="relative flex h-11 items-center gap-2 rounded-md px-2.5 text-sm font-medium text-canvas/90 active:bg-canvas/10"
+          >
+            <Icon icon={ReceiptText} size={18} />
+            <span className="hidden lg:inline">Bills</span>
+            {sync.failed > 0 ? (
+              <span
+                aria-label={`${sync.failed} need attention`}
+                className="num grid h-5 min-w-5 place-items-center rounded-full bg-danger px-1 text-xs font-semibold text-canvas"
+              >
+                {sync.failed}
+              </span>
+            ) : sync.queued > 0 ? (
+              <span className="num grid h-5 min-w-5 place-items-center rounded-full bg-warning px-1 text-xs font-semibold text-ink sm:hidden">
+                {sync.queued}
+              </span>
+            ) : null}
+          </button>
+        ) : null}
         {onOpenTables ? (
           <button
             type="button"
