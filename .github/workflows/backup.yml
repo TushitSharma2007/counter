@@ -1,42 +1,62 @@
 name: Nightly database backup
 
-# The free tier has no usable backups (CLAUDE.md §7). Dumps roles, schema and data every night
-# and keeps them as a private workflow artifact for 30 days.
-# Repo secret: SUPABASE_PROD_DB_URL — the Session pooler connection string (GitHub runners have
-# no IPv6, so the direct connection string won't work).
+# The free tier has no usable backups (CLAUDE.md §7). Dumps roles, schema and data every night and
+# keeps them for 90 days. This repository is public, so anyone can download an artifact: the
+# backup is encrypted with tools/backup/public-cert.pem before it is uploaded, and only the
+# private key on the owner's PC opens it. How to set it up and restore: docs/BACKUPS.md.
+#
+# Repo secret: SUPABASE_PROD_DB_URL, the Session pooler connection string (GitHub runners have no
+# IPv6, so the direct connection string won't work). Without it this job fails, on purpose: a
+# backup that isn't happening must never look green.
 
 on:
   schedule:
     - cron: '30 21 * * *' # 03:00 IST
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   dump:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     env:
       DB_URL: ${{ secrets.SUPABASE_PROD_DB_URL }}
     steps:
-      - name: Check secret
-        id: check
+      - name: The database address is set
         run: |
           if [ -z "$DB_URL" ]; then
-            echo "::notice::SUPABASE_PROD_DB_URL not set; skipping."
-            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "::error::No backup was made. Add the repository secret SUPABASE_PROD_DB_URL (docs/BACKUPS.md)."
+            exit 1
           fi
+      - uses: actions/checkout@v5
       - uses: supabase/setup-cli@v1
-        if: steps.check.outputs.skip != 'true'
         with:
-          version: latest
+          version: 3.0.0
       - name: Dump
-        if: steps.check.outputs.skip != 'true'
         run: |
-          mkdir backup
-          supabase db dump --db-url "$DB_URL" -f backup/roles.sql --role-only
-          supabase db dump --db-url "$DB_URL" -f backup/schema.sql
-          supabase db dump --db-url "$DB_URL" -f backup/data.sql --data-only --use-copy
+          mkdir "$RUNNER_TEMP/backup"
+          cd "$RUNNER_TEMP/backup"
+          supabase db dump --remote="$DB_URL" --role-only -f "$PWD/roles.sql"
+          supabase db dump --remote="$DB_URL" -f "$PWD/schema.sql"
+          supabase db dump --remote="$DB_URL" --data-only --use-copy -f "$PWD/data.sql"
+      - name: Check, encrypt
+        run: |
+          cd "$RUNNER_TEMP/backup"
+          # Not empty, and the tables that matter are in it: logins, businesses, bills.
+          for table in '"auth"."users"' '"public"."orgs"' '"public"."orders"' '"public"."payments"'; do
+            grep -qF "COPY $table" data.sql || { echo "::error::$table is missing from the backup."; exit 1; }
+          done
+          grep -qF 'CREATE TABLE IF NOT EXISTS "public"."orders"' schema.sql \
+            || { echo "::error::The schema is missing from the backup."; exit 1; }
+          tar -czf ../backup.tar.gz roles.sql schema.sql data.sql
+          openssl cms -encrypt -binary -aes-256-gcm -outform DER \
+            -in ../backup.tar.gz -out "$GITHUB_WORKSPACE/counter-backup.cms" \
+            "$GITHUB_WORKSPACE/tools/backup/public-cert.pem"
       - uses: actions/upload-artifact@v4
-        if: steps.check.outputs.skip != 'true'
         with:
-          name: db-backup-${{ github.run_id }}
-          path: backup/
-          retention-days: 30
+          name: counter-backup-${{ github.run_id }}
+          path: counter-backup.cms
+          if-no-files-found: error
+          retention-days: 90

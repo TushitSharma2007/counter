@@ -213,7 +213,7 @@ Loyalty (own `loyalty` schema): `loyalty.merchants, loyalty.outlets, loyalty.cus
 
 **Phone numbers:** one phone number can belong to only one cardholder per merchant (enforced when a card is created or a phone is changed). Phone changes are logged and shown in the suspicious-activity view.
 
-**Backups:** the free tier has no usable backups, so a nightly GitHub Action runs `pg_dump` of production to private storage.
+**Backups:** the free tier has no usable backups, so a nightly GitHub Action dumps production. The repo is public, so the dump is encrypted to `tools/backup/public-cert.pem` first; the private key is only on the seller's PC (`.counter-backup`). The job fails when it can't back up. See `docs/BACKUPS.md`.
 
 ---
 
@@ -329,7 +329,7 @@ Decided 2026-11-04, after the first doc review. The sections above already refle
 | Rotating QR generated on the display (TOTP-style) | Polling an edge function costs ~50k calls/outlet/month on a 500k free tier |
 | Cashier PIN through an edge function + offline PIN hashes | Supabase Auth has no PIN login; switching must work offline |
 | Every merchant gets an org | One tenancy + RLS model for POS and standalone loyalty |
-| Nightly `pg_dump` via GitHub Actions | Free tier has no usable backups |
+| Nightly database dump via GitHub Actions, encrypted to a public key in the repo before upload, kept 90 days; a missing secret fails the job (11 Dec 2026) | Free tier has no usable backups; anyone can download a public repo's artifacts; skipping quietly hid that no backup had ever run |
 | Loyalty first route ≤ 120 KB gzipped, CI-checked | Budget Android on 4G |
 | Shared packages are pure ESM | Edge functions run on Deno |
 | `maxPerDay` caps stamps; stamps carry over on card reset | Product decision |
