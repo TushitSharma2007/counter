@@ -105,9 +105,9 @@ insert into r select 'owner-b', public.report_extras('a1000000-0000-0000-0000-00
 reset role;
 
 select is((select rep -> 'payments' from r where who = 'owner'),
-  '{"cash": 14900, "upi": 14900, "card": 0, "due": 0, "advance": 0}'::jsonb, 'payment modes of paid bills only');
+  '{"cash": 14900, "upi": 14900, "card": 0, "due": 0, "advance": 0, "online": 0}'::jsonb, 'payment modes of paid bills only');
 select is((select rep -> 'orderTypes' from r where who = 'owner'),
-  '[{"type": "counter", "bills": 1, "salesPaise": 14900}, {"type": "takeaway", "bills": 1, "salesPaise": 14900}]'::jsonb,
+  '[{"type": "counter", "channel": null, "bills": 1, "salesPaise": 14900}, {"type": "takeaway", "channel": null, "bills": 1, "salesPaise": 14900}]'::jsonb,
   'bills by order type');
 select is((select rep -> 'variants' from r where who = 'owner'),
   '[{"item": "Cold Coffee", "variant": "Large", "qty": 1, "netPaise": 14900}]'::jsonb, 'sizes sold');

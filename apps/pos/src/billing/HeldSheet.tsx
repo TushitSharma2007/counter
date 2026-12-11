@@ -1,4 +1,4 @@
-import { computeBill, itemCount } from '@repo/pos-core';
+import { channelLabel, computeBill, itemCount } from '@repo/pos-core';
 import { PriceTag, Sheet, SheetContent } from '@repo/ui';
 import { ORDER_TYPES } from './options.ts';
 import type { HeldBill } from './state.ts';
@@ -49,8 +49,9 @@ export function HeldSheet({
                     </p>
                     <p className="text-sm text-ink-2">
                       {time.format(bill.heldAt)} ·{' '}
-                      {ORDER_TYPES.find((o) => o.value === bill.cart.orderType)?.label} ·{' '}
-                      <span className="num">{itemCount(bill.cart)}</span> items
+                      {channelLabel(bill.cart) ??
+                        ORDER_TYPES.find((o) => o.value === bill.cart.orderType)?.label}{' '}
+                      · <span className="num">{itemCount(bill.cart)}</span> items
                     </p>
                   </div>
                   <PriceTag paise={computeBill(bill.cart.lines).totalPaise} />

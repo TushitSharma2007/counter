@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { createFileRoute, Link, redirect, useNavigate } from '@tanstack/react-router';
 import {
   Armchair,
+  Bike,
   ChefHat,
   Building2,
   ChartNoAxesColumn,
@@ -317,6 +318,21 @@ function Home() {
               <p className="text-md font-semibold">Feedback</p>
               <p className="text-sm text-ink-2">
                 What customers said after scanning the QR on their bill
+              </p>
+            </div>
+            <Icon icon={ChevronRight} className="text-ink-2" />
+          </Link>
+          <Link
+            to="/platforms"
+            className="mb-2 flex h-20 items-center gap-4 rounded-lg border border-line bg-surface px-4 active:bg-sunken"
+          >
+            <span className="grid size-11 place-items-center rounded-md bg-sunken text-ink-2">
+              <Icon icon={Bike} size={22} />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="text-md font-semibold">Zomato and Swiggy</p>
+              <p className="text-sm text-ink-2">
+                Their prices and commission, and a check of what they paid
               </p>
             </div>
             <Icon icon={ChevronRight} className="text-ink-2" />

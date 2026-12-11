@@ -4,7 +4,10 @@ import { formatINR } from '@repo/ui';
 
 /** Where this customer rates the visit, or undefined when the outlet doesn't ask. */
 export function feedbackUrl(bill: OrderPayload, context: BillingContext): string | undefined {
-  return context.outlet.feedbackEnabled ? `${location.origin}/feedback?b=${bill.id}` : undefined;
+  // A platform asks its own customers, and theirs never see this bill.
+  return context.outlet.feedbackEnabled && !bill.channel
+    ? `${location.origin}/feedback?b=${bill.id}`
+    : undefined;
 }
 
 /** A plain-text bill for WhatsApp (wa.me, free). */

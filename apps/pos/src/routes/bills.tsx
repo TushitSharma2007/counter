@@ -6,7 +6,7 @@ import {
   voidBillFromPhone,
   type ServerBill,
 } from '@repo/db';
-import { businessDate } from '@repo/pos-core';
+import { businessDate, channelLabel } from '@repo/pos-core';
 import {
   Button,
   formatINR,
@@ -53,6 +53,7 @@ const MODE: Record<string, string> = {
   card: 'Card',
   due: 'On due',
   advance: 'From advance',
+  online: 'Zomato, Swiggy',
 };
 
 function shiftDay(day: string, by: number): string {
@@ -157,7 +158,7 @@ function BillsPage() {
             <dt className="text-sm text-ink-2">Bills</dt>
             <dd className="num font-display text-xl font-semibold">{paid.length}</dd>
           </div>
-          {['cash', 'upi', 'card', 'due', 'advance']
+          {['cash', 'upi', 'card', 'online', 'due', 'advance']
             .filter(
               (mode) => mode === 'cash' || mode === 'upi' || mode === 'card' || byMode.has(mode),
             )
@@ -193,6 +194,7 @@ function BillsPage() {
                     </span>
                   </p>
                   <p className="truncate text-sm text-ink-2">
+                    {bill.payload.channel ? `${channelLabel(bill.payload) ?? ''} · ` : ''}
                     {bill.payload.lines.map((l) => `${l.qty} × ${l.name}`).join(', ')}
                   </p>
                 </div>

@@ -37,6 +37,7 @@ export interface LogBookShift {
   expectedCashPaise: number;
   /** Billed on due, and paid from advances taken earlier. */
   dueSalesPaise: number;
+  onlineSalesPaise: number;
   advanceUsedPaise: number;
   duesReceivedPaise: number;
   advancesReceivedPaise: number;
@@ -119,6 +120,7 @@ export async function fetchLogBook(db: Db, outletId: string): Promise<LogBookDay
       cashOutPaise: r.cash_out_paise ?? 0,
       expectedCashPaise: r.expected_cash_paise ?? 0,
       dueSalesPaise: r.due_sales_paise ?? 0,
+      onlineSalesPaise: r.online_sales_paise ?? 0,
       advanceUsedPaise: r.advance_used_paise ?? 0,
       duesReceivedPaise: r.dues_received_paise ?? 0,
       advancesReceivedPaise: r.advances_received_paise ?? 0,

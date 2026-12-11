@@ -1,5 +1,5 @@
 import { effectivePayments, type BillingContext, type StoredBill } from '@repo/db';
-import type { OrderPayload } from '@repo/pos-core';
+import { channelLabel, type OrderPayload } from '@repo/pos-core';
 import { Button, formatINR, Icon, Sheet, SheetContent, StatusPill, toast } from '@repo/ui';
 import { ArrowLeft, MessageCircle, Printer } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
@@ -173,7 +173,9 @@ export function BillsSheet({
             </div>
             {!selected.void ? (
               <div className="grid gap-2 sm:grid-cols-2">
-                {selected.payload.payments.some((p) => p.mode === 'advance') ? null : (
+                {selected.payload.payments.some(
+                  (p) => p.mode === 'advance' || p.mode === 'online',
+                ) ? null : (
                   <Button
                     size="lg"
                     onClick={() => {
@@ -228,6 +230,7 @@ export function BillsSheet({
                         </span>
                       </p>
                       <p className="truncate text-sm text-ink-2">
+                        {bill.payload.channel ? `${channelLabel(bill.payload) ?? ''} · ` : ''}
                         {bill.payload.lines.map((l) => `${l.qty} × ${l.name}`).join(', ')}
                       </p>
                       <div className="mt-1">

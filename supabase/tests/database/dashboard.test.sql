@@ -86,7 +86,7 @@ reset role;
 select is((select (summary ->> 'salesPaise')::int from s where who = 'owner'), 29800, 'two paid bills, ₹298');
 select is((select (summary ->> 'bills')::int || '/' || (summary ->> 'voids') from s where who = 'owner'), '2/1',
   'the voided bill is counted apart');
-select is((select summary -> 'payments' from s where who = 'owner'), '{"cash": 14900, "upi": 14900, "card": 0}'::jsonb,
+select is((select summary -> 'payments' from s where who = 'owner'), '{"cash": 14900, "upi": 14900, "card": 0, "online": 0}'::jsonb,
   'payment mix');
 select is((select summary -> 'topItems' -> 0 ->> 'qty' from s where who = 'owner'), '2', 'top item sold twice');
 select is((select (summary ->> 'lastWeekSalesPaise')::int from s where who = 'owner'), 14900,

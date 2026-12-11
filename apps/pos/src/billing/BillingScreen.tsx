@@ -16,6 +16,7 @@ import {
   makeReceipt,
   unsentItems,
   type Cart,
+  type Channel,
   type Kot,
   type OrderPayload,
   type PaymentPart,
@@ -38,7 +39,8 @@ import { outbox, useSync } from './sync.ts';
 import type { Approver } from './VoidDialog.tsx';
 import { BillPanel } from './BillPanel.tsx';
 import { HeldSheet } from './HeldSheet.tsx';
-import { needsSize, searchItems, useMenu } from './menu-data.ts';
+import { menuOn, needsSize, repriced, searchItems, useMenu } from './menu-data.ts';
+import { OnlineOrderDialog } from './OnlineOrderDialog.tsx';
 import { ALL, CategoryChips, CategoryRail, ItemGrid } from './Menu.tsx';
 import { OptionsDialog, type OptionsChoice } from './OptionsDialog.tsx';
 import { PayDialog, type PaidExtras } from './PayDialog.tsx';
@@ -153,6 +155,23 @@ function Billing({
     ...(device.secret ? { secret: device.secret } : {}),
   });
   const { cart, dispatch, totals, count, held, hold, resume } = useBilling(tax);
+  /** The menu as it sells on this bill: Zomato and Swiggy have their own prices. */
+  const platforms = context?.platforms;
+  const shown = useMemo(
+    () =>
+      menuOn(
+        menu,
+        platforms?.find((p) => p.platform === cart.channel),
+      ),
+    [menu, platforms, cart.channel],
+  );
+  const pickChannel = (channel: Channel | null) => {
+    const prices = menuOn(
+      menu,
+      platforms?.find((p) => p.platform === channel),
+    );
+    dispatch({ type: 'channel', channel, lines: repriced(cart.lines, prices) });
+  };
   const kotContext: KotContext = {
     device: { id: device.id, code: device.code },
     outletId: context?.outlet.id ?? '',
@@ -196,6 +215,7 @@ function Billing({
   const [search, setSearch] = useState('');
   const [optionsFor, setOptionsFor] = useState<MenuItem>();
   const [paying, setPaying] = useState(false);
+  const [savingOnline, setSavingOnline] = useState(false);
   const [heldOpen, setHeldOpen] = useState(false);
   const [lineKeyOpen, setLineKeyOpen] = useState<string>();
   const [discountOpen, setDiscountOpen] = useState(false);
@@ -206,7 +226,9 @@ function Billing({
     enabled: cart.customerPhone.length === 10 && navigator.onLine,
     queryFn: () => lookupCustomer(db, menu.orgId, cart.customerPhone),
   });
-  const needsApproval = !cart.discountApprovedBy && discountNeedsApproval(totals, staff.role);
+  // An offer on Zomato or Swiggy is agreed with them, not given away here.
+  const needsApproval =
+    !cart.channel && !cart.discountApprovedBy && discountNeedsApproval(totals, staff.role);
 
   /** This device has a KOT printer: KOT & Print shows, and changes to sent items print too. */
   const [kotPrinter, setKotPrinter] = useState(printsKots);
@@ -222,6 +244,8 @@ function Billing({
         kot={kot}
         order={{
           orderType: order.orderType,
+          channel: order.channel ?? null,
+          channelOrderId: order.channelOrderId ?? null,
           table: order.orderType === 'dine_in' && order.table.trim() ? order.table.trim() : null,
         }}
         outletName={outletName}
@@ -296,7 +320,7 @@ function Billing({
 
   /** A free table: the bill on screen goes there if it has no table yet, else a new one starts. */
   const startAtTable = async (table: string) => {
-    if (tableNow === null && (!cart.orderId || cart.orderType === 'dine_in')) {
+    if (tableNow === null && !cart.channel && (!cart.orderId || cart.orderType === 'dine_in')) {
       dispatch({ type: 'restore', cart: { ...cart, orderType: 'dine_in', table } });
     } else {
       await putAway();
@@ -420,18 +444,19 @@ function Billing({
   /** Pay, once any discount above the cashier's limit has a manager's approval. */
   const startPay = () => {
     if (cart.lines.length === 0 || !takesPayments) return;
-    if (needsApproval) setApproving(true);
+    if (cart.channel) setSavingOnline(true);
+    else if (needsApproval) setApproving(true);
     else setPaying(true);
   };
   const [billOpen, setBillOpen] = useState(false); // phone: the bill as a bottom sheet
   const searchRef = useRef<HTMLInputElement>(null);
 
-  const results = useMemo(() => searchItems(menu.items, search), [menu.items, search]);
+  const results = useMemo(() => searchItems(shown.items, search), [shown.items, search]);
   const items = search
     ? results
     : category === ALL
-      ? menu.items
-      : menu.items.filter((i) => i.categoryId === category);
+      ? shown.items
+      : shown.items.filter((i) => i.categoryId === category);
   const heading = search
     ? `Results for “${search.trim()}”`
     : category === ALL
@@ -477,6 +502,7 @@ function Billing({
   // Keyboard: "/" finds an item, Enter adds the top result (or opens Pay when not searching).
   const overlayOpen =
     paying ||
+    savingOnline ||
     drawerOpen ||
     discountOpen ||
     approving ||
@@ -500,7 +526,8 @@ function Billing({
         event.preventDefault();
         searchRef.current?.focus();
       } else if (event.key === 'Enter' && !typing && takesPayments && cart.lines.length > 0) {
-        if (needsApproval) setApproving(true);
+        if (cart.channel) setSavingOnline(true);
+        else if (needsApproval) setApproving(true);
         else setPaying(true);
       }
     };
@@ -508,7 +535,7 @@ function Billing({
     return () => {
       window.removeEventListener('keydown', onKey);
     };
-  }, [overlayOpen, cart.lines.length, needsApproval, takesPayments]);
+  }, [overlayOpen, cart.lines.length, cart.channel, needsApproval, takesPayments]);
 
   const addTopResult = () => {
     const top = results[0];
@@ -574,6 +601,7 @@ function Billing({
       running.refresh();
     }
     setPaying(false);
+    setSavingOnline(false);
     setBillOpen(false);
     setScreenKots([]);
     dispatch({ type: 'reset' });
@@ -589,7 +617,11 @@ function Billing({
   useEffect(() => {
     const done = splitBills ?? (paidBill ? [paidBill] : undefined);
     let view: CustomerView = { kind: 'idle' };
-    if (done && context) {
+    const online = done?.some((b) => b.payload.channel) ?? cart.channel !== undefined;
+    if (online) {
+      // Nobody at the counter is paying for it.
+      view = { kind: 'idle' };
+    } else if (done && context) {
       const cash =
         done.length === 1 ? done[0]?.payload.payments.find((p) => p.tenderedPaise) : undefined;
       // Split bills are rated from their own receipts.
@@ -614,7 +646,7 @@ function Billing({
       };
     }
     showCustomer({ name: orgName, outlet: outletName }, view);
-  }, [cart.lines, totals, paidBill, splitBills, context, orgName, outletName]);
+  }, [cart.lines, cart.channel, totals, paidBill, splitBills, context, orgName, outletName]);
   // Locked or left: nothing of the last bill stays up.
   useEffect(
     () => () => {
@@ -795,6 +827,9 @@ function Billing({
             },
           }
         : {})}
+      {...(platforms && platforms.length > 0
+        ? { platforms: { on: platforms.map((p) => p.platform), onPick: pickChannel } }
+        : {})}
       className={className}
     />
   );
@@ -908,7 +943,7 @@ function Billing({
       <div className="flex min-h-0 flex-1">
         <CategoryRail
           categories={menu.categories}
-          items={menu.items}
+          items={shown.items}
           value={category}
           onChange={(id) => {
             setCategory(id);
@@ -959,7 +994,7 @@ function Billing({
 
       <OptionsDialog
         item={optionsFor}
-        groups={menu.modifierGroups}
+        groups={shown.modifierGroups}
         onClose={() => {
           setOptionsFor(undefined);
         }}
@@ -1042,6 +1077,19 @@ function Billing({
               },
             }
           : {})}
+      />
+      <OnlineOrderDialog
+        open={savingOnline}
+        cart={cart}
+        totalPaise={totals.totalPaise}
+        deviceId={device.id}
+        onOrderId={(value) => {
+          dispatch({ type: 'channelOrderId', value });
+        }}
+        onClose={() => {
+          setSavingOnline(false);
+        }}
+        onSave={() => void paid([{ mode: 'online', amountPaise: totals.totalPaise }])}
       />
       <SplitBillDialog
         open={splitting}

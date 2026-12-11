@@ -1,8 +1,9 @@
 // The menu as billing and the menu editor see it, with each outlet's own prices and availability.
-import type { TableSpec } from '@repo/pos-core';
+import type { PlatformPrices, TableSpec } from '@repo/pos-core';
 import type { Db } from './client.ts';
 import { ItemInput, ModifierGroupInput } from './contracts/menu.ts';
 import { listDiscountPresets, listTables, type DiscountPreset } from './floor.ts';
+import { listPlatformPrices } from './platforms.ts';
 
 export type FoodType = 'veg' | 'nonveg' | 'egg';
 
@@ -77,6 +78,8 @@ export interface BillingContext {
   discountPresets?: DiscountPreset[];
   /** Tables at this outlet, for the table map. Missing on an older kept copy. */
   tables?: TableSpec[];
+  /** Zomato and Swiggy, where switched on, with their prices. Missing on an older kept copy. */
+  platforms?: PlatformPrices[];
 }
 
 export interface Menu {
@@ -347,9 +350,10 @@ async function fetchBillingContextWithOrg(
     .eq('id', outletId)
     .single();
   if (error) throw error;
-  const [discountPresets, tables] = await Promise.all([
+  const [discountPresets, tables, platforms] = await Promise.all([
     listDiscountPresets(db, data.org_id),
     listTables(db, outletId),
+    listPlatformPrices(db, outletId),
   ]);
   const billing: BillingContext = {
     outlet: {
@@ -371,6 +375,7 @@ async function fetchBillingContextWithOrg(
     },
     discountPresets,
     tables,
+    platforms,
   };
   return { orgId: data.org_id, billing };
 }

@@ -14,11 +14,13 @@ export interface SalesReport {
     cgstPaise: number;
     sgstPaise: number;
     roundOffPaise: number;
+    /** Sold through Zomato and Swiggy, who pay the GST on it. */
+    platformSalesPaise: number;
     voids: number;
     voidPaise: number;
     discountedBills: number;
   };
-  payments: { cash: number; upi: number; card: number };
+  payments: { cash: number; upi: number; card: number; online: number };
   days: {
     day: string;
     bills: number;
@@ -28,6 +30,7 @@ export interface SalesReport {
     cashPaise: number;
     upiPaise: number;
     cardPaise: number;
+    onlinePaise: number;
   }[];
   items: {
     name: string;
@@ -92,7 +95,14 @@ export async function fetchSalesReport(
 
 const Paise = z.number();
 const ReportExtrasSchema = z.object({
-  payments: z.object({ cash: Paise, upi: Paise, card: Paise, due: Paise, advance: Paise }),
+  payments: z.object({
+    cash: Paise,
+    upi: Paise,
+    card: Paise,
+    due: Paise,
+    advance: Paise,
+    online: Paise,
+  }),
   receipts: z.object({ duesPaise: Paise, advancesPaise: Paise, refundsPaise: Paise }),
   expenses: z.object({
     totalPaise: Paise,
@@ -109,6 +119,7 @@ const ReportExtrasSchema = z.object({
   orderTypes: z.array(
     z.object({
       type: z.enum(['counter', 'takeaway', 'dine_in', 'delivery']),
+      channel: z.enum(['zomato', 'swiggy']).nullable(),
       bills: z.number(),
       salesPaise: Paise,
     }),

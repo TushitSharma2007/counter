@@ -56,6 +56,8 @@ export function ReportTable<T>({
     </Table>
   );
 
+  const note = spec.note ? <p className="text-sm text-ink-2">{spec.note}</p> : null;
+
   return (
     <section aria-label={title} className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -92,7 +94,12 @@ export function ReportTable<T>({
             variant="secondary"
             disabled={rows.length === 0}
             onClick={() => {
-              onPrint(table);
+              onPrint(
+                <>
+                  {table}
+                  {note}
+                </>,
+              );
             }}
           >
             <Icon icon={Printer} size={16} />
@@ -101,6 +108,7 @@ export function ReportTable<T>({
         </div>
       </div>
       {rows.length === 0 ? <p className="py-6 text-ink-2">{spec.empty}</p> : table}
+      {note}
     </section>
   );
 }

@@ -207,6 +207,14 @@ function ExpensesPage() {
                       />
                     ) : null}
                     <LedgerRow label="Gross profit" paise={pnl.data.grossProfitPaise} strong />
+                    {pnl.data.platformFeesPaise > 0 ? (
+                      <LedgerRow
+                        label="Kept by Zomato and Swiggy"
+                        detail="At the rates set under Zomato and Swiggy"
+                        paise={pnl.data.platformFeesPaise}
+                        sign="−"
+                      />
+                    ) : null}
                     {pnl.data.expenseCategories.map((c) => (
                       <LedgerRow
                         key={c.category}

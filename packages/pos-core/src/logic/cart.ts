@@ -6,6 +6,7 @@ import {
   type Discount,
   type TaxSettings,
 } from './bill.ts';
+import { billTax, type Channel } from './channel.ts';
 
 export type OrderType = 'counter' | 'takeaway' | 'dine_in' | 'delivery';
 // No khata (credit) in this product: bills are paid in full at the counter.
@@ -62,6 +63,10 @@ export interface Cart {
   orderId?: string;
   /** Quantities already on kitchen tickets (KOTs), by line. These can't be taken off here. */
   sent?: Record<string, number>;
+  /** Came through a delivery platform: its prices, no GST here, and paid by the platform later. */
+  channel?: Channel;
+  /** Their order ID, as the platform's own screen shows it. */
+  channelOrderId?: string;
 }
 
 export const EMPTY_CART: Cart = {
@@ -86,6 +91,9 @@ export type CartAction =
   | { type: 'unsend'; key: string; qty: number }
   | { type: 'restore'; cart: Cart }
   | { type: 'orderType'; value: OrderType }
+  /** Switch to a platform (or back to the café's own), with the lines at that price list. */
+  | { type: 'channel'; channel: Channel | null; lines: CartLine[] }
+  | { type: 'channelOrderId'; value: string }
   | { type: 'customerPhone'; value: string }
   | { type: 'customerName'; value: string }
   | { type: 'paymentMode'; value: PaymentMode }
@@ -144,9 +152,9 @@ export function cartReducer(cart: Cart, action: CartAction): Cart {
     }
     case 'clear':
       if (hasSent(cart)) return cart;
-      return { ...EMPTY_CART, orderType: cart.orderType };
+      return emptied(cart);
     case 'reset':
-      return { ...EMPTY_CART, orderType: cart.orderType };
+      return emptied(cart);
     case 'sent': {
       const sent = { ...cart.sent };
       for (const item of action.items) sent[item.key] = (sent[item.key] ?? 0) + item.qty;
@@ -167,6 +175,20 @@ export function cartReducer(cart: Cart, action: CartAction): Cart {
       return action.cart;
     case 'orderType':
       return { ...cart, orderType: action.value };
+    case 'channel': {
+      const plain = without(without(cart, 'channel'), 'channelOrderId');
+      if (!action.channel) return { ...plain, lines: action.lines };
+      // Their customer isn't ours: the platform doesn't share the number.
+      return {
+        ...without(plain, 'customerName'),
+        lines: action.lines,
+        orderType: 'delivery',
+        customerPhone: '',
+        channel: action.channel,
+      };
+    }
+    case 'channelOrderId':
+      return { ...cart, channelOrderId: action.value.replace(/[^\w-]/g, '').slice(0, 40) };
     case 'customerPhone': {
       const phone = action.value.replace(/\D/g, '').slice(-10);
       // A name belongs to its number: a different number starts without one.
@@ -212,6 +234,11 @@ export function cartReducer(cart: Cart, action: CartAction): Cart {
   }
 }
 
+/** The next bill: the same kind of order, except that a platform order doesn't set the pattern. */
+function emptied(cart: Cart): Cart {
+  return { ...EMPTY_CART, orderType: cart.channel ? 'counter' : cart.orderType };
+}
+
 function sentQty(cart: Cart, key: string): number {
   return cart.sent?.[key] ?? 0;
 }
@@ -240,7 +267,7 @@ export function cartTotals(cart: Cart, tax: TaxSettings): BillTotals {
       taxRateBp: l.taxRateBp,
       discountPaise: l.discount ? discountAmount(l.discount, l.unitPaise * l.qty) : 0,
     })),
-    tax,
+    billTax(cart, tax),
     cart.billDiscount?.discount,
   );
 }

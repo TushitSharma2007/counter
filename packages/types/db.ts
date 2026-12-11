@@ -781,14 +781,14 @@ isOneToOne: false
                   ]
                 },"orders": {
                   Row: {
-                    "bill_discount": Json | null,"bill_number": string,"bill_seq": number,"billed_by": string | null,"billed_by_name": string,"business_date": string,"cgst_paise": number,"created_at": string,"customer_name": string | null,"customer_phone": string | null,"device_id": string,"discount_approved_by": string | null,"discount_paise": number,"discount_reason": string | null,"financial_year": string,"gst_scheme": string,"id": string,"item_total_paise": number,"order_type": string,"org_id": string,"outlet_id": string,"prices_include_tax": boolean,"replaces_order_id": string | null,"round_off_paise": number,"sgst_paise": number,"shift_id": string | null,"status": Database["public"]['Enums']["order_status"],"synced_at": string,"table_label": string | null,"tax_rounding": string,"taxable_paise": number,"total_paise": number,"void_reason": string | null,"voided_at": string | null,"voided_by": string | null
+                    "bill_discount": Json | null,"bill_number": string,"bill_seq": number,"billed_by": string | null,"billed_by_name": string,"business_date": string,"cgst_paise": number,"channel": string | null,"channel_fee_bp": number | null,"channel_order_id": string | null,"created_at": string,"customer_name": string | null,"customer_phone": string | null,"device_id": string,"discount_approved_by": string | null,"discount_paise": number,"discount_reason": string | null,"financial_year": string,"gst_scheme": string,"id": string,"item_total_paise": number,"order_type": string,"org_id": string,"outlet_id": string,"prices_include_tax": boolean,"replaces_order_id": string | null,"round_off_paise": number,"sgst_paise": number,"shift_id": string | null,"status": Database["public"]['Enums']["order_status"],"synced_at": string,"table_label": string | null,"tax_rounding": string,"taxable_paise": number,"total_paise": number,"void_reason": string | null,"voided_at": string | null,"voided_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "bill_discount"?: Json | null,"bill_number": string,"bill_seq": number,"billed_by"?: string | null,"billed_by_name": string,"business_date": string,"cgst_paise": number,"created_at": string,"customer_name"?: string | null,"customer_phone"?: string | null,"device_id": string,"discount_approved_by"?: string | null,"discount_paise"?: number,"discount_reason"?: string | null,"financial_year": string,"gst_scheme": string,"id": string,"item_total_paise": number,"order_type": string,"org_id": string,"outlet_id": string,"prices_include_tax": boolean,"replaces_order_id"?: string | null,"round_off_paise": number,"sgst_paise": number,"shift_id"?: string | null,"status"?: Database["public"]['Enums']["order_status"],"synced_at"?: string,"table_label"?: string | null,"tax_rounding": string,"taxable_paise": number,"total_paise": number,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null
+                    "bill_discount"?: Json | null,"bill_number": string,"bill_seq": number,"billed_by"?: string | null,"billed_by_name": string,"business_date": string,"cgst_paise": number,"channel"?: string | null,"channel_fee_bp"?: number | null,"channel_order_id"?: string | null,"created_at": string,"customer_name"?: string | null,"customer_phone"?: string | null,"device_id": string,"discount_approved_by"?: string | null,"discount_paise"?: number,"discount_reason"?: string | null,"financial_year": string,"gst_scheme": string,"id": string,"item_total_paise": number,"order_type": string,"org_id": string,"outlet_id": string,"prices_include_tax": boolean,"replaces_order_id"?: string | null,"round_off_paise": number,"sgst_paise": number,"shift_id"?: string | null,"status"?: Database["public"]['Enums']["order_status"],"synced_at"?: string,"table_label"?: string | null,"tax_rounding": string,"taxable_paise": number,"total_paise": number,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null
                   }
                   Update: {
-                    "bill_discount"?: Json | null,"bill_number"?: string,"bill_seq"?: number,"billed_by"?: string | null,"billed_by_name"?: string,"business_date"?: string,"cgst_paise"?: number,"created_at"?: string,"customer_name"?: string | null,"customer_phone"?: string | null,"device_id"?: string,"discount_approved_by"?: string | null,"discount_paise"?: number,"discount_reason"?: string | null,"financial_year"?: string,"gst_scheme"?: string,"id"?: string,"item_total_paise"?: number,"order_type"?: string,"org_id"?: string,"outlet_id"?: string,"prices_include_tax"?: boolean,"replaces_order_id"?: string | null,"round_off_paise"?: number,"sgst_paise"?: number,"shift_id"?: string | null,"status"?: Database["public"]['Enums']["order_status"],"synced_at"?: string,"table_label"?: string | null,"tax_rounding"?: string,"taxable_paise"?: number,"total_paise"?: number,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null
+                    "bill_discount"?: Json | null,"bill_number"?: string,"bill_seq"?: number,"billed_by"?: string | null,"billed_by_name"?: string,"business_date"?: string,"cgst_paise"?: number,"channel"?: string | null,"channel_fee_bp"?: number | null,"channel_order_id"?: string | null,"created_at"?: string,"customer_name"?: string | null,"customer_phone"?: string | null,"device_id"?: string,"discount_approved_by"?: string | null,"discount_paise"?: number,"discount_reason"?: string | null,"financial_year"?: string,"gst_scheme"?: string,"id"?: string,"item_total_paise"?: number,"order_type"?: string,"org_id"?: string,"outlet_id"?: string,"prices_include_tax"?: boolean,"replaces_order_id"?: string | null,"round_off_paise"?: number,"sgst_paise"?: number,"shift_id"?: string | null,"status"?: Database["public"]['Enums']["order_status"],"synced_at"?: string,"table_label"?: string | null,"tax_rounding"?: string,"taxable_paise"?: number,"total_paise"?: number,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -862,6 +862,32 @@ isOneToOne: true
                   }
                   Relationships: [
                     
+                  ]
+                },"outlet_platforms": {
+                  Row: {
+                    "created_at": string,"is_on": boolean,"keep_bp": number | null,"markup_bp": number,"org_id": string,"outlet_id": string,"platform": string,"prices": NonNullable<Json>,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"is_on"?: boolean,"keep_bp"?: number | null,"markup_bp"?: number,"org_id": string,"outlet_id": string,"platform": string,"prices"?: NonNullable<Json>,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"is_on"?: boolean,"keep_bp"?: number | null,"markup_bp"?: number,"org_id"?: string,"outlet_id"?: string,"platform"?: string,"prices"?: NonNullable<Json>,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "outlet_platforms_outlet_id_org_id_fkey"
+      columns: ["outlet_id","org_id"]
+isOneToOne: false
+      referencedRelation: "outlets"
+      referencedColumns: ["id","org_id"]
+    },{
+      foreignKeyName: "outlet_platforms_outlet_id_org_id_fkey"
+      columns: ["outlet_id","org_id"]
+isOneToOne: false
+      referencedRelation: "stock_levels"
+      referencedColumns: ["outlet_id","org_id"]
+    }
                   ]
                 },"outlet_sheets": {
                   Row: {
@@ -959,6 +985,38 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "orders"
       referencedColumns: ["id","org_id"]
+    }
+                  ]
+                },"platform_payouts": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"from_date": string,"id": string,"note": string | null,"org_id": string,"outlet_id": string,"platform": string,"received_paise": number,"reference": string | null,"to_date": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"from_date": string,"id"?: string,"note"?: string | null,"org_id": string,"outlet_id": string,"platform": string,"received_paise": number,"reference"?: string | null,"to_date": string
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"from_date"?: string,"id"?: string,"note"?: string | null,"org_id"?: string,"outlet_id"?: string,"platform"?: string,"received_paise"?: number,"reference"?: string | null,"to_date"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "platform_payouts_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "platform_payouts_outlet_id_org_id_fkey"
+      columns: ["outlet_id","org_id"]
+isOneToOne: false
+      referencedRelation: "outlets"
+      referencedColumns: ["id","org_id"]
+    },{
+      foreignKeyName: "platform_payouts_outlet_id_org_id_fkey"
+      columns: ["outlet_id","org_id"]
+isOneToOne: false
+      referencedRelation: "stock_levels"
+      referencedColumns: ["outlet_id","org_id"]
     }
                   ]
                 },"profiles": {
@@ -1079,14 +1137,14 @@ isOneToOne: false
                   ]
                 },"running_orders": {
                   Row: {
-                    "cancel_reason": string | null,"closed_at": string | null,"customer_name": string | null,"customer_phone": string | null,"device_id": string,"draft": Json | null,"id": string,"note": string | null,"opened_at": string,"opened_by": string | null,"opened_by_name": string,"order_type": string,"org_id": string,"outlet_id": string,"rev": number,"scheduled_for": string | null,"status": string,"table_label": string | null,"updated_at": string
+                    "cancel_reason": string | null,"channel": string | null,"channel_order_id": string | null,"closed_at": string | null,"customer_name": string | null,"customer_phone": string | null,"device_id": string,"draft": Json | null,"id": string,"note": string | null,"opened_at": string,"opened_by": string | null,"opened_by_name": string,"order_type": string,"org_id": string,"outlet_id": string,"rev": number,"scheduled_for": string | null,"status": string,"table_label": string | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "cancel_reason"?: string | null,"closed_at"?: string | null,"customer_name"?: string | null,"customer_phone"?: string | null,"device_id": string,"draft"?: Json | null,"id": string,"note"?: string | null,"opened_at": string,"opened_by"?: string | null,"opened_by_name": string,"order_type": string,"org_id": string,"outlet_id": string,"rev"?: number,"scheduled_for"?: string | null,"status"?: string,"table_label"?: string | null,"updated_at"?: string
+                    "cancel_reason"?: string | null,"channel"?: string | null,"channel_order_id"?: string | null,"closed_at"?: string | null,"customer_name"?: string | null,"customer_phone"?: string | null,"device_id": string,"draft"?: Json | null,"id": string,"note"?: string | null,"opened_at": string,"opened_by"?: string | null,"opened_by_name": string,"order_type": string,"org_id": string,"outlet_id": string,"rev"?: number,"scheduled_for"?: string | null,"status"?: string,"table_label"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "cancel_reason"?: string | null,"closed_at"?: string | null,"customer_name"?: string | null,"customer_phone"?: string | null,"device_id"?: string,"draft"?: Json | null,"id"?: string,"note"?: string | null,"opened_at"?: string,"opened_by"?: string | null,"opened_by_name"?: string,"order_type"?: string,"org_id"?: string,"outlet_id"?: string,"rev"?: number,"scheduled_for"?: string | null,"status"?: string,"table_label"?: string | null,"updated_at"?: string
+                    "cancel_reason"?: string | null,"channel"?: string | null,"channel_order_id"?: string | null,"closed_at"?: string | null,"customer_name"?: string | null,"customer_phone"?: string | null,"device_id"?: string,"draft"?: Json | null,"id"?: string,"note"?: string | null,"opened_at"?: string,"opened_by"?: string | null,"opened_by_name"?: string,"order_type"?: string,"org_id"?: string,"outlet_id"?: string,"rev"?: number,"scheduled_for"?: string | null,"status"?: string,"table_label"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -1474,7 +1532,7 @@ isOneToOne: false
           Views: {
             "shift_summaries": {
                   Row: {
-                    "advance_used_paise": number | null,"advances_received_paise": number | null,"bills": number | null,"business_date": string,"card_sales_paise": number | null,"cash_in_paise": number | null,"cash_out_paise": number | null,"cash_sales_paise": number | null,"closed_at": string | null,"closed_by_name": string | null,"closing_count": Json | null,"counted_card_paise": number | null,"counted_cash_paise": number | null,"counted_upi_paise": number | null,"device_code": string,"device_id": string,"device_label": string,"difference_paise": number | null,"drawer_expense_paise": number | null,"due_sales_paise": number | null,"dues_received_paise": number | null,"expected_card_paise": number | null,"expected_cash_paise": number | null,"expected_upi_paise": number | null,"id": string,"note": string | null,"opened_at": string,"opened_by_name": string,"opening_cash_paise": number,"opening_count": Json | null,"org_id": string,"outlet_id": string,"receipts_card_paise": number | null,"receipts_cash_paise": number | null,"receipts_upi_paise": number | null,"refunds_paise": number | null,"sales_paise": number | null,"top_up_paise": number | null,"upi_sales_paise": number | null,"void_paise": number | null,"voids": number | null,"withdrawal_paise": number | null
+                    "advance_used_paise": number | null,"advances_received_paise": number | null,"bills": number | null,"business_date": string,"card_sales_paise": number | null,"cash_in_paise": number | null,"cash_out_paise": number | null,"cash_sales_paise": number | null,"closed_at": string | null,"closed_by_name": string | null,"closing_count": Json | null,"counted_card_paise": number | null,"counted_cash_paise": number | null,"counted_upi_paise": number | null,"device_code": string,"device_id": string,"device_label": string,"difference_paise": number | null,"drawer_expense_paise": number | null,"due_sales_paise": number | null,"dues_received_paise": number | null,"expected_card_paise": number | null,"expected_cash_paise": number | null,"expected_upi_paise": number | null,"id": string,"note": string | null,"online_sales_paise": number | null,"opened_at": string,"opened_by_name": string,"opening_cash_paise": number,"opening_count": Json | null,"org_id": string,"outlet_id": string,"receipts_card_paise": number | null,"receipts_cash_paise": number | null,"receipts_upi_paise": number | null,"refunds_paise": number | null,"sales_paise": number | null,"top_up_paise": number | null,"upi_sales_paise": number | null,"void_paise": number | null,"voids": number | null,"withdrawal_paise": number | null
                   }
                   ComputedFields: never
                   Relationships: [
@@ -1671,6 +1729,9 @@ isOneToOne: false
 "place_stock_order":
 { Args: { "p": Json }; Returns: Json
                            },
+"platform_report":
+{ Args: { "p_from": string,"p_org": string,"p_outlet"?: string,"p_to": string }; Returns: Json
+                           },
 "profit_and_loss":
 { Args: { "p_from": string,"p_org": string,"p_outlet"?: string,"p_to": string }; Returns: Json
                            },
@@ -1761,7 +1822,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "app_role": "owner"|"manager"|"cashier"|"captain"|"kitchen"|"loyalty_staff","food_type": "veg"|"nonveg"|"egg","kitchen_status": "new"|"preparing"|"ready"|"served","order_status": "paid"|"void","payment_mode": "cash"|"upi"|"card"|"due"|"advance"
+            "app_role": "owner"|"manager"|"cashier"|"captain"|"kitchen"|"loyalty_staff","food_type": "veg"|"nonveg"|"egg","kitchen_status": "new"|"preparing"|"ready"|"served","order_status": "paid"|"void","payment_mode": "cash"|"upi"|"card"|"due"|"advance"|"online"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -1877,7 +1938,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "app_role": ["owner", "manager", "cashier", "captain", "kitchen", "loyalty_staff"],"food_type": ["veg", "nonveg", "egg"],"kitchen_status": ["new", "preparing", "ready", "served"],"order_status": ["paid", "void"],"payment_mode": ["cash", "upi", "card", "due", "advance"]
+            "app_role": ["owner", "manager", "cashier", "captain", "kitchen", "loyalty_staff"],"food_type": ["veg", "nonveg", "egg"],"kitchen_status": ["new", "preparing", "ready", "served"],"order_status": ["paid", "void"],"payment_mode": ["cash", "upi", "card", "due", "advance", "online"]
           }
         }
 } as const

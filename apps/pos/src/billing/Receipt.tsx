@@ -1,5 +1,5 @@
 import type { BillingContext } from '@repo/db';
-import { computeBill, type OrderPayload } from '@repo/pos-core';
+import { CHANNEL_LABEL, channelLabel, computeBill, type OrderPayload } from '@repo/pos-core';
 import { cx, formatINR } from '@repo/ui';
 import type { PaperWidth } from './print.ts';
 import { QrCode } from './QrCode.tsx';
@@ -27,6 +27,7 @@ const PAID_BY: Record<string, string> = {
   card: 'Card',
   due: 'On due',
   advance: 'Advance',
+  online: 'Online',
 };
 
 const money = (paise: number) => formatINR(paise, { decimals: 'always' });
@@ -62,6 +63,8 @@ export function Receipt({
     bill.billDiscount?.discount,
   );
   const composition = bill.tax.gstScheme === 'composition';
+  const taxed = bill.tax.gstScheme === 'regular';
+  const platform = bill.channel ? CHANNEL_LABEL[bill.channel] : null;
   const cash = bill.payments.find((p) => p.tenderedPaise !== null);
   const change = cash?.tenderedPaise ? cash.tenderedPaise - cash.amountPaise : 0;
   const split = bill.payments.length > 1;
@@ -85,7 +88,13 @@ export function Receipt({
         {address ? <p>{address}</p> : null}
         {context.org.gstin ? <p className="num">GSTIN {context.org.gstin}</p> : null}
         <p className="mt-1 font-bold tracking-wide uppercase">
-          {unpaid ? 'Bill · not paid yet' : composition ? 'Bill of supply' : 'Tax invoice'}
+          {unpaid
+            ? 'Bill · not paid yet'
+            : composition
+              ? 'Bill of supply'
+              : taxed
+                ? 'Tax invoice'
+                : 'Order bill'}
         </p>
         {voided ? (
           <p className="mt-1 border-2 border-receipt-ink py-0.5 text-[1.2em] font-bold">VOID</p>
@@ -97,6 +106,7 @@ export function Receipt({
       <p>
         {when.format(new Date(bill.createdAt))} · {ORDER_TYPE[bill.orderType]}
       </p>
+      {platform ? <p className="font-bold">{channelLabel(bill)}</p> : null}
       {bill.table ? <p className="font-bold">Table {bill.table}</p> : null}
       <p>Billed by {bill.billedBy.name}</p>
       {bill.customerPhone ? (
@@ -151,7 +161,7 @@ export function Receipt({
           value={`−${money(totals.discountPaise)}`}
         />
       ) : null}
-      {!composition ? (
+      {taxed ? (
         <>
           <Row label="Taxable value" value={money(totals.taxablePaise)} />
           {totals.taxGroups.map((g) => (
@@ -172,11 +182,13 @@ export function Receipt({
       <Row label="Total" value={formatINR(totals.totalPaise)} strong />
       {bill.payments.length > 0 ? (
         <p className="mt-1">
-          {bill.payments.every((p) => p.mode === 'due')
-            ? 'Not paid yet: on due'
-            : split
-              ? `Paid ${bill.payments.map((p) => `${PAID_BY[p.mode] ?? p.mode} ${formatINR(p.amountPaise)}`).join(' + ')}`
-              : `Paid by ${PAID_BY[bill.payments[0]?.mode ?? 'cash'] ?? ''}`}
+          {platform
+            ? `Paid to ${platform}`
+            : bill.payments.every((p) => p.mode === 'due')
+              ? 'Not paid yet: on due'
+              : split
+                ? `Paid ${bill.payments.map((p) => `${PAID_BY[p.mode] ?? p.mode} ${formatINR(p.amountPaise)}`).join(' + ')}`
+                : `Paid by ${PAID_BY[bill.payments[0]?.mode ?? 'cash'] ?? ''}`}
           {cash?.tenderedPaise
             ? ` · given ${formatINR(cash.tenderedPaise)}, change ${formatINR(change)}`
             : ''}
@@ -185,6 +197,11 @@ export function Receipt({
       {composition ? (
         <p className="mt-1 text-[0.9em]">
           Composition taxable person, not eligible to collect tax on supplies.
+        </p>
+      ) : null}
+      {platform ? (
+        <p className="mt-1 text-[0.9em]">
+          GST on this order is collected and paid by {platform}, under section 9(5) of the CGST Act.
         </p>
       ) : null}
       {voided ? <p className="mt-1">Void: {voided.reason}</p> : null}

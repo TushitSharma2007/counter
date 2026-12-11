@@ -139,6 +139,8 @@ export interface ProfitAndLoss {
   /** Stock thrown away, at cost. */
   wastagePaise?: number;
   grossProfitPaise: number;
+  /** What Zomato and Swiggy keep, at the rates the owner set. */
+  platformFeesPaise: number;
   expensesPaise: number;
   netProfitPaise: number;
   expenseCategories: { category: string; amountPaise: number }[];

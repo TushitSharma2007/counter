@@ -29,6 +29,17 @@ export {
   type PaymentMode,
 } from './logic/cart.ts';
 export {
+  billTax,
+  CHANNEL_LABEL,
+  channelLabel,
+  CHANNELS,
+  markedUp,
+  platformPrice,
+  priceKey,
+  type Channel,
+  type PlatformPrices,
+} from './logic/channel.ts';
+export {
   buildOrder,
   draftBill,
   businessDate,

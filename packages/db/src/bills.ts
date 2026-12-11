@@ -26,7 +26,7 @@ export async function fetchBills(
        order_type, customer_phone, billed_by, billed_by_name, gst_scheme, prices_include_tax,
        tax_rounding, item_total_paise, taxable_paise, cgst_paise, sgst_paise, round_off_paise,
        total_paise, status, void_reason, voided_at, discount_paise, discount_reason, bill_discount,
-       table_label, customer_name, replaces_order_id, approver:memberships!orders_discount_approved_by_fkey (id, profiles (full_name)),
+       table_label, customer_name, replaces_order_id, channel, channel_order_id, approver:memberships!orders_discount_approved_by_fkey (id, profiles (full_name)),
        device:devices!orders_device_id_org_id_fkey (code),
        voider:memberships!orders_voided_by_fkey (profiles (full_name)),
        order_items (id, item_id, name, variant_name, modifiers, unit_paise, qty, tax_rate_bp, line_total_paise, sort, discount_paise, note),
@@ -52,9 +52,13 @@ export async function fetchBills(
       customerPhone: o.customer_phone,
       customerName: o.customer_name,
       replacesOrderId: o.replaces_order_id,
+      ...(o.channel === 'zomato' || o.channel === 'swiggy'
+        ? { channel: o.channel, channelOrderId: o.channel_order_id }
+        : {}),
       billedBy: { membershipId: o.billed_by, name: o.billed_by_name },
       tax: {
-        gstScheme: o.gst_scheme === 'composition' ? 'composition' : 'regular',
+        gstScheme:
+          o.gst_scheme === 'composition' || o.gst_scheme === 'platform' ? o.gst_scheme : 'regular',
         pricesIncludeTax: o.prices_include_tax,
         rounding: o.tax_rounding === 'line' ? 'line' : 'bill',
       },

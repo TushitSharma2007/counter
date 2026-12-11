@@ -75,7 +75,7 @@ select is((select (s ->> 'salesPaise')::bigint + (s ->> 'bills')::bigint
            from public.daily_summary('a1000000-0000-0000-0000-000000000000', '2026-12-07') s), 14901::bigint,
   'the summary has the day''s sales and bills');
 select is((select s -> 'payments' from public.daily_summary('a1000000-0000-0000-0000-000000000000', '2026-12-07') s),
-  '{"cash": 10000, "upi": 4900, "card": 0, "due": 0, "advance": 0}'::jsonb, 'and the payment mix');
+  '{"cash": 10000, "upi": 4900, "card": 0, "due": 0, "advance": 0, "online": 0}'::jsonb, 'and the payment mix');
 select is((select s -> 'topItems' -> 0 ->> 'name' from public.daily_summary('a1000000-0000-0000-0000-000000000000', '2026-12-07') s),
   'Cold Coffee', 'and the top items');
 

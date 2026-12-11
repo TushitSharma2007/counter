@@ -50,6 +50,8 @@ function headerFor(
   const table = cart.orderType === 'dine_in' && cart.table.trim() ? cart.table.trim() : null;
   const customerPhone = cart.customerPhone.length === 10 ? cart.customerPhone : null;
   const customerName = customerPhone && cart.customerName?.trim() ? cart.customerName.trim() : null;
+  const channel = cart.channel ?? null;
+  const channelOrderId = channel ? (cart.channelOrderId ?? null) : null;
   if (existing) {
     return {
       ...existing,
@@ -57,6 +59,8 @@ function headerFor(
       table,
       customerPhone,
       customerName,
+      channel,
+      channelOrderId,
       rev: existing.rev + 1,
     };
   }
@@ -68,6 +72,8 @@ function headerFor(
     table,
     customerPhone,
     customerName,
+    channel,
+    channelOrderId,
     openedAt: now,
     openedBy: ctx.by,
     status: 'open',
@@ -396,6 +402,8 @@ function headerOf(order: LiveOrder): RunningOrderHeader {
     customerName: order.customerName ?? null,
     scheduledFor: order.scheduledFor ?? null,
     note: order.note ?? null,
+    channel: order.channel ?? null,
+    channelOrderId: order.channelOrderId ?? null,
     openedAt: order.openedAt,
     openedBy: order.openedBy,
     status: order.status,

@@ -96,6 +96,9 @@ export function DaySlip({
       <Row label="Cash" paise={summary.cashSalesPaise} />
       <Row label="UPI" paise={summary.upiSalesPaise} />
       <Row label="Card" paise={summary.cardSalesPaise} />
+      {summary.onlineSalesPaise > 0 ? (
+        <Row label="Zomato, Swiggy" paise={summary.onlineSalesPaise} />
+      ) : null}
       {summary.dueSalesPaise > 0 ? <Row label="On due" paise={summary.dueSalesPaise} /> : null}
       {summary.advanceUsedPaise > 0 ? (
         <Row label="From advances" paise={summary.advanceUsedPaise} />

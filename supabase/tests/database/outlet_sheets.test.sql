@@ -74,7 +74,7 @@ reset role;
 
 select is((select (rep -> 'days' -> 0) - 'day'::text from x),
   '{"bills": 1, "salesPaise": 14900, "cashPaise": 14900, "upiPaise": 0, "cardPaise": 0,
-    "duePaise": 0, "advancePaise": 0, "duesReceivedPaise": 0, "discountPaise": 0, "taxPaise": 710,
+    "onlinePaise": 0, "duePaise": 0, "advancePaise": 0, "duesReceivedPaise": 0, "discountPaise": 0, "taxPaise": 710,
     "voids": 0, "voidPaise": 0, "expensesPaise": 0}'::jsonb,
   'a row per day with something in it');
 select is((select jsonb_array_length(rep -> 'days') from x), 1, 'quiet days are left out');

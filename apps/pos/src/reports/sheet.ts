@@ -17,6 +17,8 @@ export interface TableSpec<T> {
   /** File name stem, e.g. "sales-by-day". */
   file: string;
   empty: string;
+  /** Something the table leaves out, said under it (and on paper). */
+  note?: string;
   rows: T[];
   columns: Column<T>[];
   /** A totals row, one cell per column: as shown, and as written to files. */

@@ -153,6 +153,8 @@ export interface ShiftSummary {
   cardSalesPaise: number;
   /** Billed but still owed by customers. */
   dueSalesPaise: number;
+  /** Zomato and Swiggy orders: the platform settles them later, so no drawer expects them. */
+  onlineSalesPaise: number;
   /** Paid out of advances taken earlier. */
   advanceUsedPaise: number;
   duesReceivedPaise: number;
@@ -189,6 +191,7 @@ export function summariseShift(
     upiSalesPaise: 0,
     cardSalesPaise: 0,
     dueSalesPaise: 0,
+    onlineSalesPaise: 0,
     advanceUsedPaise: 0,
     duesReceivedPaise: 0,
     advancesReceivedPaise: 0,
@@ -219,6 +222,7 @@ export function summariseShift(
       else if (p.mode === 'upi') s.upiSalesPaise += p.amountPaise;
       else if (p.mode === 'card') s.cardSalesPaise += p.amountPaise;
       else if (p.mode === 'due') s.dueSalesPaise += p.amountPaise;
+      else if (p.mode === 'online') s.onlineSalesPaise += p.amountPaise;
       else s.advanceUsedPaise += p.amountPaise;
     }
   }

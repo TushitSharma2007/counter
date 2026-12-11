@@ -110,6 +110,17 @@ export {
   type StockOrder,
   type StockOrderLine,
 } from './stock-orders.ts';
+export {
+  addPlatformPayout,
+  fetchPlatformReport,
+  fetchPlatformSettings,
+  PayoutInput,
+  removePlatformPayout,
+  savePlatformSettings,
+  type PlatformPayout,
+  type PlatformReport,
+  type PlatformSettings,
+} from './platforms.ts';
 export { fetchFeedback, type FeedbackReport } from './feedback.ts';
 export { fetchBills, voidBillFromPhone, type ServerBill } from './bills.ts';
 export { fetchCashMovements, fetchLogBook, type LogBookDay, type LogBookShift } from './logbook.ts';

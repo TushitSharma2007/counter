@@ -7,7 +7,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { db } from '../lib/db.ts';
 import { useOnline } from '../lib/online.ts';
 import { useNow } from '../lib/now.ts';
-import { ORDER_TYPE_LABEL } from './labels.ts';
+import { runningLabel } from './labels.ts';
 import { outletLiveKey, useOutletLive, useOutletSops } from './live.ts';
 import { SopSheet } from './SopSheet.tsx';
 
@@ -268,7 +268,7 @@ function TicketCard({
   const back = kot.cancelled ? null : BACK[kot.kitchenStatus];
   const active =
     !kot.cancelled && (kot.kitchenStatus === 'new' || kot.kitchenStatus === 'preparing');
-  const where = order.table ? `Table ${order.table}` : ORDER_TYPE_LABEL[order.orderType];
+  const where = runningLabel(order);
   const removed = kot.changes.flatMap((c) => c.removed.map((r) => ({ ...r, reason: c.reason })));
 
   return (

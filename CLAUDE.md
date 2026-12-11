@@ -137,7 +137,7 @@ user ── membership(org_id, role, outlet_ids[])
 10. **Customer CRM**: visit history, spend, last visit, segments (new / regular / lapsed).
 
 ### Phase 3 (paid integrations, once there's revenue)
-11. Zomato/Swiggy order sync, payment-gateway auto-confirm, WhatsApp campaigns, e-invoicing, multi-brand (one org, several brands).
+11. Zomato/Swiggy order sync (orders are typed in by hand since 11 Dec 2026), payment-gateway auto-confirm, WhatsApp campaigns, e-invoicing, multi-brand (one org, several brands).
 
 ---
 
@@ -368,6 +368,7 @@ Decided 2026-11-04, after the first doc review. The sections above already refle
 | Feedback: one rating per bill, for 14 days, from a QR on the receipt (also on the customer's screen and in the WhatsApp text). The bill's UUID is the key; `/feedback` is its own small page that loads none of the POS. Each outlet can switch it off | 10 Dec 2026: no login for the customer, and nobody can rate a visit without the bill |
 | The central store is an `outlets` row with `is_store` (one per business, fixed when made): no device can be put there, and lists of outlets that sell leave it out (`listManagedOutlets` too, unless asked `withStore`). New queries listing outlets must add `not is_store` | 10 Dec 2026: the stock ledger, transfers and access rules work on it as they are |
 | Stock orders suggest: warning level + daily use (last 14 days) x days to cover, less stock and what is on order. The store sending is a transfer and a vendor delivering is a purchase; either closes the order, and what didn't come is not carried over | 10 Dec 2026: no par levels to set up per outlet; the next order works out the rest by itself |
+| Zomato and Swiggy orders are typed in at the counter (Delivery, then the platform and its order ID): their prices (a markup per outlet, or a price per item), payment mode `online` (in no drawer), `gst_scheme = platform` (they pay the GST, section 9(5)), no customer number, no feedback QR. What they keep is one all-in % per outlet and platform, copied onto each order; orders billed before it was set use the rate set later. Payouts cover order days, never the same day twice, and are checked against what was due | 11 Dec 2026: automatic sync needs a middleman such as UrbanPiper or their approval; this gives one kitchen, stock and P&L now, and shows short payments |
 | Discount presets are named by the owner ("Staff 20%"); the name is the reason on the bill, and the manager-PIN limit still applies | One tap for the cashier without loosening the rule |
 | Short dedicated stamp-link domain for `/s/` and `/q/` only | It's baked into tags; the brand domain can change |
 | Counter HQ (sign up cafés, customer IDs `C-1001…`, subscriptions) runs only on the seller's PC; the secret key stays in its local server (127.0.0.1), never in a page | Owner decision: no hosted admin. A key in a browser bundle would expose every tenant |

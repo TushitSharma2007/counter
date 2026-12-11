@@ -1,6 +1,7 @@
 // The outlet's menu for billing: loaded from the database, kept on the device so billing still
 // works offline (CLAUDE.md §7: menu and prices are server-authoritative and cached).
 import { fetchMenu, type Menu, type MenuItem } from '@repo/db';
+import { markedUp, platformPrice, type CartLine, type PlatformPrices } from '@repo/pos-core';
 import { useQuery } from '@tanstack/react-query';
 import { db } from '../lib/db.ts';
 
@@ -26,6 +27,58 @@ export function useMenu(outletId: string) {
     initialData: () => readCached(outletId),
     initialDataUpdatedAt: 0, // refresh the cached copy whenever we can
     staleTime: 60_000,
+  });
+}
+
+/** The menu at a platform's prices, or the outlet's own without one. */
+export function menuOn(menu: Menu, platform: PlatformPrices | undefined): Menu {
+  if (!platform) return menu;
+  return {
+    ...menu,
+    items: menu.items.map((i) => ({
+      ...i,
+      pricePaise: platformPrice(platform, i.pricePaise, i.id),
+      variants: i.variants.map((v) => ({
+        ...v,
+        pricePaise: platformPrice(platform, v.pricePaise, i.id, v.id),
+      })),
+    })),
+    modifierGroups: Object.fromEntries(
+      Object.entries(menu.modifierGroups).map(([id, g]) => [
+        id,
+        {
+          ...g,
+          options: g.options.map((m) => ({
+            ...m,
+            pricePaise: markedUp(m.pricePaise, platform.markupBp),
+          })),
+        },
+      ]),
+    ),
+  };
+}
+
+/** Lines already on the bill, at this menu's prices. One no longer on the menu keeps its price. */
+export function repriced(lines: CartLine[], menu: Menu): CartLine[] {
+  const addOns = new Map(
+    Object.values(menu.modifierGroups).flatMap((g) => g.options.map((m) => [m.id, m.pricePaise])),
+  );
+  return lines.map((line) => {
+    const item = menu.items.find((i) => i.id === line.itemId);
+    const size = line.variant;
+    const base = size
+      ? item?.variants.find((v) => v.id === size.id || v.name === size.name)?.pricePaise
+      : item?.pricePaise;
+    if (base === undefined) return line;
+    const modifiers = line.modifiers.map((m) => ({
+      ...m,
+      pricePaise: addOns.get(m.id) ?? m.pricePaise,
+    }));
+    return {
+      ...line,
+      modifiers,
+      unitPaise: base + modifiers.reduce((sum, m) => sum + m.pricePaise, 0),
+    };
   });
 }
 

@@ -24,7 +24,7 @@ import { createFileRoute, Link, redirect } from '@tanstack/react-router';
 import { ArrowLeft, FileSpreadsheet, Printer } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { usePrint } from '../billing/print.ts';
-import { ORDER_TYPE_LABEL } from '../kitchen/labels.ts';
+import { typeLabel } from '../kitchen/labels.ts';
 import { rupees } from '../lib/csv.ts';
 import { db } from '../lib/db.ts';
 import { loadDevice } from '../lib/device.ts';
@@ -322,6 +322,9 @@ function Report({
         c.amount('Cash', (d) => d.cashPaise),
         c.amount('UPI', (d) => d.upiPaise),
         c.amount('Card', (d) => d.cardPaise),
+        ...(r.payments.online > 0
+          ? [c.amount('Zomato, Swiggy', (d: (typeof r.days)[number]) => d.onlinePaise)]
+          : []),
         c.amount('Discounts', (d) => d.discountPaise),
         c.amount('GST', (d) => d.taxPaise),
         c.amount('Sales', (d) => d.salesPaise),
@@ -333,6 +336,7 @@ function Report({
           money(r.payments.cash),
           money(r.payments.upi),
           money(r.payments.card),
+          ...(r.payments.online > 0 ? [money(r.payments.online)] : []),
           money(s.discountPaise),
           money(tax),
           money(s.salesPaise),
@@ -343,6 +347,7 @@ function Report({
           rupees(r.payments.cash),
           rupees(r.payments.upi),
           rupees(r.payments.card),
+          ...(r.payments.online > 0 ? [rupees(r.payments.online)] : []),
           rupees(s.discountPaise),
           rupees(tax),
           rupees(s.salesPaise),
@@ -421,7 +426,7 @@ function Report({
       file: 'sales-by-order-type',
       empty: 'No bills in these dates.',
       columns: [
-        c.text('Order type', (t) => ORDER_TYPE_LABEL[t.type]),
+        c.text('Order type', (t) => typeLabel(t)),
         c.count('Bills', (t) => t.bills),
         c.amount('Average bill', (t) =>
           t.bills > 0 ? Math.round(t.salesPaise / t.bills / 100) * 100 : 0,
@@ -453,6 +458,11 @@ function Report({
     })),
     {
       ...table('gst', 'GST', r.gst, (c) => ({
+        ...(s.platformSalesPaise > 0
+          ? {
+              note: `Not in this table: ${money(s.platformSalesPaise)} sold through Zomato and Swiggy. They collect and pay the GST on those orders (section 9(5)), but your return still lists the sales, so give this figure to your accountant.`,
+            }
+          : {}),
         title: 'GST by rate',
         file: 'gst-by-rate',
         empty: 'No GST in these dates (or the business is on the composition scheme).',

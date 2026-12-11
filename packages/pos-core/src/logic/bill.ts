@@ -1,8 +1,11 @@
 // Bill totals and GST (CLAUDE.md §7, §11). Integer paise in, integer paise out.
 
 export interface TaxSettings {
-  /** 'regular': tax invoice with CGST/SGST. 'composition': bill of supply, no tax charged. */
-  gstScheme: 'regular' | 'composition';
+  /**
+   * 'regular': tax invoice with CGST/SGST. 'composition': bill of supply, no tax charged.
+   * 'platform': sold through Zomato or Swiggy, who pay the GST (see channel.ts).
+   */
+  gstScheme: 'regular' | 'composition' | 'platform';
   /** Menu prices already include GST (the default for cafés). */
   pricesIncludeTax: boolean;
   /** Work out tax on each line and add up, or on each rate's total once. */
@@ -134,7 +137,7 @@ export function computeBill(
 
   for (const [i, line] of lines.entries()) {
     const amount = (net[i] ?? 0) - (shares[i] ?? 0);
-    const rate = settings.gstScheme === 'composition' ? 0 : line.taxRateBp;
+    const rate = settings.gstScheme === 'regular' ? line.taxRateBp : 0;
     const group = byRate.get(rate) ?? { amount: 0, tax: 0 };
     group.amount += amount;
     if (settings.rounding === 'line') {

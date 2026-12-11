@@ -1,4 +1,4 @@
-import type { Kot, KotChange, RunningOrderHeader } from '@repo/pos-core';
+import { CHANNEL_LABEL, type Kot, type KotChange, type RunningOrderHeader } from '@repo/pos-core';
 import { cx } from '@repo/ui';
 import type { PaperWidth } from '../billing/print.ts';
 import { ORDER_TYPE_LABEL } from './labels.ts';
@@ -41,7 +41,7 @@ export function KotSlip({
   width = 80,
 }: {
   kot: Kot;
-  order: Pick<RunningOrderHeader, 'orderType' | 'table'>;
+  order: Pick<RunningOrderHeader, 'orderType' | 'table' | 'channel' | 'channelOrderId'>;
   outletName: string;
   change?: KotChange;
   duplicate?: boolean;
@@ -74,7 +74,10 @@ export function KotSlip({
       <div className="flex items-end justify-between gap-2">
         <p className="num text-[2.2em] leading-none font-bold">KOT {kot.seq}</p>
         <p className="text-right font-bold uppercase">
-          {ORDER_TYPE_LABEL[order.orderType]}
+          {order.channel ? CHANNEL_LABEL[order.channel] : ORDER_TYPE_LABEL[order.orderType]}
+          {order.channel && order.channelOrderId ? (
+            <span className="num block text-[1.6em] leading-tight">{order.channelOrderId}</span>
+          ) : null}
           {order.table ? (
             <span className="block text-[1.6em] leading-tight normal-case">
               Table {order.table}

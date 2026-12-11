@@ -28,6 +28,7 @@ const MODES = [
   { key: 'cash', label: 'Cash' },
   { key: 'upi', label: 'UPI' },
   { key: 'card', label: 'Card' },
+  { key: 'online', label: 'Zomato, Swiggy' },
 ] as const;
 
 const weekday = new Intl.DateTimeFormat('en-IN', { weekday: 'long', timeZone: 'UTC' });
@@ -61,7 +62,7 @@ function Dashboard() {
     s && s.lastWeekSalesPaise > 0
       ? (s.salesPaise - s.lastWeekSalesPaise) / s.lastWeekSalesPaise
       : undefined;
-  const paidTotal = s ? s.payments.cash + s.payments.upi + s.payments.card : 0;
+  const paidTotal = s ? s.payments.cash + s.payments.upi + s.payments.card + s.payments.online : 0;
 
   return (
     <div className="flex min-h-dvh flex-col bg-canvas">
@@ -174,7 +175,7 @@ function Dashboard() {
                 rows={
                   paidTotal === 0
                     ? []
-                    : MODES.map((m) => ({
+                    : MODES.filter((m) => m.key !== 'online' || s.payments.online > 0).map((m) => ({
                         key: m.key,
                         label: m.label,
                         detail: `${String(Math.round((s.payments[m.key] / paidTotal) * 100))}%`,

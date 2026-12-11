@@ -19,7 +19,7 @@ const report = {
 } as SalesReport;
 
 const extras: ReportExtras = {
-  payments: { cash: 29800, upi: 14900, card: 0, due: 0, advance: 0 },
+  payments: { cash: 29800, upi: 14900, card: 0, due: 0, advance: 0, online: 0 },
   receipts: { duesPaise: 0, advancesPaise: 0, refundsPaise: 0 },
   expenses: {
     totalPaise: 30000,
@@ -33,7 +33,7 @@ const extras: ReportExtras = {
     expectedPaise: 204900,
     countedPaise: 204000,
   },
-  orderTypes: [{ type: 'counter', bills: 3, salesPaise: 44700 }],
+  orderTypes: [{ type: 'counter', channel: null, bills: 3, salesPaise: 44700 }],
   variants: [],
   counters: [],
   kotChanges: [],

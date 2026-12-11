@@ -67,6 +67,8 @@ const CartSchema = z.object({
   discountApprovedBy: Approver.optional(),
   orderId: z.string().optional(),
   sent: z.record(z.string(), z.number()).optional(),
+  channel: z.enum(['zomato', 'swiggy']).optional(),
+  channelOrderId: z.string().optional(),
 });
 const LiveKotSchema = z.object({
   id: z.string(),
@@ -109,6 +111,8 @@ const LiveOrderSchema = z.object({
   customerName: z.string().nullable().optional(),
   scheduledFor: z.string().nullable().optional(),
   note: z.string().nullable().optional(),
+  channel: z.enum(['zomato', 'swiggy']).nullable().optional(),
+  channelOrderId: z.string().nullable().optional(),
   billNumber: z.string().nullable(),
   kots: z.array(LiveKotSchema),
   advances: z

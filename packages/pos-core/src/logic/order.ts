@@ -1,6 +1,7 @@
 // A paid bill as it leaves the counter: numbered on the device, queued, then synced
 // (CLAUDE.md §7). Pure: ids, time and the bill counter are passed in.
 import { discountAmount, type BillTotals, type Discount, type TaxSettings } from './bill.ts';
+import { billTax, type Channel } from './channel.ts';
 import { cartReducer, EMPTY_CART, type Approver, type Cart } from './cart.ts';
 
 const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
@@ -68,9 +69,9 @@ export interface OrderLine {
 
 /**
  * How a bill was settled. `due`: the customer pays later (needs their phone). `advance`: taken
- * earlier for an advance order, as a receipt.
+ * earlier for an advance order, as a receipt. `online`: paid to Zomato or Swiggy, who settle later.
  */
-export type PaidBy = 'cash' | 'upi' | 'card' | 'due' | 'advance';
+export type PaidBy = 'cash' | 'upi' | 'card' | 'due' | 'advance' | 'online';
 
 /** Modes that put money in hand at the counter today. */
 export type TakenBy = 'cash' | 'upi' | 'card';
@@ -98,6 +99,9 @@ export interface OrderPayload {
   customerName?: string | null;
   /** A paid bill that was voided to be billed again with changes. */
   replacesOrderId?: string | null;
+  /** Sold through Zomato or Swiggy, with their order ID. */
+  channel?: Channel | null;
+  channelOrderId?: string | null;
   /** Who billed it: a PIN-signed-in member at a counter tablet, or the owner on their phone. */
   billedBy: { membershipId: string | null; name: string };
   tax: TaxSettings;
@@ -150,7 +154,7 @@ export function draftBill(input: Omit<BuildOrderInput, 'payments' | 'seq'>): Ord
   const order = buildOrder({
     ...input,
     totals: { ...input.totals, totalPaise: stand },
-    payments: [{ mode: 'cash', amountPaise: stand }],
+    payments: [{ mode: input.cart.channel ? 'online' : 'cash', amountPaise: stand }],
     seq: 1,
   });
   return {
@@ -175,6 +179,10 @@ export function buildOrder(input: BuildOrderInput): OrderPayload {
   if (!phone && input.payments.some((p) => p.mode === 'due')) {
     throw new RangeError('A bill on due needs the customer’s phone');
   }
+  if (input.payments.some((p) => (p.mode === 'online') !== Boolean(input.cart.channel))) {
+    throw new RangeError('A Zomato or Swiggy order is paid online, and nothing else is');
+  }
+  const channelOrderId = input.cart.channelOrderId?.trim();
   const name = input.cart.customerName?.trim().slice(0, 80);
   const newId = input.newId ?? (() => uuidv7());
   const fy = financialYear(input.now);
@@ -192,8 +200,11 @@ export function buildOrder(input: BuildOrderInput): OrderPayload {
     customerPhone: phone,
     ...(phone && name ? { customerName: name } : {}),
     ...(input.cart.replacesOrderId ? { replacesOrderId: input.cart.replacesOrderId } : {}),
+    ...(input.cart.channel
+      ? { channel: input.cart.channel, ...(channelOrderId ? { channelOrderId } : {}) }
+      : {}),
     billedBy: input.billedBy,
-    tax: input.tax,
+    tax: billTax(input.cart, input.tax),
     totals: {
       itemTotalPaise: input.totals.itemTotalPaise,
       discountPaise: input.totals.discountPaise,
@@ -245,6 +256,12 @@ export function cartFromBill(bill: OrderPayload): Cart {
     ...(bill.customerName ? { customerName: bill.customerName } : {}),
     table: bill.table ?? '',
     replacesOrderId: bill.id,
+    ...(bill.channel
+      ? {
+          channel: bill.channel,
+          ...(bill.channelOrderId ? { channelOrderId: bill.channelOrderId } : {}),
+        }
+      : {}),
     ...(bill.billDiscount ? { billDiscount: bill.billDiscount } : {}),
     ...(bill.discountApprovedBy ? { discountApprovedBy: bill.discountApprovedBy } : {}),
   };

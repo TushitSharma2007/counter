@@ -296,6 +296,12 @@ function ShiftPage({ shift, movements }: { shift: LogBookShift; movements: CashM
               {formatINR(shift.cardSalesPaise)}
             </dd>
           </div>
+          {shift.onlineSalesPaise > 0 ? (
+            <div className="col-span-2">
+              <dt className="text-sm text-ink-2">Zomato and Swiggy (they pay later)</dt>
+              <dd className="num font-medium">{formatINR(shift.onlineSalesPaise)}</dd>
+            </div>
+          ) : null}
           {shift.dueSalesPaise + shift.advanceUsedPaise > 0 ? (
             <div className="col-span-2">
               <dt className="text-sm text-ink-2">On due · From advances</dt>

@@ -12,7 +12,7 @@ export interface SalesSummary {
   lastBillAt: string | null;
   /** Hours of the day in India (0–23) that had sales. */
   byHour: { hour: number; salesPaise: number; bills: number }[];
-  payments: { cash: number; upi: number; card: number };
+  payments: { cash: number; upi: number; card: number; online: number };
   topItems: { name: string; qty: number; salesPaise: number }[];
   /** Every outlet the reader can see, busiest first, including ones with no sales yet. */
   outlets: {

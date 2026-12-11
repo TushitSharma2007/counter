@@ -1,4 +1,5 @@
 import type { BillingContext, StoredBill } from '@repo/db';
+import { CHANNEL_LABEL } from '@repo/pos-core';
 import { Button, Dialog, DialogContent, formatINR, Icon, Segmented } from '@repo/ui';
 import { MessageCircle, Printer } from 'lucide-react';
 import { useState } from 'react';
@@ -31,7 +32,7 @@ export function PaidSheet({
     >
       {payload ? (
         <DialogContent
-          title="Bill paid"
+          title={payload.channel ? `${CHANNEL_LABEL[payload.channel]} order saved` : 'Bill paid'}
           description={payload.billNumber}
           size="lg"
           footer={
@@ -87,12 +88,14 @@ export function PaidSheet({
                   <Icon icon={Printer} size={18} />
                   Print
                 </Button>
-                <Button size="lg" asChild>
-                  <a href={whatsAppLink(payload, context)} target="_blank" rel="noreferrer">
-                    <Icon icon={MessageCircle} size={18} />
-                    WhatsApp
-                  </a>
-                </Button>
+                {payload.channel ? null : (
+                  <Button size="lg" asChild>
+                    <a href={whatsAppLink(payload, context)} target="_blank" rel="noreferrer">
+                      <Icon icon={MessageCircle} size={18} />
+                      WhatsApp
+                    </a>
+                  </Button>
+                )}
               </div>
             </div>
             <div className="hidden max-h-[60vh] overflow-y-auto rounded-md border border-line bg-sunken p-3 sm:block">

@@ -30,6 +30,7 @@ const MODE_LABEL: Record<PaidBy, string> = {
   card: 'Card',
   due: 'On due',
   advance: 'Advance',
+  online: 'Online',
 };
 
 const CHOICES: { value: Choice; label: string }[] = [
@@ -38,7 +39,7 @@ const CHOICES: { value: Choice; label: string }[] = [
   { value: 'split', label: 'Split' },
 ];
 
-const PART_MODES: { value: Exclude<PaidBy, 'advance'>; label: string }[] = [
+const PART_MODES: { value: Exclude<PaidBy, 'advance' | 'online'>; label: string }[] = [
   ...PAYMENT_MODES,
   { value: 'due', label: 'On due' },
 ];
@@ -150,7 +151,7 @@ function PayBody({
   // Split: parts taken so far, and the part being added.
   const [parts, setParts] = useState<PaymentPart[]>([]);
   const remaining = toPay - parts.reduce((s, p) => s + p.amountPaise, 0);
-  const [partMode, setPartMode] = useState<Exclude<PaidBy, 'advance'>>('cash');
+  const [partMode, setPartMode] = useState<Exclude<PaidBy, 'advance' | 'online'>>('cash');
   const [partAmount, setPartAmount] = useState('');
   const partPaise = partAmount ? Number(partAmount) * 100 : remaining;
   const partOk = partPaise > 0 && partPaise <= remaining;

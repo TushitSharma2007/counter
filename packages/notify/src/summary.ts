@@ -15,7 +15,14 @@ export const DailySummary = z.object({
   voids: z.number().int(),
   voidPaise: paise,
   discountPaise: paise,
-  payments: z.object({ cash: paise, upi: paise, card: paise, due: paise, advance: paise }),
+  payments: z.object({
+    cash: paise,
+    upi: paise,
+    card: paise,
+    due: paise,
+    advance: paise,
+    online: paise.default(0),
+  }),
   duesReceivedPaise: paise,
   expensesPaise: paise,
   outlets: z.array(z.object({ name: z.string(), salesPaise: paise, bills: z.number().int() })),
@@ -139,6 +146,7 @@ export function layoutSummary(s: DailySummary): SummaryLayout {
     { label: 'UPI', value: inr(p.upi) },
     { label: 'Card', value: inr(p.card) },
   ];
+  if (p.online > 0) pay.push({ label: 'Zomato and Swiggy', value: inr(p.online) });
   if (p.due > 0) pay.push({ label: 'On due', value: inr(p.due) });
   if (p.advance > 0) pay.push({ label: 'From advances', value: inr(p.advance) });
   if (s.duesReceivedPaise > 0)

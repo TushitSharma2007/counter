@@ -1,15 +1,18 @@
 import type { CustomerGlance } from '@repo/db';
 import {
+  CHANNEL_LABEL,
   discountAmount,
   hasSent,
   unsentItems,
   type BillTotals,
   type Cart,
   type CartAction,
+  type Channel,
 } from '@repo/pos-core';
 import { Button, cx, formatINR, Icon, PriceTag, Segmented } from '@repo/ui';
 import {
   Armchair,
+  Bike,
   CalendarClock,
   ChefHat,
   Minus,
@@ -64,6 +67,8 @@ export interface BillPanelProps {
   onAdvance?: () => void;
   /** Pick the table from the map, at outlets with tables set up. */
   onPickTable?: () => void;
+  /** Delivery platforms switched on at this outlet, and what to do when one is picked (or none). */
+  platforms?: { on: Channel[]; onPick: (channel: Channel | null) => void };
   /** About the order on screen, e.g. "Collect Wed 9 Dec, 5:00 pm · ₹500 advance paid". */
   orderNote?: string;
   className?: string;
@@ -90,6 +95,7 @@ export function BillPanel({
   onCancelOrder,
   onAdvance,
   onPickTable,
+  platforms,
   orderNote,
   className,
 }: BillPanelProps) {
@@ -97,6 +103,10 @@ export function BillPanel({
   const running = hasSent(cart);
   const unsent = kitchen ? unsentItems(cart).length : 0;
   const gst = totals.cgstPaise + totals.sgstPaise;
+  const platform = cart.channel ? CHANNEL_LABEL[cart.channel] : null;
+  // The kitchen has it at these prices, under this name: it can't change hands any more.
+  const settled = running || cart.orderId !== undefined;
+  const offered = platforms && platforms.on.length > 0 && cart.orderType === 'delivery' && !settled;
 
   return (
     <aside aria-label="Bill" className={cx('flex min-h-0 flex-col bg-surface', className)}>
@@ -104,7 +114,7 @@ export function BillPanel({
         <div className={cx('flex items-center justify-between', !showTitle && empty && 'hidden')}>
           {showTitle ? <h2 className="text-md font-semibold">{title}</h2> : <span />}
           <div className="flex items-center gap-1">
-            {onAdvance && !empty && !cart.orderId ? (
+            {onAdvance && !empty && !cart.orderId && !platform ? (
               <button
                 type="button"
                 onClick={onAdvance}
@@ -136,28 +146,60 @@ export function BillPanel({
           </div>
         </div>
         {orderNote ? <p className="-mt-1 text-sm text-ink-2">{orderNote}</p> : null}
-        <Segmented
-          label="Order type"
-          value={cart.orderType}
-          options={ORDER_TYPES}
-          onChange={(value) => {
-            dispatch({ type: 'orderType', value });
-          }}
-        />
-        <label className="flex h-12 items-center gap-2 rounded-md border border-line-strong bg-surface px-3 focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-accent">
-          <Icon icon={Phone} size={18} className="shrink-0 text-ink-2" />
-          <span className="text-sm text-ink-2">+91</span>
-          <span className="sr-only">Loyalty or customer phone number</span>
-          <input
-            value={cart.customerPhone}
-            onChange={(event) => {
-              dispatch({ type: 'customerPhone', value: event.target.value });
+        {platform && settled ? null : (
+          <Segmented
+            label="Order type"
+            value={cart.orderType}
+            options={ORDER_TYPES}
+            onChange={(value) => {
+              if (cart.channel && value !== 'delivery') platforms?.onPick(null);
+              dispatch({ type: 'orderType', value });
             }}
-            inputMode="numeric"
-            placeholder="Loyalty / customer number"
-            className="num h-full min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-ink-3"
           />
-        </label>
+        )}
+        {offered ? (
+          <Segmented<Channel | 'own'>
+            label="Delivery from"
+            value={cart.channel ?? 'own'}
+            options={[
+              { value: 'own', label: 'Our own' },
+              ...platforms.on.map((c) => ({ value: c, label: CHANNEL_LABEL[c] })),
+            ]}
+            onChange={(value) => {
+              platforms.onPick(value === 'own' ? null : value);
+            }}
+          />
+        ) : null}
+        {platform ? (
+          <label className="flex h-12 items-center gap-2 rounded-md border border-line-strong bg-surface px-3 focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-accent">
+            <Icon icon={Bike} size={18} className="shrink-0 text-ink-2" />
+            <span className="text-sm whitespace-nowrap text-ink-2">{platform} order ID</span>
+            <input
+              value={cart.channelOrderId ?? ''}
+              onChange={(event) => {
+                dispatch({ type: 'channelOrderId', value: event.target.value });
+              }}
+              inputMode="numeric"
+              placeholder="e.g. 4821"
+              className="num h-full min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-ink-3"
+            />
+          </label>
+        ) : (
+          <label className="flex h-12 items-center gap-2 rounded-md border border-line-strong bg-surface px-3 focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-accent">
+            <Icon icon={Phone} size={18} className="shrink-0 text-ink-2" />
+            <span className="text-sm text-ink-2">+91</span>
+            <span className="sr-only">Loyalty or customer phone number</span>
+            <input
+              value={cart.customerPhone}
+              onChange={(event) => {
+                dispatch({ type: 'customerPhone', value: event.target.value });
+              }}
+              inputMode="numeric"
+              placeholder="Loyalty / customer number"
+              className="num h-full min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-ink-3"
+            />
+          </label>
+        )}
         {cart.customerPhone.length === 10 && customer && customer.visits > 0 ? (
           <p className="-mt-1 text-sm text-ink-2">
             <span className="font-semibold text-ink">{customer.name ?? 'Returning customer'}</span>
@@ -308,6 +350,9 @@ export function BillPanel({
               <dd className="num text-ink-2">{formatINR(gst, { decimals: 'always' })}</dd>
             </div>
           ) : null}
+          {platform && !empty ? (
+            <p className="text-ink-2">{platform} prices. They add and pay the GST.</p>
+          ) : null}
           {totals.roundOffPaise !== 0 ? (
             <div className="flex justify-between">
               <dt className="text-ink-2">Round off</dt>
@@ -329,7 +374,7 @@ export function BillPanel({
           </div>
         </dl>
 
-        {onPay ? (
+        {onPay && !platform ? (
           <Segmented
             label="Payment mode"
             className="mt-3"
@@ -418,7 +463,7 @@ export function BillPanel({
               onClick={onPay}
               className="min-w-0 flex-1 !px-2 text-lg whitespace-nowrap"
             >
-              Pay {formatINR(totals.totalPaise)}
+              {platform ? 'Save' : 'Pay'} {formatINR(totals.totalPaise)}
             </Button>
           ) : null}
         </div>

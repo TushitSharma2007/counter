@@ -1,7 +1,7 @@
 // The executive sales report (docs/PARITY_PLAN.md §6): the whole range on one page, as sections
 // of label and amount. Shown on screen, printed, and written as the first sheet of the workbook.
 import type { ReportExtras, SalesReport } from '@repo/db';
-import { ORDER_TYPE_LABEL } from '../kitchen/labels.ts';
+import { typeLabel } from '../kitchen/labels.ts';
 import { rupees } from '../lib/csv.ts';
 import type { XlsxSheet } from '../lib/xlsx.ts';
 
@@ -44,6 +44,15 @@ export function executiveReport(r: SalesReport, x: ReportExtras | undefined): Ex
         { label: 'Round off', paise: s.roundOffPaise },
         { label: 'Sales', paise: s.salesPaise, strong: true },
         { label: 'GST in that', paise: s.cgstPaise + s.sgstPaise },
+        ...(s.platformSalesPaise > 0
+          ? [
+              {
+                label: 'Through Zomato and Swiggy',
+                paise: s.platformSalesPaise,
+                note: 'they pay the GST',
+              },
+            ]
+          : []),
         {
           label: 'Average bill',
           paise: s.bills > 0 ? Math.round(s.salesPaise / s.bills / 100) * 100 : 0,
@@ -61,6 +70,7 @@ export function executiveReport(r: SalesReport, x: ReportExtras | undefined): Ex
       { label: 'Cash', paise: p.cash },
       { label: 'UPI', paise: p.upi },
       { label: 'Card', paise: p.card },
+      ...(p.online > 0 ? [{ label: 'Zomato and Swiggy (they pay later)', paise: p.online }] : []),
       ...(p.due > 0 ? [{ label: 'On due (to collect)', paise: p.due }] : []),
       ...(p.advance > 0 ? [{ label: 'From advances', paise: p.advance }] : []),
     ],
@@ -82,7 +92,7 @@ export function executiveReport(r: SalesReport, x: ReportExtras | undefined): Ex
     sections.push({
       title: 'Order types',
       lines: x.orderTypes.map((t) => ({
-        label: ORDER_TYPE_LABEL[t.type],
+        label: typeLabel(t),
         paise: t.salesPaise,
         note: plural(t.bills, 'bill'),
       })),

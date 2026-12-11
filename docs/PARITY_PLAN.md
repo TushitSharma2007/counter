@@ -44,7 +44,7 @@ Key: **Have** = built and live · **Part** = partly built · **New** = to build.
 | Petpooja | Counter |
 |---|---|
 | Orders list: all / dine-in / delivery / pick-up; saved, printed, cancelled, paid; edit, reprint, cancel | Part: Bills list with reprint and void; **edit a paid bill** built 7 Dec (change payment mode with a manager PIN, or void and bill again with changes). Add filters |
-| Online orders tab | **To build**: Zomato and Swiggy orders (see §11) |
+| Online orders tab | **Built 11 Dec**, typed in at the counter; automatic sync needs a partner (see §11) |
 | Get past orders | Have (bills by date) |
 | Delivery boys, assign an order, assignee-wise summary | Not needed: Zomato/Swiggy deliver (owner, 7 Dec) |
 
@@ -176,7 +176,7 @@ Switching it on (once, by the seller):
   2. **Becoming a partner ourselves:** apply to each platform's POS integration programme. Slow, and needs a business entity and their approval.
 
   Either way it sits behind an `AggregatorAdapter`, like payments.
-- **Until then (free):** "Zomato" and "Swiggy" as order sources at the counter.
+- **Built 11 Dec 2026 (free):** "Zomato" and "Swiggy" as order sources at the counter, typed in by hand.
   - Record the platform's order ID, and bill at the platform's price.
   - Payment mode is "Online (Zomato/Swiggy)", settled later by the platform.
   - Commission % per platform per outlet.

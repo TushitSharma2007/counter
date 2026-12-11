@@ -154,6 +154,12 @@ export function DrawerSheet({
                 <dt className="text-sm text-ink-2">Card</dt>
                 <dd className="num font-medium">{formatINR(summary.cardSalesPaise)}</dd>
               </div>
+              {summary.onlineSalesPaise > 0 ? (
+                <div>
+                  <dt className="text-sm text-ink-2">Zomato, Swiggy</dt>
+                  <dd className="num font-medium">{formatINR(summary.onlineSalesPaise)}</dd>
+                </div>
+              ) : null}
               {summary.dueSalesPaise > 0 ? (
                 <div>
                   <dt className="text-sm text-ink-2">On due</dt>

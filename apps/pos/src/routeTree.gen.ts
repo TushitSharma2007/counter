@@ -24,6 +24,7 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as MenuRouteImport } from './routes/menu'
 import { Route as PairRouteImport } from './routes/pair'
 import { Route as PinRouteImport } from './routes/pin'
+import { Route as PlatformsRouteImport } from './routes/platforms'
 import { Route as PlaygroundRouteImport } from './routes/playground'
 import { Route as RatingsRouteImport } from './routes/ratings'
 import { Route as ReportsRouteImport } from './routes/reports'
@@ -108,6 +109,11 @@ const PinRoute = PinRouteImport.update({
   path: '/pin',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PlatformsRoute = PlatformsRouteImport.update({
+  id: '/platforms',
+  path: '/platforms',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PlaygroundRoute = PlaygroundRouteImport.update({
   id: '/playground',
   path: '/playground',
@@ -165,6 +171,7 @@ export interface FileRoutesByFullPath {
   '/menu': typeof MenuRoute
   '/pair': typeof PairRoute
   '/pin': typeof PinRoute
+  '/platforms': typeof PlatformsRoute
   '/playground': typeof PlaygroundRoute
   '/ratings': typeof RatingsRoute
   '/reports': typeof ReportsRoute
@@ -190,6 +197,7 @@ export interface FileRoutesByTo {
   '/menu': typeof MenuRoute
   '/pair': typeof PairRoute
   '/pin': typeof PinRoute
+  '/platforms': typeof PlatformsRoute
   '/playground': typeof PlaygroundRoute
   '/ratings': typeof RatingsRoute
   '/reports': typeof ReportsRoute
@@ -216,6 +224,7 @@ export interface FileRoutesById {
   '/menu': typeof MenuRoute
   '/pair': typeof PairRoute
   '/pin': typeof PinRoute
+  '/platforms': typeof PlatformsRoute
   '/playground': typeof PlaygroundRoute
   '/ratings': typeof RatingsRoute
   '/reports': typeof ReportsRoute
@@ -243,6 +252,7 @@ export interface FileRouteTypes {
     | '/menu'
     | '/pair'
     | '/pin'
+    | '/platforms'
     | '/playground'
     | '/ratings'
     | '/reports'
@@ -268,6 +278,7 @@ export interface FileRouteTypes {
     | '/menu'
     | '/pair'
     | '/pin'
+    | '/platforms'
     | '/playground'
     | '/ratings'
     | '/reports'
@@ -293,6 +304,7 @@ export interface FileRouteTypes {
     | '/menu'
     | '/pair'
     | '/pin'
+    | '/platforms'
     | '/playground'
     | '/ratings'
     | '/reports'
@@ -319,6 +331,7 @@ export interface RootRouteChildren {
   MenuRoute: typeof MenuRoute
   PairRoute: typeof PairRoute
   PinRoute: typeof PinRoute
+  PlatformsRoute: typeof PlatformsRoute
   PlaygroundRoute: typeof PlaygroundRoute
   RatingsRoute: typeof RatingsRoute
   ReportsRoute: typeof ReportsRoute
@@ -436,6 +449,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PinRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/platforms': {
+      id: '/platforms'
+      path: '/platforms'
+      fullPath: '/platforms'
+      preLoaderRoute: typeof PlatformsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/playground': {
       id: '/playground'
       path: '/playground'
@@ -511,6 +531,7 @@ const rootRouteChildren: RootRouteChildren = {
   MenuRoute: MenuRoute,
   PairRoute: PairRoute,
   PinRoute: PinRoute,
+  PlatformsRoute: PlatformsRoute,
   PlaygroundRoute: PlaygroundRoute,
   RatingsRoute: RatingsRoute,
   ReportsRoute: ReportsRoute,

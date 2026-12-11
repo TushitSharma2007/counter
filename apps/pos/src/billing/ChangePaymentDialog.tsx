@@ -12,6 +12,7 @@ const LABEL: Record<string, string> = {
   card: 'Card',
   due: 'On due',
   advance: 'Advance',
+  online: 'Online',
 };
 const REASONS = [
   'Wrong mode tapped',

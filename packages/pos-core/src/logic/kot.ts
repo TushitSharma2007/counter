@@ -2,6 +2,7 @@
 // with the bill. A running order is the bill-to-be; its KOTs are the tickets sent for it.
 // Pure: ids, time and the KOT counter are passed in.
 import type { Approver, Cart, CartLine } from './cart.ts';
+import type { Channel } from './channel.ts';
 import { businessDate } from './order.ts';
 
 /** Where a ticket is in the kitchen. Cancelled is set by the counter, the rest by the kitchen. */
@@ -63,6 +64,9 @@ export interface RunningOrderHeader {
   /** An advance order: when the customer collects it. */
   scheduledFor?: string | null;
   note?: string | null;
+  /** Came through Zomato or Swiggy, with their order ID. */
+  channel?: Channel | null;
+  channelOrderId?: string | null;
   openedAt: string;
   openedBy: { membershipId: string | null; name: string };
   status: 'open' | 'billed' | 'cancelled';
@@ -252,6 +256,8 @@ export function cartFromKots(header: RunningOrderHeader, kots: Kot[]): Cart {
     table: header.table ?? '',
     orderId: header.id,
     sent: sentQuantities(kots),
+    ...(header.channel ? { channel: header.channel } : {}),
+    ...(header.channelOrderId ? { channelOrderId: header.channelOrderId } : {}),
   };
 }
 
