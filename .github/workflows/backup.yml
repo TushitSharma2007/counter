@@ -13,6 +13,10 @@ on:
   schedule:
     - cron: '30 21 * * *' # 03:00 IST
   workflow_dispatch:
+  # A change to the backup itself is tried out straight away.
+  push:
+    branches: [main]
+    paths: ['.github/workflows/backup.yml', 'tools/backup/**']
 
 permissions:
   contents: read
