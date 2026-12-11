@@ -55,5 +55,10 @@ Restore into a **new, empty** Supabase project, never over the live one.
 
 11 Dec 2026: a backup of the local database was encrypted, opened and restored into an empty
 database. Every table had the same number of rows, with the same access policies, triggers,
-functions, indexes and sales total. Do this again after big schema changes, and once with a real
-nightly backup.
+functions, indexes and sales total. The same day, the first real backup was downloaded, opened and
+restored into a local database, and every row in the file came back. Do this again after big schema
+changes.
+
+Supabase updates its own sign-in tables (`auth`) over time. A copy of Supabase older than the live
+one, such as the one on this PC, refuses a few of them ("column … does not exist"). A newly made
+project is up to date, so restore there.

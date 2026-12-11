@@ -11,6 +11,11 @@ coverage/
 !.env.e2e
 *.local
 
+# downloaded database backups (docs/BACKUPS.md)
+counter-backup*/
+counter-backup*.zip
+*.cms
+
 # test output
 playwright-report/
 test-results/
