@@ -1,6 +1,7 @@
 // Deciding one stamp request (LOYALTY_SPEC §5.3): run the rules, then approve now, wait for the
 // counter, or refuse with a reason. Pure; the loyalty-stamp function does the reading and writing.
 import { evaluate, type CardState } from './evaluate.ts';
+import { tiersForOutlet } from './outlet.ts';
 import { Program, type Reward } from './program.ts';
 import { rewardTitle } from './titles.ts';
 
@@ -22,6 +23,10 @@ export interface ClaimInput {
   at: string;
   /** A recent paid bill with this customer's number at this outlet, not used for a stamp yet. */
   matchedOrderId: string | null;
+  /** How recent that bill has to be (bill_match), for the refusal's words. */
+  billMatchMinutes?: number;
+  /** This outlet's stamps for the reward; null = the business's number. */
+  stampsNeeded?: number | null;
   /** True when someone at the counter pressed Approve. */
   approvedByStaff: boolean;
 }
@@ -49,7 +54,8 @@ export function decideClaim(input: ClaimInput): ClaimDecision {
   const parsed = Program.safeParse(input.program);
   if (!parsed.success) return { kind: 'reject', reason: 'This café hasn’t set up its card yet.' };
 
-  const result = evaluate(parsed.data, input.card, { at: input.at, outletId: input.outletId });
+  const program = { ...parsed.data, tiers: tiersForOutlet(parsed.data.tiers, input.stampsNeeded) };
+  const result = evaluate(program, input.card, { at: input.at, outletId: input.outletId });
   if (result.rejected) {
     return {
       kind: 'reject',
@@ -60,6 +66,14 @@ export function decideClaim(input: ClaimInput): ClaimDecision {
 
   const billMatched = input.stampMode === 'bill_match' && input.matchedOrderId !== null;
   const automatic = input.stampMode === 'automatic' && !BASIC.includes(input.method);
+  // Bill match is strict: no recent bill with their number, no stamp (owner, 12 Dec 2026).
+  if (input.stampMode === 'bill_match' && !billMatched && !input.approvedByStaff) {
+    const minutes = input.billMatchMinutes ?? 5;
+    return {
+      kind: 'reject',
+      reason: `No bill with your number here in the last ${String(minutes)} minutes. Ask the counter to put your number on the bill, then tap again.`,
+    };
+  }
   if (!input.approvedByStaff && !billMatched && !automatic) return { kind: 'pending' };
 
   return {

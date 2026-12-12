@@ -103,15 +103,18 @@ Reopening a stamp link from browser history, refreshing, pressing back, or openi
 
 | Mode | Use when | How a stamp gets approved |
 |---|---|---|
-| `bill_match` | **Pilot** with basic tags, café bills on our POS | Auto-approved if an unstamped POS bill exists for this customer's phone at this outlet in the last 15 min (configurable). One bill = one stamp. |
+| `bill_match` | **Pilot** with basic tags, café bills on our POS | Auto-approved if an unstamped POS bill exists for this customer's phone at this outlet in the last 5 min (configurable, 1–120). **No such bill, no stamp** (refused, not sent to the counter). One bill = one stamp. |
 | `staff_approval` | **Pilot** with basic tags, no POS / other POS | Stamp is `pending`; the counter device shows it live (name + "tapped just now" + Approve/Reject + soft sound). Approve takes 1 tap. Customer's screen updates by itself via realtime. Expires after 10 min; staff can still approve from "Missed" until day close. |
 | `automatic` | After moving to **NTAG 424 DNA** (or the rotating QR) | Approved instantly; the tap/scan itself proves presence. |
 
 Rules:
 - A basic tag or a static QR can **never** use `automatic`. The server enforces this even if the setting says otherwise.
-- **Bill match, customer side:** if no bill matches, show "We couldn't find your bill. Ask the cashier to add your number." Keep the intent for 15 min; when staff attach the number to the bill, the stamp completes and the customer's open page animates.
+- **Bill match, customer side:** if no bill matches, show "No bill with your number here in the last 5 minutes. Ask the counter to put your number on the bill, then tap again."
+- **The stamp stays at the counter (12 Dec 2026):** the operator taps it on the customer's phone after **Bill paid**. The paid screen says "Tap the stamp on their phone", then "Asha: stamped, 4 of 9" (`loyalty_order_stamp`, polled for 5 minutes).
+- **First tap, "Is this your number?":** instead of typing, a new customer sees the masked number (`98•••••210`) and first name from the newest unstamped bill at that outlet in the bill-match window whose number has no card there yet. **Yes** makes their profile from that bill (name asked only if the bill has none) and the stamp matches it. **No** falls back to typing name and number. The masked hint is sent back and re-checked, so a newer bill in between is never taken by mistake.
 - **Bill match, POS side:** the billing screen has a prominent "Loyalty number" field (with a `/` shortcut and recent customers). The cashier sees the **cardholder's name** before confirming. The bill shows "Stamp pending/collected".
-- **Bill match, phone trust:** phone numbers are not verified (phone OTP is off), so one phone number can belong to only **one cardholder per merchant** (enforced when a card is created or a phone is changed). Phone changes are logged and shown in "Suspicious activity".
+- **One card per outlet (12 Dec 2026):** each outlet runs its own card (`loyalty_cards.outlet_id`) and owners or that outlet's managers may set its stamps for the reward (`loyalty_outlet_settings`, 3–20; empty = the program's). The reward itself is the business's. A reward is used at the outlet whose card earned it.
+- **Bill match, phone trust:** phone numbers are not verified (phone OTP is off), so one phone number can belong to only **one cardholder per card** (enforced when a card is created or a phone is changed). Phone changes are logged and shown in "Suspicious activity".
 - **Staff approval UI:** works on the merchant console, the POS and `/display/:outletId`. Approve/Reject buttons are ≥ 56px. Show a running count ("3 waiting").
 - The customer's **pending screen** shows their card with a soft "Waiting for the counter…" state, not a spinner on a blank page. When approved, the stamp animation plays.
 
@@ -122,8 +125,8 @@ Rules:
 | Rule | Default |
 |---|---|
 | Login required to claim | Always |
-| Cooldown per customer per outlet | 2 hours |
-| Max stamps per customer per day (all outlets; counts **stamps**, not visits) | 2 |
+| Cooldown per customer per outlet | None (one bill gives one stamp; owner, 12 Dec 2026) |
+| Max stamps per customer per day (counts **stamps**, not visits) | None unless set |
 | NFC 424 counter must increase | Always |
 | Rotating QR token single-use per customer, 60 s expiry | Always |
 | Static QR / basic NFC → `bill_match` or `staff_approval` only (never `automatic`) | Always |
@@ -150,7 +153,7 @@ evaluate(program: Program, card: CardState, event: StampEvent): Evaluation
 - `type`: `'stamps' | 'points' | 'hybrid'`
 - `tiers`: `[{ stamps: 5, reward: {...} }, { stamps: 10, reward: {...}, resetsCard: true }]`. On reset, stamps above the final threshold **carry over** to the new card (e.g. 9 + a double stamp on a 10-card → reward + 1 stamp on the new card).
 - `earn`: `{ per: 'visit' }` (self-stamping is always per visit; in integrated mode the POS can also send `{ per: 'item', itemIds, categoryIds }` or `{ minBillPaise }`)
-- `limits`: `{ cooldownMinutes, maxPerDay, participatingOutletIds }`. `maxPerDay` caps **stamps** (a multi-stamp event is trimmed to what's left of the cap).
+- `limits`: `{ cooldownMinutes, maxPerDay?, participatingOutletIds }`. Defaults: no cooldown, no cap. `maxPerDay`, when set, caps **stamps** (a multi-stamp event is trimmed to what's left of the cap).
 - `rewards`: `free_item(itemId|name) | percent_off | flat_off | bogo`, each with `validDays`
 - `expiry`: `{ stampsExpireAfterInactiveDays? }`
 - `bonuses`: `welcomeStamp`, `birthdayReward`, `happyHours: [{ days, from, to, multiplier }]`, `referral`

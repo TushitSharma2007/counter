@@ -82,11 +82,26 @@ describe('evaluate: stamps', () => {
   });
 });
 
+// The old defaults (2-hour gap, 2 a day), now something a merchant has to choose.
+const limited = (input: ProgramInput = TEMPLATES.classic) =>
+  program({ ...input, limits: { cooldownMinutes: 120, maxPerDay: 2 } });
+
 describe('evaluate: limits', () => {
+  it('has no gap and no daily cap unless the merchant sets them', () => {
+    const p = program();
+    let state = card();
+    for (let i = 0; i < 5; i++) {
+      const r = evaluate(p, state, tap(minutesLater(MON_10AM, i)));
+      expect(r.rejected).toBeUndefined();
+      state = r.next;
+    }
+    expect(state.stamps).toBe(5);
+  });
+
   it('refuses a second stamp at the same outlet inside the cooldown, and says when', () => {
     const last = { [ARC]: MON_10AM };
     const early = evaluate(
-      program(),
+      limited(),
       card({ lastStampAtByOutlet: last, stampsToday: 1 }),
       tap(minutesLater(MON_10AM, 119)),
     );
@@ -97,7 +112,7 @@ describe('evaluate: limits', () => {
 
   it('allows the stamp exactly when the cooldown ends', () => {
     const result = evaluate(
-      program(),
+      limited(),
       card({ lastStampAtByOutlet: { [ARC]: MON_10AM }, stampsToday: 1 }),
       tap(minutesLater(MON_10AM, 120)),
     );
@@ -106,7 +121,7 @@ describe('evaluate: limits', () => {
 
   it('the cooldown is per outlet', () => {
     const result = evaluate(
-      program(),
+      limited(),
       card({ lastStampAtByOutlet: { [ARC]: MON_10AM }, stampsToday: 1 }),
       tap(minutesLater(MON_10AM, 5), MPN),
     );
@@ -114,7 +129,7 @@ describe('evaluate: limits', () => {
   });
 
   it('caps stamps per day across outlets', () => {
-    const result = evaluate(program(), card({ stampsToday: 2 }), tap(MON_10AM, MPN));
+    const result = evaluate(limited(), card({ stampsToday: 2 }), tap(MON_10AM, MPN));
     expect(result.rejected?.code).toBe('daily_cap');
   });
 
@@ -123,7 +138,7 @@ describe('evaluate: limits', () => {
       ...TEMPLATES.classic,
       bonuses: { happyHours: [{ days: [1], from: '09:00', to: '11:00', multiplier: 3 }] },
     };
-    const result = evaluate(program(triples), card({ stampsToday: 1 }), tap());
+    const result = evaluate(limited(triples), card({ stampsToday: 1 }), tap());
     expect(result.stampsAdded).toBe(1);
     expect(result.next.stampsToday).toBe(2);
   });

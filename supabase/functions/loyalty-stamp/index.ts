@@ -1,6 +1,8 @@
-// Imprint stamping (LOYALTY_SPEC §3, §5). Three actions:
+// Imprint stamping (LOYALTY_SPEC §3, §5). Actions:
 //   tap     (public)    a tag or QR was opened: check it and open a single-use intent
 //   claim   (customer)  the signed-in customer claims it: stamp now, wait for the counter, or refuse
+//   suggest (customer)  first tap: the masked number on the newest bill there ("Is this you?")
+//   take    (customer)  "Yes, that's me": their profile comes from that bill, then claim
 //   decide  (staff)     someone at the counter approves or rejects a waiting stamp
 // The database does the checking and writing in transactions; the rules engine runs here.
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
@@ -41,6 +43,9 @@ const MESSAGES: Record<string, string> = {
   expired: 'That tap has expired. Tap the stamp at the counter again.',
   phone_taken: 'Another card here already uses this phone number. Ask at the counter.',
   needs_profile: 'Tell us your name and number first.',
+  has_profile: 'You already have a card here.',
+  changed: 'Another bill came in just now. Check the number again.',
+  needs_name: 'Tell us your name first.',
 };
 
 interface Context {
@@ -48,6 +53,8 @@ interface Context {
   slug: string;
   program: unknown;
   stampMode: StampMode | null;
+  billMatchMinutes: number;
+  stampsNeeded: number | null;
   card: {
     id: string;
     version: number;
@@ -94,9 +101,13 @@ async function settle(
       outletId: ctx.stamp.outlet_id,
       at: new Date().toISOString(),
       matchedOrderId: ctx.matchedOrderId,
+      billMatchMinutes: ctx.billMatchMinutes,
+      stampsNeeded: ctx.stampsNeeded,
       approvedByStaff: staff !== null,
     });
-    if (decision.kind === 'pending') return { status: 'pending', slug: ctx.slug, stampId };
+    const outletId = ctx.stamp.outlet_id;
+    if (decision.kind === 'pending')
+      return { status: 'pending', slug: ctx.slug, stampId, outletId };
 
     const { data, error } = await db.rpc('loyalty_apply', {
       p:
@@ -131,6 +142,7 @@ async function settle(
       return {
         status: 'rejected',
         slug: ctx.slug,
+        outletId,
         message: decision.reason,
         ...(decision.retryAt ? { retryAt: decision.retryAt } : {}),
       };
@@ -138,6 +150,7 @@ async function settle(
     return {
       status: applied.status,
       slug: ctx.slug,
+      outletId,
       stampsAdded: decision.count,
       stamps: applied.stamps,
       rewards: decision.rewards.map((r) => r.title),
@@ -180,7 +193,31 @@ Deno.serve(async (req) => {
     const { data: who } = await asCaller.auth.getUser();
     if (!who.user) return reply({ error: 'signed_out', message: 'Sign in first.' }, 401);
 
-    if (action === 'claim') {
+    if (action === 'suggest') {
+      const { data, error } = await admin.rpc('loyalty_suggest', {
+        p: { intentId: body?.intentId },
+      });
+      if (error) throw error;
+      return reply(data);
+    }
+
+    if (action === 'take') {
+      const { data, error } = await admin.rpc('loyalty_take_suggestion', {
+        p: {
+          intentId: body?.intentId,
+          customerId: who.user.id,
+          hint: typeof body?.hint === 'string' ? body.hint : '',
+          name: typeof body?.name === 'string' ? body.name.slice(0, 80) : null,
+        },
+      });
+      if (error) throw error;
+      const taken = data as { error?: string };
+      if (taken.error)
+        return reply({ error: taken.error, message: MESSAGES[taken.error] ?? 'Try again.' });
+      // Their profile is in: claim as usual (the same bill matches).
+    }
+
+    if (action === 'claim' || action === 'take') {
       const { data, error } = await admin.rpc('loyalty_begin_claim', {
         p: { intentId: body?.intentId, customerId: who.user.id },
       });
@@ -189,7 +226,7 @@ Deno.serve(async (req) => {
         error?: string;
         repeat?: boolean;
         slug?: string;
-        stamp?: { id: string; status: string; reason: string | null };
+        stamp?: { id: string; status: string; reason: string | null; outlet_id: string };
       } & Partial<Context>;
       if (begun.error)
         return reply({ error: begun.error, message: MESSAGES[begun.error] ?? 'Try again.' });
@@ -199,6 +236,7 @@ Deno.serve(async (req) => {
           status: begun.stamp?.status ?? 'pending',
           slug: begun.slug,
           stampId: begun.stamp?.id,
+          outletId: begun.stamp?.outlet_id,
           repeat: true,
           ...(begun.stamp?.status === 'rejected' ? { message: begun.stamp.reason } : {}),
         });

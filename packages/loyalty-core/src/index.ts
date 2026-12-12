@@ -20,4 +20,5 @@ export {
   type StampMethod,
   type StampMode,
 } from './logic/claim.ts';
+export { maskPhone, tiersForOutlet } from './logic/outlet.ts';
 export { MIRROR_PLACEHOLDER, ntagCommands, type NtagChip, type NtagPlan } from './logic/ntag.ts';

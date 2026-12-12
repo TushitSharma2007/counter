@@ -25,8 +25,25 @@ describe('decideClaim', () => {
     });
   });
 
-  it('asks the counter when there is no matching bill', () => {
-    expect(decideClaim(base)).toEqual({ kind: 'pending' });
+  it('refuses when there is no recent bill with their number, and says why', () => {
+    const d = decideClaim({ ...base, billMatchMinutes: 5 });
+    expect(d.kind).toBe('reject');
+    if (d.kind === 'reject') expect(d.reason).toMatch(/last 5 minutes/);
+  });
+
+  it('asks the counter when the café approves every stamp', () => {
+    expect(decideClaim({ ...base, stampMode: 'staff_approval' })).toEqual({ kind: 'pending' });
+  });
+
+  it('uses the outlet’s own number of stamps for the reward', () => {
+    const d = decideClaim({
+      ...base,
+      card: { ...NEW_CARD, stamps: 4 },
+      matchedOrderId: 'order-1',
+      stampsNeeded: 5,
+    });
+    expect(d).toMatchObject({ kind: 'approve', rewards: [{ title: 'Free Cold Coffee' }] });
+    if (d.kind === 'approve') expect(d.next.stamps).toBe(0);
   });
 
   it('never stamps a basic tag on its own, whatever the setting says', () => {
@@ -43,14 +60,15 @@ describe('decideClaim', () => {
     });
   });
 
-  it('refuses inside the cooldown, with when to come back', () => {
+  it('refuses inside the cooldown when the café sets one, with when to come back', () => {
+    const program = { ...TEMPLATES.classic, limits: { cooldownMinutes: 120 } };
     const card = {
       ...NEW_CARD,
       stamps: 1,
       lastStampAt: '2026-12-02T08:30:00Z',
       lastStampAtByOutlet: { 'outlet-1': '2026-12-02T08:30:00Z' },
     };
-    const d = decideClaim({ ...base, card, matchedOrderId: 'order-1' });
+    const d = decideClaim({ ...base, program, card, matchedOrderId: 'order-1' });
     expect(d.kind).toBe('reject');
     if (d.kind === 'reject') expect(d.retryAt).toBeDefined();
   });

@@ -128,10 +128,12 @@ export interface LoyaltySetup {
   billMatchMinutes: number;
   isActive: boolean;
   points: StampPoint[];
+  /** Outlets that set their own stamps for the reward (outlet id → stamps). */
+  outletStamps: Record<string, number>;
 }
 
 export async function fetchLoyaltySetup(db: Db, orgId: string): Promise<LoyaltySetup> {
-  const [org, program, points] = await Promise.all([
+  const [org, program, points, outletStamps] = await Promise.all([
     db.from('orgs').select('slug').eq('id', orgId).single(),
     db
       .from('loyalty_programs')
@@ -144,16 +146,25 @@ export async function fetchLoyaltySetup(db: Db, orgId: string): Promise<LoyaltyS
       .eq('org_id', orgId)
       .order('created_at')
       .limit(200),
+    db
+      .from('loyalty_outlet_settings')
+      .select('outlet_id, stamps_needed')
+      .eq('org_id', orgId)
+      .limit(500),
   ]);
   if (org.error) throw org.error;
   if (program.error) throw program.error;
   if (points.error) throw points.error;
+  if (outletStamps.error) throw outletStamps.error;
   const rules = program.data ? Program.safeParse(program.data.rules) : null;
   return {
     slug: org.data.slug,
     program: rules?.success ? rules.data : null,
     stampMode: program.data?.stamp_mode === 'staff_approval' ? 'staff_approval' : 'bill_match',
-    billMatchMinutes: program.data?.bill_match_minutes ?? 15,
+    billMatchMinutes: program.data?.bill_match_minutes ?? 5,
+    outletStamps: Object.fromEntries(
+      outletStamps.data.map((s) => [s.outlet_id, s.stamps_needed] as const),
+    ),
     isActive: program.data?.is_active ?? false,
     points: points.data.map((p) => ({
       id: p.id,
@@ -181,6 +192,47 @@ export async function saveLoyaltyProgram(
     p_bill_match_minutes: p.billMatchMinutes,
   });
   if (error) throw new FriendlyError(error.message);
+}
+
+/** An outlet's own stamps for the reward; null goes back to the business's number. */
+export async function setOutletStamps(
+  db: Db,
+  outletId: string,
+  stamps: number | null,
+): Promise<void> {
+  const { error } = await db.rpc('loyalty_set_outlet_stamps', {
+    p_outlet: outletId,
+    // Left out = back to the business's number.
+    ...(stamps === null ? {} : { p_stamps: stamps }),
+  });
+  if (error) throw new FriendlyError(error.message);
+}
+
+export const OrderStamp = z
+  .object({
+    needed: z.number().nullable(),
+    stamp: z
+      .object({ name: z.string(), stamps: z.number(), reward: z.string().nullable() })
+      .nullable(),
+  })
+  .nullable();
+export type OrderStamp = z.infer<typeof OrderStamp>;
+
+/**
+ * For the paid screen: null when this outlet has no card or no working stamp to tap; otherwise
+ * whether the bill's customer has been stamped yet.
+ */
+export async function fetchOrderStamp(
+  db: Db,
+  orderId: string,
+  outletId: string,
+): Promise<OrderStamp> {
+  const { data, error } = await db.rpc('loyalty_order_stamp', {
+    p_order: orderId,
+    p_outlet: outletId,
+  });
+  if (error) throw error;
+  return OrderStamp.parse(data);
 }
 
 export async function addStampPoint(

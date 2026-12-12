@@ -3,6 +3,7 @@ import { CHANNEL_LABEL } from '@repo/pos-core';
 import { Button, Dialog, DialogContent, formatINR, Icon, Segmented } from '@repo/ui';
 import { MessageCircle, Printer } from 'lucide-react';
 import { useState } from 'react';
+import { PaidStamp } from '../loyalty/PaidStamp.tsx';
 import { savedPaperWidth, savePaperWidth, usePrint, type PaperWidth } from './print.ts';
 import { Receipt } from './Receipt.tsx';
 import { whatsAppLink } from './share.ts';
@@ -65,6 +66,9 @@ export function PaidSheet({
                   </div>
                 ) : null}
               </dl>
+              {payload.customerPhone && !payload.channel ? (
+                <PaidStamp orderId={payload.id} outletId={payload.outletId} />
+              ) : null}
               <Segmented
                 label="Paper width"
                 value={String(width)}

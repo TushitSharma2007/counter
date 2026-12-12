@@ -54,13 +54,14 @@ export const Program = z
       .default({ per: 'visit', itemIds: [], categoryIds: [], pointsPer100: 10 }),
     limits: z
       .object({
-        cooldownMinutes: z.number().int().nonnegative().default(120),
-        /** Caps stamps (not visits) per customer per day, across all outlets. */
-        maxPerDay: z.number().int().positive().default(2),
+        /** 0 = no gap: a bill gives one stamp, and that is the only limit (owner, 12 Dec 2026). */
+        cooldownMinutes: z.number().int().nonnegative().default(0),
+        /** Caps stamps (not visits) per customer per day at an outlet; unset = no cap. */
+        maxPerDay: z.number().int().positive().optional(),
         /** Empty means every outlet takes part. */
         participatingOutletIds: z.array(z.string()).default([]),
       })
-      .default({ cooldownMinutes: 120, maxPerDay: 2, participatingOutletIds: [] }),
+      .default({ cooldownMinutes: 0, participatingOutletIds: [] }),
     expiry: z
       .object({ stampsExpireAfterInactiveDays: z.number().int().positive().optional() })
       .default({}),

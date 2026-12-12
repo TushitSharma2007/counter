@@ -146,7 +146,7 @@ user ── membership(org_id, role, outlet_ids[])
 > **The full loyalty spec is in `docs/LOYALTY_SPEC.md`. Read it before touching anything loyalty-related.** The hardware side is in `docs/NFC_STAMP_HARDWARE.md`. This section is the summary.
 
 ### 6.1 Concept
-The customer has **one digital card per merchant**, a PWA page at `/c/:merchantSlug`. It shows stamps or points, progress to the next reward, unlocked rewards and outlet info. The customer **does not install an app**. They can "Add to Home Screen", and they get Web Push if they allow it.
+The customer has **one digital card per outlet** of a merchant, on one PWA page at `/c/:merchantSlug`. It shows stamps or points, progress to the next reward, unlocked rewards and outlet info. The customer **does not install an app**. They can "Add to Home Screen", and they get Web Push if they allow it.
 
 ### 6.2 How a customer gets stamped (customer-driven; the cashier does nothing)
 1. **In the café there is a physical "stamp"**: a stamp-shaped object with an **NFC tag inside**. Next to it is a **QR code** for phones without NFC.
@@ -161,7 +161,7 @@ Anyone can photograph a printed QR or copy a basic NFC tag's URL and stamp thems
 - **NFC in production uses NTAG 424 DNA tags with SUN/SDM**. Each tap generates a fresh URL containing an encrypted tap counter + CMAC. The server verifies the CMAC with the tag's AES key and **rejects any counter it has already seen**. A copied URL is useless.
 - **The QR, recommended mode: a rotating QR** shown on a counter display (a spare phone/tablet running `/display/:outletId`, or the POS tablet). It is an HMAC-signed token that changes every 20–30 s and works once per customer. The display generates tokens **locally, TOTP-style**, from a revocable per-display secret scoped to one stamp point; the server verifies them without any polling (polling an edge function would use ~50k calls per outlet per month).
 - **The QR, fallback mode: a printed static QR.** This is allowed, but those stamps go into a **"pending" state that staff approve** on the POS/merchant console with one tap (realtime), **or** they only count if a POS bill exists for that customer within the last X minutes (integrated mode).
-- **Always enforced (server-side):** login required; one stamp per customer per outlet per cooldown window (configurable, default 2 h); daily cap; stamp tokens are single-use; every stamp is logged with method, outlet, device fingerprint and IP for the owner's anomaly view.
+- **Always enforced (server-side):** login required; with bill match, one bill gives one stamp (optional cooldown and daily cap, off by default); stamp tokens are single-use; every stamp is logged with method, outlet, device fingerprint and IP for the owner's anomaly view.
 - **Pilot mode (basic NTAG215 tags):** the tag's built-in UID + tap-counter mirror makes every tap URL different, and the server rejects reused counters. The tag writes UID and counter as **one combined block** (`?t=<token>&m=<14-hex UID>x<6-hex counter>`), not as separate params. Because that counter isn't signed, basic stamps also need **bill match** (café uses our POS) **or staff approval** (no POS). After the pilot, switch to NTAG 424 tags and **Automatic** mode. See `docs/LOYALTY_SPEC.md` §5.3.
 - **Single-use links:** reopening a stamp link from history, refreshing, or pressing back never gives another stamp (`docs/LOYALTY_SPEC.md` §5.1a).
 
@@ -333,6 +333,7 @@ Decided 2026-11-04, after the first doc review. The sections above already refle
 | Loyalty first route ≤ 120 KB gzipped, CI-checked | Budget Android on 4G |
 | Shared packages are pure ESM | Edge functions run on Deno |
 | `maxPerDay` caps stamps; stamps carry over on card reset | Product decision |
+| Imprint at the counter (12 Dec 2026): the operator taps the stamp on the customer's phone; a stamp needs a bill with their number at that outlet in the last 5 minutes (owner can change), else none; no gap, no daily cap. Each outlet runs its own card and sets its own stamps for the reward. A first-time customer confirms the masked number on the newest bill ("Is this your number?") instead of typing; the paid screen says "Tap the stamp on their phone", then who was stamped | Owner decision: cashiers already type the number, so the bill is the proof; outlets want their own count |
 | GST: `regular` or `composition` per org; prices inclusive by default | Client's registration not confirmed yet |
 | UPI QR full-screen on the counter tablet; 58/80 mm browser print | Assumed hardware until the client confirms |
 | `loyalty-core` built right after the design system | Pure logic, no dependencies |

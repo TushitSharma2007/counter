@@ -234,12 +234,14 @@ export function evaluate(program: Program, cardIn: CardState, event: StampEvent)
   if (earnsStamps) {
     stamps = base * happyHourMultiplier(bonuses.happyHours, event.at);
 
-    // 5. The daily cap counts stamps across all outlets; a multi-stamp event is trimmed to fit.
-    const room = limits.maxPerDay - card.stampsToday;
-    if (room <= 0) {
-      return reject(cardIn, 'daily_cap', 'That’s all the stamps for today. Come back tomorrow!');
+    // 5. The daily cap, when set, counts stamps; a multi-stamp event is trimmed to fit.
+    if (limits.maxPerDay !== undefined) {
+      const room = limits.maxPerDay - card.stampsToday;
+      if (room <= 0) {
+        return reject(cardIn, 'daily_cap', 'That’s all the stamps for today. Come back tomorrow!');
+      }
+      stamps = Math.min(stamps, room);
     }
-    stamps = Math.min(stamps, room);
 
     // 6. A one-time welcome gift, outside the daily cap.
     if (!card.welcomeGiven && bonuses.welcomeStamps > 0) welcome = bonuses.welcomeStamps;

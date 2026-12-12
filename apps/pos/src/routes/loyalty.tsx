@@ -5,6 +5,7 @@ import {
   getMe,
   listManagedOutlets,
   saveLoyaltyProgram,
+  setOutletStamps,
   setStampPointActive,
   type LoyaltySetup,
   type StampMode,
@@ -44,6 +45,7 @@ interface Draft {
   reward: string;
   validDays: string;
   mode: StampMode;
+  minutes: string;
 }
 
 function draftFrom(setup: LoyaltySetup): Draft {
@@ -58,6 +60,7 @@ function draftFrom(setup: LoyaltySetup): Draft {
         : 'Cold Coffee',
     validDays: String(tier?.validDays ?? 30),
     mode: setup.stampMode,
+    minutes: String(setup.billMatchMinutes),
   };
 }
 
@@ -119,6 +122,15 @@ function LoyaltyPage() {
               onSaved={refresh}
             />
             {setup.data.program ? (
+              <OutletStamps
+                key={JSON.stringify(setup.data.outletStamps)}
+                outlets={outlets.data ?? []}
+                own={setup.data.outletStamps}
+                cardStamps={setup.data.program.tiers.at(-1)?.at ?? 9}
+                onChanged={refresh}
+              />
+            ) : null}
+            {setup.data.program ? (
               <Stamps
                 points={setup.data.points}
                 outlets={outlets.data ?? []}
@@ -158,7 +170,11 @@ function ProgramForm({
   const [d, setD] = useState<Draft>(() => draftFrom(setup));
   const [busy, setBusy] = useState(false);
   const stamps = Number(d.stamps);
+  const minutes = Number(d.minutes);
   const valid =
+    Number.isInteger(minutes) &&
+    minutes >= 1 &&
+    minutes <= 120 &&
     d.cardName.trim() !== '' &&
     Number.isInteger(stamps) &&
     stamps >= 3 &&
@@ -187,7 +203,7 @@ function ProgramForm({
         orgId,
         program,
         stampMode: d.mode,
-        billMatchMinutes: setup.billMatchMinutes,
+        billMatchMinutes: minutes,
       });
       toast({
         title: setup.program ? 'Loyalty card saved' : 'Loyalty card is on',
@@ -258,9 +274,22 @@ function ProgramForm({
           if (canEdit) setD({ ...d, mode });
         }}
       />
+      {d.mode === 'bill_match' ? (
+        <Input
+          label="Bill within the last (minutes)"
+          inputMode="numeric"
+          className="max-w-64"
+          value={d.minutes}
+          disabled={!canEdit}
+          hint="1 to 120"
+          onChange={(e) => {
+            setD({ ...d, minutes: e.target.value.replace(/\D/g, '') });
+          }}
+        />
+      ) : null}
       <p className="text-sm text-ink-2">
         {d.mode === 'bill_match'
-          ? 'If the customer’s number is on a bill here in the last few minutes, the stamp is given at once. Otherwise the counter approves it.'
+          ? `If the customer’s number is on a bill at that outlet in the last ${d.minutes || '…'} minutes, the stamp is given at once. If not, no stamp. One bill gives one stamp.`
           : 'Every stamp waits for the counter to approve it, under Stamps on the billing screen.'}
       </p>
       {canEdit ? (
@@ -277,6 +306,87 @@ function ProgramForm({
       ) : (
         <p className="text-sm text-ink-2">Only the owner changes the card.</p>
       )}
+    </section>
+  );
+}
+
+/** Each outlet runs its own card and may set its own number of stamps for the reward. */
+function OutletStamps({
+  outlets,
+  own,
+  cardStamps,
+  onChanged,
+}: {
+  outlets: { id: string; name: string }[];
+  own: Record<string, number>;
+  cardStamps: number;
+  onChanged: () => void;
+}) {
+  const [typed, setTyped] = useState<Record<string, string>>(() =>
+    Object.fromEntries(outlets.map((o) => [o.id, own[o.id] ? String(own[o.id]) : ''])),
+  );
+  const [busy, setBusy] = useState('');
+
+  const save = async (outletId: string) => {
+    const text = typed[outletId] ?? '';
+    const n = text === '' ? null : Number(text);
+    if (n !== null && (n < 3 || n > 20)) {
+      toast({ title: 'Use 3 to 20 stamps.', tone: 'danger' });
+      return;
+    }
+    setBusy(outletId);
+    try {
+      await setOutletStamps(db, outletId, n);
+      toast({ title: 'Saved', tone: 'success' });
+      onChanged();
+    } catch (e) {
+      toast({ title: e instanceof Error ? e.message : 'Couldn’t save.', tone: 'danger' });
+    } finally {
+      setBusy('');
+    }
+  };
+
+  return (
+    <section aria-labelledby="outlet-stamps" className="flex flex-col gap-4">
+      <div>
+        <h2 id="outlet-stamps" className="text-xl font-semibold">
+          Stamps at each outlet
+        </h2>
+        <p className="text-ink-2">
+          Each outlet has its own card. Leave it empty to use the card’s{' '}
+          <span className="num">{cardStamps}</span>.
+        </p>
+      </div>
+      <ul className="flex flex-col">
+        {outlets.map((o) => {
+          const text = typed[o.id] ?? '';
+          const saved = own[o.id] ? String(own[o.id]) : '';
+          return (
+            <li key={o.id} className="flex flex-wrap items-end gap-3 border-b border-line py-3">
+              <p className="min-w-32 flex-1 pb-3 font-medium">{o.name}</p>
+              <Input
+                label="Stamps for a reward"
+                inputMode="numeric"
+                className="w-40"
+                placeholder={String(cardStamps)}
+                value={text}
+                onChange={(e) => {
+                  setTyped({ ...typed, [o.id]: e.target.value.replace(/\D/g, '').slice(0, 2) });
+                }}
+              />
+              <Button
+                size="lg"
+                variant="secondary"
+                busy={busy === o.id}
+                disabled={text === saved}
+                onClick={() => void save(o.id)}
+              >
+                Save
+              </Button>
+            </li>
+          );
+        })}
+      </ul>
     </section>
   );
 }
@@ -337,7 +447,11 @@ function Stamps({
                 <p className="font-medium">{p.label}</p>
                 <p className="text-sm text-ink-2">
                   {outletName(p.outletId)}
-                  {p.lastCounter !== null ? ` · tapped ${String(p.lastCounter)} times` : ''}
+                  {p.lastCounter === null
+                    ? ''
+                    : p.lastCounter === 1
+                      ? ' · tapped once'
+                      : ` · tapped ${String(p.lastCounter)} times`}
                 </p>
               </div>
               {!p.isActive ? (
