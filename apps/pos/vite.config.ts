@@ -9,8 +9,8 @@ export default defineConfig({
   server: { port: 5280, strictPort: true },
   build: {
     manifest: true,
-    // feedback.html: the customer's rating page, without any of the POS.
-    rolldownOptions: { input: ['index.html', 'feedback.html'] },
+    // feedback.html and ebill.html: the customer's rating page and bill, without any of the POS.
+    rolldownOptions: { input: ['index.html', 'feedback.html', 'ebill.html'] },
   },
   plugins: [
     {
@@ -43,17 +43,17 @@ export default defineConfig({
           },
         ],
       },
-      workbox: { navigateFallbackDenylist: [/^\/feedback/] },
+      workbox: { navigateFallbackDenylist: [/^\/feedback/, /^\/ebill/] },
       includeAssets: ['icon.svg', 'favicon-32.png', 'apple-touch-icon.png'],
     }),
     {
-      // A customer rating a visit must not be offered the POS as an app to install.
+      // A customer rating a visit or reading their bill must not be offered the POS as an app.
       name: 'feedback-not-installable',
       enforce: 'post',
       transformIndexHtml: {
         order: 'post',
         handler: (html, page) =>
-          page.filename.endsWith('feedback.html')
+          page.filename.endsWith('feedback.html') || page.filename.endsWith('ebill.html')
             ? html.replace(/<link rel="manifest"[^>]*>/, '')
             : html,
       },

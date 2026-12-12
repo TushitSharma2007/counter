@@ -1,9 +1,8 @@
-import type { BillingContext } from '@repo/db';
 import { CHANNEL_LABEL, channelLabel, computeBill, type OrderPayload } from '@repo/pos-core';
 import { cx, formatINR } from '@repo/ui';
 import type { PaperWidth } from './print.ts';
 import { QrCode } from './QrCode.tsx';
-import { feedbackUrl } from './share.ts';
+import { feedbackUrl, type ShopContext } from './share.ts';
 
 const when = new Intl.DateTimeFormat('en-IN', {
   day: 'numeric',
@@ -50,7 +49,7 @@ export function Receipt({
   width = 80,
 }: {
   bill: OrderPayload;
-  context: BillingContext;
+  context: ShopContext;
   voided?: { reason: string };
   /** Printed before payment, when the customer asks: no bill number yet, not a tax invoice. */
   unpaid?: boolean;

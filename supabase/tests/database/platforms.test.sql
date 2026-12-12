@@ -74,7 +74,7 @@ select lives_ok($$select public.save_running_order('{"deviceId":"d0000000-0000-0
 select is((select o ->> 'channel' || ' ' || (o ->> 'channelOrderId') from jsonb_array_elements(public.outlet_live('a1000000-0000-0000-0000-0000000000a1', 'd0000000-0000-0000-0000-000000000001', 'secret-one')) o), 'swiggy 771', 'and the kitchen sees where it is from');
 reset role;
 
-select is((select channel_order_id || '/' || channel_fee_bp from public.orders where bill_seq = 1 and channel = 'zomato'), '481/2000', 'the ID and the rate are kept on the bill');
+select is((select channel_order_id || '/' || channel_fee_bp from public.orders where org_id = 'a1000000-0000-0000-0000-000000000000' and bill_seq = 1 and channel = 'zomato'), '481/2000', 'the ID and the rate are kept on the bill');
 select is((select count(*) from public.audit_log where action = 'order.discount' and org_id = 'a1000000-0000-0000-0000-000000000000'), 0::bigint, 'a platform''s offer isn''t logged as a cashier''s discount');
 
 -- A new rate changes nothing already billed; a first rate fills in what had none.

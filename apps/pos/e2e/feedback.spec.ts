@@ -56,15 +56,17 @@ test('the customer follows their bill on a second screen, then rates the visit',
   await expect(customer.getByRole('img', { name: 'QR to rate your visit' })).toBeVisible();
   await customer.screenshot({ path: shot('customer-paid', project) });
 
-  // The printed bill asks too, and the WhatsApp text carries the link.
+  // The printed bill asks too, and WhatsApp sends the eBill, which asks on the same page.
   const paid = page.getByRole('dialog', { name: 'Bill paid' });
   await paid.getByRole('button', { name: /Print/ }).first().click();
   await expect
     .poll(() => page.evaluate(() => (window as unknown as { slips: string[] }).slips.at(-1) ?? ''))
     .toContain('QR to rate your visit');
   const sent = (await paid.getByRole('link', { name: /WhatsApp/ }).getAttribute('href')) ?? '';
-  const link = /https?:\/\/\S+\/feedback\?b=[0-9a-f-]+/.exec(decodeURIComponent(sent))?.[0] ?? '';
-  expect(link).toContain('/feedback?b=');
+  const text = decodeURIComponent(sent);
+  expect(text).toContain('₹137');
+  const link = /https?:\/\/\S+\/ebill\?b=[0-9a-f-]+/.exec(text)?.[0] ?? '';
+  expect(link).toContain('/ebill?b=');
   await paid.getByRole('button', { name: 'New bill' }).click();
   await expect(customer.getByText('Thank you')).toBeHidden();
 
@@ -72,9 +74,15 @@ test('the customer follows their bill on a second screen, then rates the visit',
   const phoneContext = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const phone = await phoneContext.newPage();
   await phone.goto(link);
-  await expect(phone.getByRole('heading', { name: 'How was it?' })).toBeVisible({
-    timeout: 20_000,
-  });
+  const receipt = phone.getByRole('article', { name: /^Receipt / });
+  await expect(receipt).toBeVisible({ timeout: 20_000 });
+  await expect(receipt).toContainText('Masala Chai × 2');
+  await expect(receipt).toContainText('Veg Puff');
+  await expect(receipt).toContainText('Tax invoice');
+  await expect(receipt.getByRole('img', { name: 'QR to rate your visit' })).toHaveCount(0);
+  await expect(phone.getByRole('button', { name: 'Save as PDF' })).toBeVisible();
+  await phone.screenshot({ path: shot('ebill-page', project), fullPage: true });
+  await expect(phone.getByRole('heading', { name: 'How was it?' })).toBeVisible();
   await expect(phone.getByRole('button', { name: 'Send' })).toBeDisabled();
   await phone.getByRole('radio', { name: /^4 stars/ }).click();
   await phone.getByRole('textbox').fill(comment);
@@ -83,6 +91,11 @@ test('the customer follows their bill on a second screen, then rates the visit',
   await expect(phone.getByRole('heading', { name: 'Thank you' })).toBeVisible();
   await phone.reload();
   await expect(phone.getByRole('heading', { name: /already rated/ })).toBeVisible();
+  // The rating page from the printed QR knows it too.
+  await phone.goto(link.replace('/ebill?', '/feedback?'));
+  await expect(phone.getByRole('heading', { name: /already rated/ })).toBeVisible();
+  await phone.goto('/ebill?b=nonsense');
+  await expect(phone.getByRole('heading', { name: /can’t find this bill/ })).toBeVisible();
   await phone.goto('/feedback?b=nonsense');
   await expect(phone.getByRole('heading', { name: /can’t find this bill/ })).toBeVisible();
   await phoneContext.close();
