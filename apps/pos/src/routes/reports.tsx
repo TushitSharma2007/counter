@@ -514,6 +514,24 @@ function Report({
         c.amount('Amount', (v) => v.totalPaise),
       ],
     })),
+    table('rewards', 'Rewards', x?.rewards ?? [], (c) => ({
+      title: 'Free loyalty rewards given',
+      file: 'loyalty-rewards',
+      empty: 'No free rewards were given in these dates.',
+      columns: [
+        { label: 'When', show: (r) => time.format(new Date(r.at)), csv: (r) => r.at },
+        c.text('Outlet', (r) => r.outlet),
+        {
+          label: 'Bill',
+          show: (r) => <span className="num">{r.billNumber}</span>,
+          csv: (r) => r.billNumber,
+        },
+        c.text('Customer', (r) => r.customer),
+        c.text('Item', (r) => r.item),
+        c.count('Qty', (r) => r.qty),
+        c.amount('Stock cost', (r) => r.costPaise),
+      ],
+    })),
     table('kots', 'Taken off KOTs', x?.kotChanges ?? [], (c) => ({
       title: 'Items taken off kitchen tickets',
       file: 'kot-changes',

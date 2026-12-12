@@ -292,7 +292,11 @@ function PayBody({
               />
             </div>
           ) : (
-            <p className="rounded-md bg-sunken p-4 text-base">The advance covers the bill.</p>
+            <p className="rounded-md bg-sunken p-4 text-base">
+              {advancePart.length > 0
+                ? 'The advance covers the bill.'
+                : 'Nothing to pay on this bill.'}
+            </p>
           )
         ) : (
           <Segmented

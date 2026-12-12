@@ -65,6 +65,8 @@ export interface OrderLine {
   /** This line's own discount (not its share of a bill discount). Missing on older bills. */
   discountPaise?: number;
   note?: string | null;
+  /** A loyalty reward given free on this line (₹0). */
+  rewardId?: string;
 }
 
 /**
@@ -168,8 +170,9 @@ export function draftBill(input: Omit<BuildOrderInput, 'payments' | 'seq'>): Ord
 
 export function buildOrder(input: BuildOrderInput): OrderPayload {
   const paid = input.payments.reduce((sum, p) => sum + p.amountPaise, 0);
+  // No payment only when there is nothing to pay (a free loyalty reward on its own).
   if (
-    input.payments.length === 0 ||
+    (input.payments.length === 0 && input.totals.totalPaise !== 0) ||
     paid !== input.totals.totalPaise ||
     input.payments.some((p) => p.amountPaise <= 0)
   ) {
@@ -226,6 +229,7 @@ export function buildOrder(input: BuildOrderInput): OrderPayload {
       lineTotalPaise: l.unitPaise * l.qty,
       discountPaise: l.discount ? discountAmount(l.discount, l.unitPaise * l.qty) : 0,
       note: l.note?.trim() ? l.note.trim() : null,
+      ...(l.reward ? { rewardId: l.reward.id } : {}),
     })),
     table:
       input.cart.orderType === 'dine_in' && input.cart.table.trim()

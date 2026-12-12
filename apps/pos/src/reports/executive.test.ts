@@ -37,6 +37,7 @@ const extras: ReportExtras = {
   variants: [],
   counters: [],
   kotChanges: [],
+  rewards: [],
 };
 
 describe('executiveReport', () => {

@@ -28,17 +28,18 @@ async function cardStamps(page: Page) {
   return page.getByRole('img', { name: /stamps$/ }).getAttribute('aria-label');
 }
 
-test('a stamp at the counter: the number on the bill, one tap on their phone, stamped', async ({
+test('a stamp at the counter: the number on the bill, one tap on their phone, stamped, then the free reward on a bill', async ({
   page,
   browser,
 }, { project }) => {
   test.skip(project.name !== 'tablet', 'One run: bills at Arera Colony must not cross another run');
-  test.setTimeout(120_000);
+  test.setTimeout(180_000);
   const run = Date.now().toString(36).toUpperCase();
   const uid = `04${(Date.now() % 0xffffffffffff).toString(16).toUpperCase().padStart(12, '0')}`;
   const phone = `9${String(Date.now()).slice(-9)}`;
 
-  // The owner: bill match within 5 minutes, 5 stamps at Arera Colony, and a stamp to write.
+  // The owner: a free Cold Coffee, bill match within 5 minutes, 3 stamps at Arera Colony, and a
+  // stamp to write.
   const ownerContext = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const owner = await ownerContext.newPage();
   await ownerSignIn(owner);
@@ -46,12 +47,23 @@ test('a stamp at the counter: the number on the bill, one tap on their phone, st
   await expect(owner.getByRole('heading', { name: 'The card' })).toBeVisible();
   await owner.getByRole('radio', { name: 'Their number on a bill' }).click();
   await owner.getByLabel('Bill within the last (minutes)').fill('5');
+  await owner.getByLabel('Reward: a free…').selectOption({ label: 'Cold Coffee' });
   await owner.getByRole('button', { name: 'Save', exact: true }).first().click();
   await expect(owner.getByText('Loyalty card saved').first()).toBeVisible();
-  const arera = owner.getByRole('listitem').filter({ hasText: 'Arera Colony' });
-  await arera.getByLabel('Stamps for a reward').fill('5');
-  await arera.getByRole('button', { name: 'Save' }).click();
-  await expect(owner.getByText('Saved', { exact: true }).first()).toBeVisible();
+  const arera = owner
+    .getByRole('region', { name: 'Stamps at each outlet' })
+    .getByRole('listitem')
+    .filter({ hasText: 'Arera Colony' });
+  /** Sets Arera Colony's own number (an earlier run may have left it set already). */
+  const areraStamps = async (value: string) => {
+    await arera.getByLabel('Stamps for a reward').fill(value);
+    const save = arera.getByRole('button', { name: 'Save' });
+    if (await save.isEnabled()) {
+      await save.click();
+      await expect(save).toBeDisabled();
+    }
+  };
+  await areraStamps('3');
 
   await owner.getByLabel('Stamp name').fill(`Counter ${run}`);
   await owner.getByRole('button', { name: 'Add NFC stamp' }).click();
@@ -74,18 +86,21 @@ test('a stamp at the counter: the number on the bill, one tap on their phone, st
   await pinIn(page, 'Priya Sharma', '1357');
   await startDay(page);
   const bill = page.getByRole('complementary', { name: 'Bill' });
-  await page.getByRole('button', { name: /^Masala Chai,/ }).click();
-  await bill.getByLabel('Loyalty or customer phone number').fill(phone);
-  await bill.getByRole('button', { name: /^Pay / }).click();
-  await page
-    .getByRole('dialog', { name: 'Take payment' })
-    .getByRole('button', { name: 'Bill paid' })
-    .click();
   const paid = page.getByRole('dialog', { name: 'Bill paid' });
-  await expect(paid.getByText('Tap the stamp on their phone')).toBeVisible({ timeout: 15_000 });
-  await expect(page.getByRole('status').filter({ hasText: /^Live$/ })).toBeVisible({
-    timeout: 15_000,
-  });
+  const billWithNumber = async () => {
+    await page.getByRole('button', { name: /^Masala Chai,/ }).click();
+    await bill.getByLabel('Loyalty or customer phone number').fill(phone);
+    await bill.getByRole('button', { name: /^Pay / }).click();
+    await page
+      .getByRole('dialog', { name: 'Take payment' })
+      .getByRole('button', { name: 'Bill paid' })
+      .click();
+    await expect(paid.getByText('Tap the stamp on their phone')).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole('status').filter({ hasText: /^Live$/ })).toBeVisible({
+      timeout: 15_000,
+    });
+  };
+  await billWithNumber();
   await page.screenshot({ path: shot('loyalty-paid-tap', project.name) });
 
   // First tap: their number, masked. One tap and the card is theirs.
@@ -99,12 +114,12 @@ test('a stamp at the counter: the number on the bill, one tap on their phone, st
   await customer.getByLabel('Your name').fill('Asha Verma');
   await customer.screenshot({ path: shot('loyalty-first-tap', project.name) });
   await customer.getByRole('button', { name: 'Yes, that’s me' }).click();
-  await expect.poll(() => cardStamps(customer), { timeout: 15_000 }).toMatch(/: 1 of 5 stamps$/);
+  await expect.poll(() => cardStamps(customer), { timeout: 15_000 }).toMatch(/: 1 of 3 stamps$/);
   await customer.waitForTimeout(1200);
   await customer.screenshot({ path: shot('loyalty-stamped', project.name) });
 
   // The counter sees who was stamped.
-  await expect(paid.getByText('Asha Verma: stamped, 1 of 5')).toBeVisible({ timeout: 15_000 });
+  await expect(paid.getByText('Asha Verma: stamped, 1 of 3')).toBeVisible({ timeout: 15_000 });
   await page.screenshot({ path: shot('loyalty-paid-stamped', project.name) });
 
   // The same link again (history, a refresh, a copy): never a second stamp.
@@ -120,16 +135,58 @@ test('a stamp at the counter: the number on the bill, one tap on their phone, st
   // Back on the customer's phone later: still signed in, from the cookie.
   await customer.goto(`${CARD}/c/demo-coffee`);
   await expect(customer.getByText('Asha Verma')).toBeVisible();
-  expect(await cardStamps(customer)).toMatch(/: 1 of 5 stamps$/);
+  expect(await cardStamps(customer)).toMatch(/: 1 of 3 stamps$/);
 
-  // The owner sees the tag working, and puts Arera Colony back on the card's number.
-  await owner.reload();
+  // Two more visits: a returning customer is stamped at once, and the third fills the card.
+  for (const [tap, stamped] of [
+    [3, 'Asha Verma: stamped, 2 of 3'],
+    [4, 'Asha Verma: stamped, and the card is full'],
+  ] as const) {
+    await paid.getByRole('button', { name: 'New bill' }).click();
+    await billWithNumber();
+    await customer.goto(tapUrl(link, uid, tap));
+    await expect(paid.getByText(stamped)).toBeVisible({ timeout: 15_000 });
+  }
+  await expect(customer.getByLabel(/^Code [A-Z0-9]{6}$/)).toBeVisible({ timeout: 15_000 });
+  const code = (
+    (await customer.getByLabel(/^Code [A-Z0-9]{6}$/).getAttribute('aria-label')) ?? ''
+  ).slice(5);
+  await customer.screenshot({ path: shot('loyalty-reward', project.name), fullPage: true });
+
+  // Next visit, just for the free coffee: the code puts it on the bill at ₹0.
+  await paid.getByRole('button', { name: 'New bill' }).click();
+  await page.getByRole('button', { name: /^Loyalty stamps/ }).click();
+  const desk = page.getByRole('dialog', { name: /Loyalty stamps/ });
+  await desk.getByLabel('Code on the customer’s card').fill(code);
+  await desk.getByRole('button', { name: 'Use reward' }).click();
+  await expect(page.getByText('Free Cold Coffee is on the bill at ₹0').first()).toBeVisible();
+  await expect(bill).toContainText('Cold Coffee');
+  await expect(bill).toContainText('Loyalty reward');
+  await page.screenshot({ path: shot('loyalty-reward-on-bill', project.name) });
+  await bill.getByRole('button', { name: /^Pay / }).click();
+  await page
+    .getByRole('dialog', { name: 'Take payment' })
+    .getByRole('button', { name: 'Bill paid' })
+    .click();
+  await expect(paid).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: /^Live$/ })).toBeVisible({
+    timeout: 15_000,
+  });
+
+  // The owner sees the reward given, with its bill, and the tag working. Then puts Arera
+  // Colony back on the card's number.
+  const given = owner.getByRole('listitem').filter({ hasText: 'Free Cold Coffee · Asha Verma' });
+  // The bill number arrives once the ₹0 bill has synced.
+  await expect(async () => {
+    await owner.reload();
+    await expect(given.first()).toContainText(/bill ARC-/, { timeout: 2_000 });
+  }).toPass({ timeout: 30_000 });
+  await expect(given.first()).toContainText('Given');
+  await owner.screenshot({ path: shot('loyalty-rewards-list', project.name), fullPage: true });
   await expect(owner.getByRole('listitem').filter({ hasText: `Counter ${run}` })).toContainText(
     'Working',
   );
-  await arera.getByLabel('Stamps for a reward').fill('');
-  await arera.getByRole('button', { name: 'Save' }).click();
-  await expect(arera.getByLabel('Stamps for a reward')).toHaveValue('');
+  await areraStamps('');
   await phoneContext.close();
   await ownerContext.close();
 });

@@ -67,3 +67,28 @@ describe('cartReducer', () => {
     expect(itemCount(cart)).toBe(4);
   });
 });
+
+describe('loyalty reward lines', () => {
+  const reward = {
+    itemId: 'cold-coffee',
+    name: 'Cold Coffee',
+    modifiers: [],
+    unitPaise: 14900,
+    taxRateBp: 500,
+    reward: { id: 'r1', code: 'ABC234' },
+  };
+
+  it('are their own free line of one, never merged with a paid one, never added twice', () => {
+    let cart = cartReducer(EMPTY_CART, { type: 'add', line: { ...reward, reward: undefined } });
+    cart = cartReducer(cart, { type: 'add', line: reward });
+    cart = cartReducer(cart, { type: 'add', line: reward });
+    expect(cart.lines.map((l) => [l.unitPaise, l.qty])).toEqual([
+      [14900, 1],
+      [0, 1],
+    ]);
+    const free = cart.lines[1];
+    if (!free) throw new Error('no reward line');
+    cart = cartReducer(cart, { type: 'increment', key: free.key });
+    expect(cart.lines[1]?.qty).toBe(1);
+  });
+});

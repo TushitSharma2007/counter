@@ -40,6 +40,8 @@ export const DailySummary = z.object({
   lowStock: z.array(
     z.object({ outletName: z.string(), name: z.string(), qty: z.number(), unit: z.string() }),
   ),
+  /** Free loyalty rewards given on bills. */
+  rewards: z.number().int().default(0),
 });
 export type DailySummary = z.infer<typeof DailySummary>;
 
@@ -198,6 +200,9 @@ export function layoutSummary(s: DailySummary): SummaryLayout {
     });
   }
   if (s.expensesPaise > 0) also.push({ label: 'Expenses', value: inr(s.expensesPaise) });
+  if (s.rewards > 0) {
+    also.push({ label: 'Free rewards given', value: count.format(s.rewards) });
+  }
   if (also.length > 0) sections.push({ heading: 'Also', rows: also });
 
   if (s.lowStock.length > 0) {

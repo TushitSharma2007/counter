@@ -631,14 +631,14 @@ isOneToOne: true
                   ]
                 },"loyalty_rewards": {
                   Row: {
-                    "card_id": string,"code": string,"customer_id": string,"expires_at": string | null,"id": string,"org_id": string,"redeemed_at": string | null,"redeemed_by": string | null,"redeemed_outlet_id": string | null,"reward": NonNullable<Json>,"status": string,"tier_index": number | null,"title": string,"unlocked_at": string
+                    "card_id": string,"code": string,"customer_id": string,"expires_at": string | null,"id": string,"order_id": string | null,"org_id": string,"redeemed_at": string | null,"redeemed_by": string | null,"redeemed_outlet_id": string | null,"reward": NonNullable<Json>,"status": string,"tier_index": number | null,"title": string,"unlocked_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "card_id": string,"code": string,"customer_id": string,"expires_at"?: string | null,"id"?: string,"org_id": string,"redeemed_at"?: string | null,"redeemed_by"?: string | null,"redeemed_outlet_id"?: string | null,"reward": NonNullable<Json>,"status"?: string,"tier_index"?: number | null,"title": string,"unlocked_at"?: string
+                    "card_id": string,"code": string,"customer_id": string,"expires_at"?: string | null,"id"?: string,"order_id"?: string | null,"org_id": string,"redeemed_at"?: string | null,"redeemed_by"?: string | null,"redeemed_outlet_id"?: string | null,"reward": NonNullable<Json>,"status"?: string,"tier_index"?: number | null,"title": string,"unlocked_at"?: string
                   }
                   Update: {
-                    "card_id"?: string,"code"?: string,"customer_id"?: string,"expires_at"?: string | null,"id"?: string,"org_id"?: string,"redeemed_at"?: string | null,"redeemed_by"?: string | null,"redeemed_outlet_id"?: string | null,"reward"?: NonNullable<Json>,"status"?: string,"tier_index"?: number | null,"title"?: string,"unlocked_at"?: string
+                    "card_id"?: string,"code"?: string,"customer_id"?: string,"expires_at"?: string | null,"id"?: string,"order_id"?: string | null,"org_id"?: string,"redeemed_at"?: string | null,"redeemed_by"?: string | null,"redeemed_outlet_id"?: string | null,"reward"?: NonNullable<Json>,"status"?: string,"tier_index"?: number | null,"title"?: string,"unlocked_at"?: string
                   }
                   Relationships: [
                     {
@@ -805,14 +805,14 @@ isOneToOne: false
                   ]
                 },"order_items": {
                   Row: {
-                    "discount_paise": number,"id": string,"item_id": string | null,"line_total_paise": number,"modifiers": NonNullable<Json>,"name": string,"note": string | null,"order_id": string,"org_id": string,"outlet_id": string,"qty": number,"sort": number,"tax_rate_bp": number,"unit_paise": number,"variant_name": string | null
+                    "discount_paise": number,"id": string,"item_id": string | null,"line_total_paise": number,"loyalty_reward_id": string | null,"modifiers": NonNullable<Json>,"name": string,"note": string | null,"order_id": string,"org_id": string,"outlet_id": string,"qty": number,"sort": number,"tax_rate_bp": number,"unit_paise": number,"variant_name": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "discount_paise"?: number,"id": string,"item_id"?: string | null,"line_total_paise": number,"modifiers"?: NonNullable<Json>,"name": string,"note"?: string | null,"order_id": string,"org_id": string,"outlet_id": string,"qty": number,"sort"?: number,"tax_rate_bp": number,"unit_paise": number,"variant_name"?: string | null
+                    "discount_paise"?: number,"id": string,"item_id"?: string | null,"line_total_paise": number,"loyalty_reward_id"?: string | null,"modifiers"?: NonNullable<Json>,"name": string,"note"?: string | null,"order_id": string,"org_id": string,"outlet_id": string,"qty": number,"sort"?: number,"tax_rate_bp": number,"unit_paise": number,"variant_name"?: string | null
                   }
                   Update: {
-                    "discount_paise"?: number,"id"?: string,"item_id"?: string | null,"line_total_paise"?: number,"modifiers"?: NonNullable<Json>,"name"?: string,"note"?: string | null,"order_id"?: string,"org_id"?: string,"outlet_id"?: string,"qty"?: number,"sort"?: number,"tax_rate_bp"?: number,"unit_paise"?: number,"variant_name"?: string | null
+                    "discount_paise"?: number,"id"?: string,"item_id"?: string | null,"line_total_paise"?: number,"loyalty_reward_id"?: string | null,"modifiers"?: NonNullable<Json>,"name"?: string,"note"?: string | null,"order_id"?: string,"org_id"?: string,"outlet_id"?: string,"qty"?: number,"sort"?: number,"tax_rate_bp"?: number,"unit_paise"?: number,"variant_name"?: string | null
                   }
                   Relationships: [
                     {
@@ -1746,6 +1746,9 @@ isOneToOne: false
 "loyalty_redeem":
 { Args: { "p_code": string,"p_org": string,"p_outlet": string }; Returns: Json
                            },
+"loyalty_reward_log":
+{ Args: { "p_from": string,"p_org": string,"p_to": string }; Returns: Json
+                           },
 "loyalty_save_profile":
 { Args: { "p_name": string,"p_phone": string }; Returns: undefined
                            },
@@ -1769,6 +1772,9 @@ isOneToOne: false
                            },
 "loyalty_take_suggestion":
 { Args: { "p": Json }; Returns: Json
+                           },
+"loyalty_unredeem":
+{ Args: { "p_outlet": string,"p_reward": string }; Returns: undefined
                            },
 "my_subscription":
 { Args: { "p_org": string }; Returns: Json

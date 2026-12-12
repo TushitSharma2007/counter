@@ -131,6 +131,21 @@ export function executiveReport(r: SalesReport, x: ReportExtras | undefined): Ex
       ...e.categories.slice(0, 5).map((c) => ({ label: c.category, paise: c.amountPaise })),
     ],
   });
+  if (x.rewards.length > 0) {
+    sections.push({
+      title: 'Loyalty',
+      lines: [
+        {
+          label: 'Free rewards given',
+          count: x.rewards.reduce((n, r) => n + r.qty, 0),
+        },
+        {
+          label: 'Their stock cost',
+          paise: x.rewards.reduce((n, r) => n + r.costPaise, 0),
+        },
+      ],
+    });
+  }
   const taken = x.kotChanges.reduce((n, k) => n + k.qty, 0);
   if (x.kotChanges.length > 0) {
     sections.push({

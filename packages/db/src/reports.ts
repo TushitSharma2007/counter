@@ -138,6 +138,20 @@ const ReportExtrasSchema = z.object({
       voids: z.number(),
     }),
   ),
+  /** Free loyalty rewards given on bills, with the stock they used. */
+  rewards: z
+    .array(
+      z.object({
+        at: z.string(),
+        outlet: z.string(),
+        billNumber: z.string(),
+        customer: z.string().nullable(),
+        item: z.string(),
+        qty: z.number(),
+        costPaise: Paise,
+      }),
+    )
+    .default([]),
   kotChanges: z.array(
     z.object({
       at: z.string(),

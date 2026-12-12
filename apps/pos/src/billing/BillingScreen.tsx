@@ -16,13 +16,20 @@ import {
   makeReceipt,
   unsentItems,
   type Cart,
+  type CartAction,
   type Channel,
   type Kot,
   type OrderPayload,
   type PaymentPart,
   type ShiftSummary,
 } from '@repo/pos-core';
-import { lookupCustomer, type StoredBill, type StoredShift } from '@repo/db';
+import {
+  lookupCustomer,
+  unredeemReward,
+  type Redeemed,
+  type StoredBill,
+  type StoredShift,
+} from '@repo/db';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { db } from '../lib/db.ts';
 import { ApproveDiscountDialog } from './ApproveDiscountDialog.tsx';
@@ -486,6 +493,50 @@ function Billing({
     });
   };
 
+  /** A loyalty reward's free item, on this bill at ₹0 (its recipe still comes out of stock). */
+  const addReward = (r: Redeemed): boolean => {
+    const item = menu.items.find((i) => i.id === r.reward.itemId);
+    if (!item) return false;
+    const size = item.variants.find((v) => v.available) ?? item.variants[0];
+    dispatch({
+      type: 'add',
+      line: {
+        itemId: item.id,
+        name: item.name,
+        ...(size ? { variant: { id: size.id, name: size.name } } : {}),
+        modifiers: [],
+        unitPaise: 0,
+        taxRateBp: item.taxRateBp,
+        note: 'Loyalty reward',
+        reward: { id: r.id, code: r.code },
+      },
+    });
+    return true;
+  };
+
+  /** Taking a free reward line off an unpaid bill gives the customer their code back. */
+  const cartDispatch = (action: CartAction) => {
+    const gone =
+      action.type === 'clear'
+        ? cart.lines
+        : action.type === 'remove' ||
+            (action.type === 'decrement' && cart.lines.find((l) => l.key === action.key)?.qty === 1)
+          ? cart.lines.filter((l) => l.key === action.key)
+          : [];
+    for (const l of gone) {
+      if (l.reward && (cart.sent?.[l.key] ?? 0) === 0) {
+        unredeemReward(db, l.reward.id, outletId).catch(() => {
+          toast({
+            title: `Couldn’t give code ${l.reward?.code ?? ''} back`,
+            description: 'Check the internet. The reward stays used until then.',
+            tone: 'danger',
+          });
+        });
+      }
+    }
+    dispatch(action);
+  };
+
   const addWithOptions = (item: MenuItem, choice: OptionsChoice) => {
     const base = choice.variant?.pricePaise ?? item.pricePaise;
     dispatch({
@@ -725,7 +776,7 @@ function Billing({
   const panel = (className: string, showTitle = true) => (
     <BillPanel
       cart={cart}
-      dispatch={dispatch}
+      dispatch={cartDispatch}
       totals={totals}
       count={count}
       {...(takesPayments ? { onPay: startPay } : {})}
@@ -1027,7 +1078,7 @@ function Billing({
         }}
         onRemove={() => {
           if (lineKeyOpen && (cart.sent?.[lineKeyOpen] ?? 0) > 0) openTakeOff(lineKeyOpen);
-          else if (lineKeyOpen) dispatch({ type: 'remove', key: lineKeyOpen });
+          else if (lineKeyOpen) cartDispatch({ type: 'remove', key: lineKeyOpen });
           setLineKeyOpen(undefined);
         }}
       />
@@ -1081,7 +1132,15 @@ function Billing({
         onClose={() => {
           setPaying(false);
         }}
-        onPaid={(p, extras) => void paid(p, extras)}
+        onPaid={(p, extras) => {
+          paid(p, extras).catch((e: unknown) => {
+            toast({
+              title: 'Couldn’t save the bill',
+              description: e instanceof Error ? e.message : '',
+              tone: 'danger',
+            });
+          });
+        }}
         {...(count > 1 && heldAdvance === 0
           ? {
               onSplit: () => {
@@ -1125,6 +1184,7 @@ function Billing({
           outletId={outletId}
           waiting={stamps.waiting}
           failed={stamps.failed}
+          onReward={addReward}
           onClose={() => {
             setStampsOpen(false);
           }}

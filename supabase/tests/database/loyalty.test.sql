@@ -113,7 +113,7 @@ select is((public.loyalty_apply(jsonb_build_object(
 select is((public.loyalty_apply(jsonb_build_object(
   'stampId', (select v -> 'stamp' ->> 'id' from t where k = 'claim'), 'version', 0, 'status', 'approved', 'count', 1,
   'next', '{}'::jsonb))) ->> 'repeat', 'true', 'deciding the same stamp again changes nothing');
-insert into t select 'code', to_jsonb((select code from public.loyalty_rewards limit 1));
+insert into t select 'code', to_jsonb((select code from public.loyalty_rewards where org_id = 'a1000000-0000-0000-0000-000000000000' limit 1));
 reset role;
 
 -- Riya sees her own card and reward; the other customer sees nothing of hers.

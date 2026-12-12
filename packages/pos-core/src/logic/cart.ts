@@ -32,6 +32,8 @@ export interface CartLine {
   /** For whoever makes it: "less sugar", "no ice". */
   note?: string;
   discount?: Discount;
+  /** A loyalty reward given free: always its own ₹0 line of one, linked to the reward. */
+  reward?: { id: string; code: string };
 }
 
 export interface BillDiscount {
@@ -103,12 +105,15 @@ export type CartAction =
   | { type: 'billDiscount'; value: BillDiscount | null }
   | { type: 'discountApproval'; approver: Approver | null };
 
-export function lineKey(line: Pick<CartLine, 'itemId' | 'variant' | 'modifiers'>): string {
+export function lineKey(
+  line: Pick<CartLine, 'itemId' | 'variant' | 'modifiers' | 'reward'>,
+): string {
   const mods = line.modifiers
     .map((m) => m.id)
     .sort()
     .join('+');
-  return [line.itemId, line.variant?.id ?? '', mods].join('|');
+  const key = [line.itemId, line.variant?.id ?? '', mods].join('|');
+  return line.reward ? `${key}|reward:${line.reward.id}` : key;
 }
 
 export function cartReducer(cart: Cart, action: CartAction): Cart {
@@ -117,6 +122,11 @@ export function cartReducer(cart: Cart, action: CartAction): Cart {
       const key = lineKey(action.line);
       const qty = action.qty ?? 1;
       const existing = cart.lines.some((l) => l.key === key);
+      // A reward is one free item, once.
+      if (action.line.reward) {
+        if (existing) return cart;
+        return { ...cart, lines: [...cart.lines, { ...action.line, unitPaise: 0, key, qty: 1 }] };
+      }
       return {
         ...cart,
         lines: existing
@@ -127,7 +137,9 @@ export function cartReducer(cart: Cart, action: CartAction): Cart {
     case 'increment':
       return {
         ...cart,
-        lines: cart.lines.map((l) => (l.key === action.key ? { ...l, qty: l.qty + 1 } : l)),
+        lines: cart.lines.map((l) =>
+          l.key === action.key && !l.reward ? { ...l, qty: l.qty + 1 } : l,
+        ),
       };
     case 'decrement': {
       // What the kitchen has a ticket for comes off only through a KOT change.

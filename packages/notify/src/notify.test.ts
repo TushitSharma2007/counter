@@ -126,6 +126,16 @@ describe('the summary', () => {
     expect(quiet?.rows).toHaveLength(3);
   });
 
+  it('counts free loyalty rewards given, only when there were any', () => {
+    const also = (s: typeof day) =>
+      layoutSummary(s).sections.find((x) => x.heading === 'Also')?.rows ?? [];
+    expect(also(day).some((r) => r.label === 'Free rewards given')).toBe(false);
+    expect(also({ ...day, rewards: 3 })).toContainEqual({
+      label: 'Free rewards given',
+      value: '3',
+    });
+  });
+
   it('says so on a day with no bills', () => {
     expect(layoutSummary({ ...day, bills: 0, salesPaise: 0 }).headline).toBe('No bills this day');
   });

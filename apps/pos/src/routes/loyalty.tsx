@@ -2,6 +2,7 @@ import { brand } from '@repo/config/brand';
 import {
   addStampPoint,
   fetchLoyaltySetup,
+  fetchMenu,
   getMe,
   listManagedOutlets,
   saveLoyaltyProgram,
@@ -20,6 +21,7 @@ import { useState } from 'react';
 import { db } from '../lib/db.ts';
 import { loadDevice } from '../lib/device.ts';
 import { requireBackOffice } from '../lib/subscription.ts';
+import { RewardsLog } from '../loyalty/RewardsLog.tsx';
 import { TagDialog } from '../loyalty/TagDialog.tsx';
 
 // Imprint inside Counter: the owner sets up the card (how many stamps, what reward, how stamps
@@ -42,22 +44,30 @@ const MODES: { value: StampMode; label: string }[] = [
 interface Draft {
   cardName: string;
   stamps: string;
-  reward: string;
+  /** The free item, from the menu (its recipe comes out of stock when given). */
+  rewardItemId: string;
   validDays: string;
   mode: StampMode;
   minutes: string;
 }
 
-function draftFrom(setup: LoyaltySetup): Draft {
+interface MenuPick {
+  id: string;
+  name: string;
+}
+
+function draftFrom(setup: LoyaltySetup, items: MenuPick[]): Draft {
   const tier = setup.program?.tiers.at(-1);
   const reward = tier?.reward;
+  const named = reward && (reward.kind === 'free_item' || reward.kind === 'bogo') ? reward : null;
+  // Cards set up before the reward was a menu item: find it by name.
+  const itemId =
+    named?.itemId ??
+    items.find((i) => i.name.toLowerCase() === (named?.name ?? 'cold coffee').toLowerCase())?.id;
   return {
     cardName: setup.program?.design.cardName ?? 'Coffee card',
     stamps: String(tier?.at ?? 9),
-    reward:
-      reward && (reward.kind === 'free_item' || reward.kind === 'bogo')
-        ? reward.name
-        : 'Cold Coffee',
+    rewardItemId: itemId ?? '',
     validDays: String(tier?.validDays ?? 30),
     mode: setup.stampMode,
     minutes: String(setup.billMatchMinutes),
@@ -85,6 +95,14 @@ function LoyaltyPage() {
   };
   const outletName = (id: string) => outlets.data?.find((o) => o.id === id)?.name ?? '';
   const slug = setup.data?.slug;
+  const menu = useQuery({
+    queryKey: ['loyalty-menu', orgId],
+    enabled: orgId !== undefined,
+    queryFn: () => fetchMenu(db, { orgId: orgId ?? '' }),
+  });
+  const items: MenuPick[] = (menu.data?.items ?? [])
+    .map((i) => ({ id: i.id, name: i.name }))
+    .sort((a, b) => a.name.localeCompare(b.name));
 
   return (
     <div className="flex min-h-dvh flex-col bg-canvas">
@@ -112,15 +130,17 @@ function LoyaltyPage() {
       </header>
 
       <main className="mx-auto flex w-full max-w-3xl flex-col gap-10 px-4 py-6">
-        {setup.data && orgId ? (
+        {setup.data && orgId && menu.data ? (
           <>
             <ProgramForm
               key={JSON.stringify(setup.data.program ?? null) + setup.data.stampMode}
               orgId={orgId}
               setup={setup.data}
+              items={items}
               canEdit={isOwner}
               onSaved={refresh}
             />
+            {setup.data.program ? <RewardsLog orgId={orgId} /> : null}
             {setup.data.program ? (
               <OutletStamps
                 key={JSON.stringify(setup.data.outletStamps)}
@@ -159,15 +179,18 @@ function LoyaltyPage() {
 function ProgramForm({
   orgId,
   setup,
+  items,
   canEdit,
   onSaved,
 }: {
   orgId: string;
   setup: LoyaltySetup;
+  items: MenuPick[];
   canEdit: boolean;
   onSaved: () => void;
 }) {
-  const [d, setD] = useState<Draft>(() => draftFrom(setup));
+  const [d, setD] = useState<Draft>(() => draftFrom(setup, items));
+  const rewardItem = items.find((i) => i.id === d.rewardItemId);
   const [busy, setBusy] = useState(false);
   const stamps = Number(d.stamps);
   const minutes = Number(d.minutes);
@@ -179,10 +202,11 @@ function ProgramForm({
     Number.isInteger(stamps) &&
     stamps >= 3 &&
     stamps <= 20 &&
-    d.reward.trim() !== '' &&
+    rewardItem !== undefined &&
     Number(d.validDays) >= 1;
 
   const save = async () => {
+    if (!rewardItem) return;
     setBusy(true);
     try {
       const base = setup.program ?? TEMPLATES.classic;
@@ -192,7 +216,7 @@ function ProgramForm({
         tiers: [
           {
             at: stamps,
-            reward: { kind: 'free_item', name: d.reward.trim() },
+            reward: { kind: 'free_item', name: rewardItem.name, itemId: rewardItem.id },
             validDays: Number(d.validDays),
             resetsCard: true,
           },
@@ -247,13 +271,16 @@ function ProgramForm({
             setD({ ...d, stamps: e.target.value.replace(/\D/g, '') });
           }}
         />
-        <Input
+        <Select
           label="Reward: a free…"
-          value={d.reward}
-          maxLength={40}
+          value={d.rewardItemId}
           disabled={!canEdit}
+          options={[
+            ...(d.rewardItemId ? [] : [{ value: '', label: 'Pick from the menu' }]),
+            ...items.map((i) => ({ value: i.id, label: i.name })),
+          ]}
           onChange={(e) => {
-            setD({ ...d, reward: e.target.value });
+            setD({ ...d, rewardItemId: e.target.value });
           }}
         />
         <Input

@@ -64,6 +64,8 @@ export function repriced(lines: CartLine[], menu: Menu): CartLine[] {
     Object.values(menu.modifierGroups).flatMap((g) => g.options.map((m) => [m.id, m.pricePaise])),
   );
   return lines.map((line) => {
+    // A loyalty reward stays free whatever the price list.
+    if (line.reward) return line;
     const item = menu.items.find((i) => i.id === line.itemId);
     const size = line.variant;
     const base = size

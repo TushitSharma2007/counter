@@ -1,4 +1,4 @@
-import { decideStamp, redeemReward, type WaitingStamp } from '@repo/db';
+import { decideStamp, redeemReward, type Redeemed, type WaitingStamp } from '@repo/db';
 import { Button, Input, Sheet, SheetContent, toast } from '@repo/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -17,6 +17,7 @@ export function StampsSheet({
   outletId,
   waiting,
   failed,
+  onReward,
   onClose,
 }: {
   open: boolean;
@@ -24,6 +25,8 @@ export function StampsSheet({
   outletId: string;
   waiting: WaitingStamp[];
   failed: boolean;
+  /** A code was taken: put the free item on the bill. True when it went on. */
+  onReward: (r: Redeemed) => boolean;
   onClose: () => void;
 }) {
   const client = useQueryClient();
@@ -58,12 +61,14 @@ export function StampsSheet({
     setRedeeming(true);
     try {
       const r = await redeemReward(db, { orgId, outletId, code });
+      const onBill = onReward(r);
       toast({
-        title: `${r.title}: give it now`,
+        title: onBill ? `${r.title} is on the bill at ₹0` : `${r.title}: give it now`,
         ...(r.customer ? { description: `For ${r.customer}` } : {}),
         tone: 'success',
       });
       setCode('');
+      if (onBill) onClose();
     } catch (e) {
       toast({ title: e instanceof Error ? e.message : 'Couldn’t use that code.', tone: 'danger' });
     } finally {

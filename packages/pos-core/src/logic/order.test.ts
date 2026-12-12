@@ -144,6 +144,30 @@ describe('buildOrder', () => {
     ).toThrow(RangeError);
     expect(() => buildOrder({ ...base, payments: [] })).toThrow(RangeError);
   });
+
+  it('takes a free loyalty reward on its own with no payment, and keeps its reward', () => {
+    const free = cartReducer(EMPTY_CART, {
+      type: 'add',
+      line: {
+        itemId: 'cc',
+        name: 'Cold Coffee',
+        modifiers: [],
+        unitPaise: 14_900,
+        taxRateBp: 500,
+        note: 'Loyalty reward',
+        reward: { id: 'reward-1', code: 'ABC234' },
+      },
+    });
+    const bill = buildOrder({
+      ...base,
+      cart: free,
+      totals: computeBill(free.lines),
+      payments: [],
+    });
+    expect(bill.totals.totalPaise).toBe(0);
+    expect(bill.payments).toEqual([]);
+    expect(bill.lines[0]).toMatchObject({ unitPaise: 0, rewardId: 'reward-1' });
+  });
 });
 
 describe('draftBill', () => {

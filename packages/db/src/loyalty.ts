@@ -82,7 +82,11 @@ export async function decideStamp(
 }
 
 export const Redeemed = z.object({
+  id: z.string(),
+  code: z.string(),
   title: z.string(),
+  /** The menu item to put on the bill at ₹0, when the owner picked one. */
+  reward: z.object({ kind: z.string(), itemId: z.string().optional() }).loose(),
   customer: z.string().nullable(),
 });
 export type Redeemed = z.infer<typeof Redeemed>;
@@ -99,6 +103,49 @@ export async function redeemReward(
   });
   if (error) throw new FriendlyError(error.message);
   return Redeemed.parse(data);
+}
+
+/** The free line came off a bill that wasn't paid: the code works again. */
+export async function unredeemReward(db: Db, rewardId: string, outletId: string): Promise<void> {
+  const { error } = await db.rpc('loyalty_unredeem', { p_reward: rewardId, p_outlet: outletId });
+  if (error) throw new FriendlyError(error.message);
+}
+
+export const RewardLog = z.object({
+  earned: z.number(),
+  used: z.number(),
+  waiting: z.number(),
+  expired: z.number(),
+  rows: z.array(
+    z.object({
+      id: z.string(),
+      title: z.string(),
+      status: z.enum(['available', 'redeemed', 'expired']),
+      customer: z.string(),
+      phone: z.string(),
+      outlet: z.string().nullable(),
+      unlockedAt: z.string(),
+      expiresAt: z.string().nullable(),
+      redeemedAt: z.string().nullable(),
+      redeemedBy: z.string().nullable(),
+      billNumber: z.string().nullable(),
+    }),
+  ),
+});
+export type RewardLog = z.infer<typeof RewardLog>;
+
+/** Rewards earned in the dates (IST), newest first, and what became of each. */
+export async function fetchRewardLog(
+  db: Db,
+  p: { orgId: string; from: string; to: string },
+): Promise<RewardLog> {
+  const { data, error } = await db.rpc('loyalty_reward_log', {
+    p_org: p.orgId,
+    p_from: p.from,
+    p_to: p.to,
+  });
+  if (error) throw error;
+  return RewardLog.parse(data);
 }
 
 // ---------------------------------------------------------------------------------------------
