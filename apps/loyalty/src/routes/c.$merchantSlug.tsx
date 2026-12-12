@@ -1,16 +1,190 @@
-import { createFileRoute } from '@tanstack/react-router';
+import { rewardTitle } from '@repo/loyalty-core/titles';
+import { createFileRoute, useNavigate } from '@tanstack/react-router';
+import { useEffect, useRef, useState } from 'react';
+import { StampCard, type CardDesign } from '../card/StampCard.tsx';
+import { fetchCard, problem, type CardView } from '../lib/api.ts';
 
-// The customer's card: the first route, held to the 120 KB gzipped JS budget (scripts/check-bundle-size.js).
+// The customer's card: the first route, held to the 120 KB gzipped JS budget
+// (scripts/check-bundle-size.js). No form library, no schema library, no query library.
+
+interface Search {
+  /** Stamps just added by a tap: they arrive with the animation. */
+  added?: number;
+}
+
 export const Route = createFileRoute('/c/$merchantSlug')({
-  component: Card,
+  validateSearch: (s: Record<string, unknown>): Search => {
+    const added = Number(s.added);
+    return Number.isInteger(added) && added > 0 && added < 20 ? { added } : {};
+  },
+  component: CardPage,
 });
 
-function Card() {
+const DESIGN: CardDesign = {
+  cardName: 'Loyalty card',
+  bgColor: '#fffdf9',
+  inkColor: '#2c4a7c',
+  stampIcon: 'cup',
+  slotsShape: 'circle',
+};
+const WAIT_MS = 4_000;
+
+const day = new Intl.DateTimeFormat('en-IN', {
+  day: 'numeric',
+  month: 'short',
+  timeZone: 'Asia/Kolkata',
+});
+
+function CardPage() {
   const { merchantSlug } = Route.useParams();
+  const { added } = Route.useSearch();
+  const navigate = useNavigate();
+  const [view, setView] = useState<CardView | null | undefined>();
+  const [error, setError] = useState('');
+  const [arriving, setArriving] = useState(added ?? 0);
+  const [note, setNote] = useState('');
+
+  const shown = useRef<CardView | null | undefined>(undefined);
+
+  // Load the card, and while a stamp waits for the counter, look again every few seconds.
+  const waiting = Boolean(view?.pending);
+  useEffect(() => {
+    let live = true;
+    const look = () => {
+      fetchCard(merchantSlug)
+        .then((next) => {
+          if (!live) return;
+          const prev = shown.current;
+          // A waiting stamp was decided at the counter: stamp it in, or say it wasn't approved.
+          if (prev?.pending && next && !next.pending) {
+            const gained = (next.card?.lifetimeStamps ?? 0) - (prev.card?.lifetimeStamps ?? 0);
+            if (gained > 0) setArriving(gained);
+            else
+              setNote('The counter didn’t approve that stamp. Ask them if you think it’s wrong.');
+          }
+          shown.current = next;
+          setView(next);
+          setError('');
+        })
+        .catch((e: unknown) => {
+          if (live) setError(problem(e));
+        });
+    };
+    if (shown.current === undefined || waiting) look();
+    const timer = waiting ? window.setInterval(look, WAIT_MS) : undefined;
+    return () => {
+      live = false;
+      window.clearInterval(timer);
+    };
+  }, [merchantSlug, waiting]);
+
+  if (view === undefined) {
+    return (
+      <Page>
+        <p className="text-ink-2">{error || 'Opening your card…'}</p>
+      </Page>
+    );
+  }
+  if (view === null) {
+    return (
+      <Page>
+        <h1 className="text-xl font-semibold">We can’t find this café</h1>
+        <p className="mt-1 text-ink-2">Check the link, or tap the stamp at the counter again.</p>
+      </Page>
+    );
+  }
+
+  const program = view.program;
+  const design: CardDesign = { ...DESIGN, ...(program?.design ?? {}) };
+  const tiers = program?.tiers ?? [];
+  const slots = Math.max(1, ...tiers.map((t) => t.at));
+  const stamps = view.card?.stamps ?? 0;
+  const next = tiers.find((t) => t.at > stamps);
+
   return (
-    <main className="p-6">
-      <h1>{merchantSlug}</h1>
-      <p>Your card will show here.</p>
+    <Page>
+      <header>
+        <h1 className="font-display text-2xl font-semibold">{view.merchant.name}</h1>
+        {view.me ? <p className="text-ink-2">{view.me.name}</p> : null}
+      </header>
+
+      <StampCard
+        design={design}
+        slots={slots}
+        filled={stamps}
+        arriving={arriving}
+        onArrived={() => {
+          setArriving(0);
+          // A refresh or the back button never plays it again.
+          void navigate({ to: '.', search: {}, replace: true });
+        }}
+      />
+
+      <p className="num text-lg font-medium" aria-live="polite">
+        {!view.card
+          ? 'Tap the stamp at the counter to collect your first stamp.'
+          : next
+            ? `${String(next.at - stamps)} more for ${rewardTitle(next.reward).replace(/^Free /, 'a free ')}`
+            : 'Your card is full. Your reward is below.'}
+      </p>
+
+      {view.pending ? (
+        <div role="status" className="rounded-md border border-line bg-surface p-4">
+          <p className="font-medium">Waiting for the counter</p>
+          <p className="mt-1 text-ink-2">
+            Your stamp shows here as soon as they approve it. Keep this page open.
+          </p>
+        </div>
+      ) : null}
+      {note ? (
+        <p role="status" className="text-ink-2">
+          {note}
+        </p>
+      ) : null}
+      {error ? (
+        <p role="alert" className="text-danger">
+          {error}
+        </p>
+      ) : null}
+
+      {view.rewards.length > 0 ? (
+        <section aria-labelledby="rewards" className="flex flex-col gap-3">
+          <h2 id="rewards" className="text-lg font-semibold">
+            Your rewards
+          </h2>
+          {view.rewards.map((r) => (
+            <div key={r.id} className="rounded-md border border-line bg-surface p-4">
+              <p className="font-medium">{r.title}</p>
+              <p
+                className="num mt-2 font-display text-3xl tracking-[0.2em]"
+                aria-label={`Code ${r.code}`}
+              >
+                {r.code}
+              </p>
+              <p className="mt-1 text-sm text-ink-2">
+                Show this code at the counter.
+                {r.expiresAt ? ` Use it by ${day.format(new Date(r.expiresAt))}.` : ''}
+              </p>
+            </div>
+          ))}
+        </section>
+      ) : null}
+
+      {view.merchant.outlets.length > 0 ? (
+        <footer className="mt-auto border-t border-line pt-4 text-sm text-ink-2">
+          {view.merchant.outlets
+            .map((o) => [o.name, o.city].filter(Boolean).join(', '))
+            .join(' · ')}
+        </footer>
+      ) : null}
+    </Page>
+  );
+}
+
+function Page({ children }: { children: React.ReactNode }) {
+  return (
+    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-5 bg-canvas px-5 py-8 text-ink">
+      {children}
     </main>
   );
 }

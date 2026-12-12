@@ -50,6 +50,8 @@ import { feedbackUrl } from './share.ts';
 import { showCustomer, type CustomerView } from '../customer/screen.ts';
 import { collectAt } from './collect-at.ts';
 import { DuesSheet } from './DuesSheet.tsx';
+import { useStampQueue } from '../loyalty/queue.ts';
+import { StampsSheet } from '../loyalty/StampsSheet.tsx';
 import { useBilling } from './state.ts';
 import { KotSlip } from '../kitchen/KotSlip.tsx';
 import { KitchenChangeDialog, type KitchenChange } from './KitchenChangeDialog.tsx';
@@ -136,6 +138,7 @@ function Billing({
   keepsDrawer = false,
   takesPayments = true,
   onOpenLive,
+  outletId,
   menu,
 }: BillingScreenProps & { menu: Menu }) {
   const context = menu.billing;
@@ -193,6 +196,8 @@ function Billing({
   const heldAdvance = onScreen?.advancePaise ?? 0;
   const [advanceOpen, setAdvanceOpen] = useState(false);
   const [duesOpen, setDuesOpen] = useState(false);
+  const [stampsOpen, setStampsOpen] = useState(false);
+  const stamps = useStampQueue(menu.orgId, outletId);
   const [runningOpen, setRunningOpen] = useState(false);
   const [change, setChange] = useState<KitchenChange>();
   const drawer = useDrawer({
@@ -924,6 +929,14 @@ function Billing({
               },
             }
           : {})}
+        {...(stamps.on && takesPayments
+          ? {
+              onOpenStamps: () => {
+                setStampsOpen(true);
+              },
+              stampsWaiting: stamps.waiting.length,
+            }
+          : {})}
         {...(drawer.status === 'open'
           ? {
               onOpenDrawer: () => {
@@ -1105,6 +1118,18 @@ function Billing({
         }}
         onPaid={(parts) => void paidSplit(parts)}
       />
+      {stamps.on ? (
+        <StampsSheet
+          open={stampsOpen}
+          orgId={menu.orgId}
+          outletId={outletId}
+          waiting={stamps.waiting}
+          failed={stamps.failed}
+          onClose={() => {
+            setStampsOpen(false);
+          }}
+        />
+      ) : null}
       {context ? (
         <DuesSheet
           open={duesOpen}

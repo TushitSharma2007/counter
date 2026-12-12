@@ -39,7 +39,20 @@ The stamp is a branding piece. It should look like a café rubber stamp, a coast
 
 ## 3. Programming the tags
 
-### 3.1 NTAG213/215 (pilot): with your ESP32
+### 3.1 NTAG213/215 (pilot): from a phone, with NFC Tools (tested 12 Dec 2026)
+
+NFC Tools on **iPhone or Android** has **Other → Advanced NFC commands**, which sends raw NTAG commands. That is enough to write a full pilot tag: no ESP32 or reader needed.
+
+1. Make the tag's link: `https://<stamp-domain>/s/<stampPointId>?t=<token>&m=00000000000000x000000`.
+2. On the PC: `pnpm nfc:commands --url "<that link>" [--password <8 hex> --pack <4 hex>]`. It prints a check command and one comma-separated line of writes (logic: `packages/loyalty-core/src/logic/ntag.ts`).
+3. In NFC Tools, send the check command (`3029` for NTAG213). A factory-fresh tag answers `04 00 00 FF 00 05 00 00 …`. Anything else: stop.
+4. Paste the line of writes into **Data** and press **Send command**, holding the tag still. Every write answers `0A`.
+5. Tap the tag with a phone: the link ends `m=<14 hex UID>x<6 hex counter>`, and the counter goes up on every tap.
+6. With `--password`, the last write switches protection on: from then on the tag can only be rewritten after `1B<password>` (the tool adds it with `--current-password`). Keep each tag's password outside the repo.
+
+Tested on an iPhone with NTAG213 stickers: all writes answered `0A`, and the counter went up on every tap.
+
+### 3.1b NTAG213/215 (pilot): with your ESP32
 **Quick test only (any phone):** with NFC Tools on iPhone, go to Write → Add a record → URL, write any link, lock the screen, unlock, and tap. A banner should appear. This proves the tag works, but it **can't** turn on the tap counter.
 
 **Real pilot tag (turns on the UID + counter mirror):**

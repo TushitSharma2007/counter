@@ -15,6 +15,12 @@ export interface LiteConfig {
   publishableKey: string;
   /** Where the session is kept in this browser. */
   storageKey?: string;
+  /**
+   * Keep only the refresh token, in a cookie our own server sets (the loyalty site's /session):
+   * Safari keeps it past 7 days without a visit, where it deletes localStorage. The session
+   * itself then lives in memory, and the first call each visit restores it from the cookie.
+   */
+  cookieSession?: string;
 }
 
 /** A request the server refused, with words to show (never a raw code). */
@@ -41,7 +47,20 @@ export function createLite(config: LiteConfig) {
   const storageKey = config.storageKey ?? 'imprint.session';
   let refreshing: Promise<LiteSession> | null = null;
 
+  let memory: LiteSession | null = null;
+  // Cookie mode: undefined until the cookie has been read once this visit.
+  let restoring: Promise<LiteSession | null> | undefined;
+  const keep = (s: LiteSession | null) => {
+    if (!config.cookieSession) return;
+    void fetch(config.cookieSession, {
+      method: s ? 'POST' : 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      ...(s ? { body: JSON.stringify({ refreshToken: s.refreshToken }) } : {}),
+    }).catch(() => undefined);
+  };
+
   const read = (): LiteSession | null => {
+    if (config.cookieSession) return memory;
     try {
       const raw = localStorage.getItem(storageKey);
       return raw ? (JSON.parse(raw) as LiteSession) : null;
@@ -50,6 +69,11 @@ export function createLite(config: LiteConfig) {
     }
   };
   const write = (s: LiteSession | null) => {
+    if (config.cookieSession) {
+      memory = s;
+      keep(s);
+      return;
+    }
     try {
       if (s) localStorage.setItem(storageKey, JSON.stringify(s));
       else localStorage.removeItem(storageKey);
@@ -114,8 +138,30 @@ export function createLite(config: LiteConfig) {
     return next;
   }
 
+  /** Cookie mode, once a visit: the refresh token from the cookie, swapped for a fresh session. */
+  function restore(): Promise<LiteSession | null> {
+    const from = config.cookieSession ?? '';
+    restoring ??= fetch(from, { headers: { 'Cache-Control': 'no-store' } })
+      .then(async (res) => {
+        if (res.status !== 200) return null;
+        const { refreshToken } = (await res.json()) as { refreshToken: string };
+        return refresh({ accessToken: '', refreshToken, expiresAt: 0, userId: '' });
+      })
+      .catch((e: unknown) => {
+        // A refresh token the server no longer knows: start over. Offline: try again next call.
+        if (e instanceof LiteError && e.status >= 400 && e.status < 500) {
+          write(null);
+          return null;
+        }
+        restoring = undefined;
+        throw e;
+      });
+    return restoring;
+  }
+
   /** The current session, refreshed if it is about to expire; null when never signed in. */
   async function session(): Promise<LiteSession | null> {
+    if (config.cookieSession && !memory) return restore();
     const s = read();
     if (!s) return null;
     if (s.expiresAt - 60 > Date.now() / 1000) return s;

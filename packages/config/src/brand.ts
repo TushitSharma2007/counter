@@ -11,8 +11,10 @@ export const brand = {
   /**
    * Origin used ONLY for NFC tag and QR links (`/s/…` and `/q/…`).
    * It is written into physical tags, so once real tags exist it must never change.
-   * Placeholder until the short domain is bought (`.invalid` can never resolve).
+   * Pilot (12 Dec 2026): the loyalty site's own workers.dev address. Pilot tags keep a write
+   * password (loyalty_stamp_points.tag_password), so they can be rewritten once the short
+   * domain is bought; after that, it must never change.
    */
-  stampLinkOrigin: 'https://stamp.invalid',
+  stampLinkOrigin: 'https://imprint-card.acceleron-ai-worker.workers.dev',
   support,
 } as const;

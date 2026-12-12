@@ -8,6 +8,7 @@ import {
   PauseCircle,
   ReceiptText,
   Search,
+  Stamp,
   Wallet,
   X,
   type LucideIcon,
@@ -38,6 +39,9 @@ export interface TopBarProps {
   onOpenDrawer?: () => void;
   /** Customers paying back what they owe. */
   onOpenDues?: () => void;
+  /** Loyalty stamps waiting for the counter, where the business runs a card. */
+  onOpenStamps?: () => void;
+  stampsWaiting?: number;
   /** Settings of this device: the customer's screen, the paper. */
   onOpenCounter?: () => void;
   staff: { id: string; name: string; role: string };
@@ -63,6 +67,8 @@ export function TopBar({
   onOpenLive,
   onOpenDrawer,
   onOpenDues,
+  onOpenStamps,
+  stampsWaiting = 0,
   onOpenCounter,
   staff,
   endAction,
@@ -112,7 +118,7 @@ export function TopBar({
         )}
       </label>
 
-      <div className="ml-auto flex items-center gap-0 max-sm:w-full max-sm:justify-between sm:gap-1.5">
+      <div className="ml-auto flex items-center gap-0 max-sm:w-full max-sm:flex-wrap max-sm:justify-between sm:gap-1.5">
         <button
           type="button"
           onClick={sync.kick}
@@ -200,6 +206,30 @@ export function TopBar({
             </span>
           ) : null}
         </button>
+        {onOpenStamps ? (
+          <button
+            type="button"
+            onClick={onOpenStamps}
+            aria-label={
+              stampsWaiting > 0
+                ? `Loyalty stamps, ${String(stampsWaiting)} waiting`
+                : 'Loyalty stamps'
+            }
+            className={cx(
+              'flex h-11 items-center gap-2 rounded-md px-2.5 text-sm font-medium text-canvas/90 active:bg-canvas/10',
+              // Phones have no room to spare: there it shows only when someone is waiting.
+              stampsWaiting === 0 && 'max-sm:hidden',
+            )}
+          >
+            <Icon icon={Stamp} size={18} />
+            <span className="hidden 2xl:inline">Stamps</span>
+            {stampsWaiting > 0 ? (
+              <span className="num grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1 text-xs font-semibold text-on-accent">
+                {stampsWaiting}
+              </span>
+            ) : null}
+          </button>
+        ) : null}
         {onOpenDues ? (
           <button
             type="button"

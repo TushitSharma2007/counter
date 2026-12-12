@@ -9,12 +9,12 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit -p .",
     "test": "vitest run --passWithNoTests --dir src",
-    "size": "node scripts/check-bundle-size.js"
+    "size": "node scripts/check-bundle-size.js",
+    "deploy": "pnpm build && wrangler deploy"
   },
   "dependencies": {
     "@repo/config": "workspace:*",
     "@repo/ui": "workspace:*",
-    "@tanstack/react-query": "^5.105.3",
     "@tanstack/react-router": "^1.170.46",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -31,6 +31,7 @@
     "tailwindcss": "^4.3.4",
     "vite": "^8.3.5",
     "vite-plugin-pwa": "^2.0.0",
-    "workbox-window": "^7.4.1"
+    "workbox-window": "^7.4.1",
+    "wrangler": "^4.173.1"
   }
 }

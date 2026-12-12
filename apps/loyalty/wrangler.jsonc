@@ -1,0 +1,15 @@
+// Cloudflare Workers: hosts the loyalty card (Imprint). Deployed with
+//   pnpm --filter @repo/loyalty deploy
+// The worker answers /session (the sign-in cookie, worker/session.ts); everything else is the
+// built app, and unknown paths (/s/…, /c/…) serve index.html for the router.
+{
+  "name": "imprint-card",
+  "main": "./worker/index.ts",
+  "compatibility_date": "2025-09-01",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/session"],
+  },
+}

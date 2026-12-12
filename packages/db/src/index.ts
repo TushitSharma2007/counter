@@ -234,3 +234,19 @@ export {
   updateSheetsNow,
   type OutletSheets,
 } from './sheets.ts';
+export {
+  addStampPoint,
+  decideStamp,
+  fetchLoyaltySetup,
+  fetchStampQueue,
+  loyaltyIsOn,
+  redeemReward,
+  saveLoyaltyProgram,
+  setStampPointActive,
+  watchStampQueue,
+  type LoyaltySetup,
+  type Redeemed,
+  type StampMode,
+  type StampPoint,
+  type WaitingStamp,
+} from './loyalty.ts';

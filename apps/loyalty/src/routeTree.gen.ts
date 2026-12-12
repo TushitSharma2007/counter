@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as CMerchantSlugRouteImport } from './routes/c.$merchantSlug'
+import { Route as SPointIdRouteImport } from './routes/s.$pointId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -22,31 +23,40 @@ const CMerchantSlugRoute = CMerchantSlugRouteImport.update({
   path: '/c/$merchantSlug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SPointIdRoute = SPointIdRouteImport.update({
+  id: '/s/$pointId',
+  path: '/s/$pointId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/c/$merchantSlug': typeof CMerchantSlugRoute
+  '/s/$pointId': typeof SPointIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/c/$merchantSlug': typeof CMerchantSlugRoute
+  '/s/$pointId': typeof SPointIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/c/$merchantSlug': typeof CMerchantSlugRoute
+  '/s/$pointId': typeof SPointIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/c/$merchantSlug'
+  fullPaths: '/' | '/c/$merchantSlug' | '/s/$pointId'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/c/$merchantSlug'
-  id: '__root__' | '/' | '/c/$merchantSlug'
+  to: '/' | '/c/$merchantSlug' | '/s/$pointId'
+  id: '__root__' | '/' | '/c/$merchantSlug' | '/s/$pointId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   CMerchantSlugRoute: typeof CMerchantSlugRoute
+  SPointIdRoute: typeof SPointIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -65,12 +75,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CMerchantSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/s/$pointId': {
+      id: '/s/$pointId'
+      path: '/s/$pointId'
+      fullPath: '/s/$pointId'
+      preLoaderRoute: typeof SPointIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   CMerchantSlugRoute: CMerchantSlugRoute,
+  SPointIdRoute: SPointIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -619,14 +619,14 @@ isOneToOne: false
                   ]
                 },"loyalty_stamp_points": {
                   Row: {
-                    "created_at": string,"id": string,"is_active": boolean,"kind": string,"label": string,"last_counter": number | null,"org_id": string,"outlet_id": string,"tag_uid": string | null,"token": string
+                    "created_at": string,"id": string,"is_active": boolean,"kind": string,"label": string,"last_counter": number | null,"org_id": string,"outlet_id": string,"tag_password": string | null,"tag_uid": string | null,"token": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id"?: string,"is_active"?: boolean,"kind": string,"label": string,"last_counter"?: number | null,"org_id": string,"outlet_id": string,"tag_uid"?: string | null,"token": string
+                    "created_at"?: string,"id"?: string,"is_active"?: boolean,"kind": string,"label": string,"last_counter"?: number | null,"org_id": string,"outlet_id": string,"tag_password"?: string | null,"tag_uid"?: string | null,"token": string
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"is_active"?: boolean,"kind"?: string,"label"?: string,"last_counter"?: number | null,"org_id"?: string,"outlet_id"?: string,"tag_uid"?: string | null,"token"?: string
+                    "created_at"?: string,"id"?: string,"is_active"?: boolean,"kind"?: string,"label"?: string,"last_counter"?: number | null,"org_id"?: string,"outlet_id"?: string,"tag_password"?: string | null,"tag_uid"?: string | null,"token"?: string
                   }
                   Relationships: [
                     {
@@ -1617,6 +1617,9 @@ isOneToOne: false
                            },
 "due_list":
 { Args: { "p_limit"?: number,"p_offset"?: number,"p_org": string,"p_search"?: string }; Returns: Json
+                           },
+"ebill_for":
+{ Args: { "p_order": string }; Returns: Json
                            },
 "ensure_personal_device":
 { Args: { "p_install_id"?: string,"p_label": string,"p_outlet_id": string }; Returns: Json

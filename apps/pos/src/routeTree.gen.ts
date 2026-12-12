@@ -21,6 +21,7 @@ import { Route as InventoryRouteImport } from './routes/inventory'
 import { Route as KitchenRouteImport } from './routes/kitchen'
 import { Route as LogbookRouteImport } from './routes/logbook'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as LoyaltyRouteImport } from './routes/loyalty'
 import { Route as MenuRouteImport } from './routes/menu'
 import { Route as PairRouteImport } from './routes/pair'
 import { Route as PinRouteImport } from './routes/pin'
@@ -92,6 +93,11 @@ const LogbookRoute = LogbookRouteImport.update({
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoyaltyRoute = LoyaltyRouteImport.update({
+  id: '/loyalty',
+  path: '/loyalty',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MenuRoute = MenuRouteImport.update({
@@ -168,6 +174,7 @@ export interface FileRoutesByFullPath {
   '/kitchen': typeof KitchenRoute
   '/logbook': typeof LogbookRoute
   '/login': typeof LoginRoute
+  '/loyalty': typeof LoyaltyRoute
   '/menu': typeof MenuRoute
   '/pair': typeof PairRoute
   '/pin': typeof PinRoute
@@ -194,6 +201,7 @@ export interface FileRoutesByTo {
   '/kitchen': typeof KitchenRoute
   '/logbook': typeof LogbookRoute
   '/login': typeof LoginRoute
+  '/loyalty': typeof LoyaltyRoute
   '/menu': typeof MenuRoute
   '/pair': typeof PairRoute
   '/pin': typeof PinRoute
@@ -221,6 +229,7 @@ export interface FileRoutesById {
   '/kitchen': typeof KitchenRoute
   '/logbook': typeof LogbookRoute
   '/login': typeof LoginRoute
+  '/loyalty': typeof LoyaltyRoute
   '/menu': typeof MenuRoute
   '/pair': typeof PairRoute
   '/pin': typeof PinRoute
@@ -249,6 +258,7 @@ export interface FileRouteTypes {
     | '/kitchen'
     | '/logbook'
     | '/login'
+    | '/loyalty'
     | '/menu'
     | '/pair'
     | '/pin'
@@ -275,6 +285,7 @@ export interface FileRouteTypes {
     | '/kitchen'
     | '/logbook'
     | '/login'
+    | '/loyalty'
     | '/menu'
     | '/pair'
     | '/pin'
@@ -301,6 +312,7 @@ export interface FileRouteTypes {
     | '/kitchen'
     | '/logbook'
     | '/login'
+    | '/loyalty'
     | '/menu'
     | '/pair'
     | '/pin'
@@ -328,6 +340,7 @@ export interface RootRouteChildren {
   KitchenRoute: typeof KitchenRoute
   LogbookRoute: typeof LogbookRoute
   LoginRoute: typeof LoginRoute
+  LoyaltyRoute: typeof LoyaltyRoute
   MenuRoute: typeof MenuRoute
   PairRoute: typeof PairRoute
   PinRoute: typeof PinRoute
@@ -426,6 +439,13 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/loyalty': {
+      id: '/loyalty'
+      path: '/loyalty'
+      fullPath: '/loyalty'
+      preLoaderRoute: typeof LoyaltyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/menu': {
@@ -528,6 +548,7 @@ const rootRouteChildren: RootRouteChildren = {
   KitchenRoute: KitchenRoute,
   LogbookRoute: LogbookRoute,
   LoginRoute: LoginRoute,
+  LoyaltyRoute: LoyaltyRoute,
   MenuRoute: MenuRoute,
   PairRoute: PairRoute,
   PinRoute: PinRoute,

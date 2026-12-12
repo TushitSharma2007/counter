@@ -19,6 +19,7 @@ import {
   MessageSquareText,
   ReceiptText,
   Settings2,
+  Stamp,
   Star,
   Table2,
   Tablet,
@@ -318,6 +319,21 @@ function Home() {
               <p className="text-md font-semibold">Feedback</p>
               <p className="text-sm text-ink-2">
                 What customers said after scanning the QR on their bill
+              </p>
+            </div>
+            <Icon icon={ChevronRight} className="text-ink-2" />
+          </Link>
+          <Link
+            to="/loyalty"
+            className="mb-2 flex h-20 items-center gap-4 rounded-lg border border-line bg-surface px-4 active:bg-sunken"
+          >
+            <span className="grid size-11 place-items-center rounded-md bg-sunken text-ink-2">
+              <Icon icon={Stamp} size={22} />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="text-md font-semibold">Loyalty card</p>
+              <p className="text-sm text-ink-2">
+                Stamps on the customer’s phone from a tap at the counter; rewards
               </p>
             </div>
             <Icon icon={ChevronRight} className="text-ink-2" />

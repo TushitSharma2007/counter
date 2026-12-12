@@ -11,11 +11,20 @@ export default defineConfig({
   reporter: 'list',
   workers: 1, // the auth flow shares seeded staff (PIN lockout counters) across projects
   use: { baseURL: `http://localhost:${port}` },
-  webServer: {
-    command: `pnpm exec vite --mode e2e --port ${port} --strictPort`,
-    url: `http://localhost:${port}`,
-    reuseExistingServer: true,
-  },
+  webServer: [
+    {
+      command: `pnpm exec vite --mode e2e --port ${port} --strictPort`,
+      url: `http://localhost:${port}`,
+      reuseExistingServer: true,
+    },
+    {
+      // The loyalty card (apps/loyalty), for the stamp tests.
+      command: 'pnpm exec vite --mode e2e --port 5291 --strictPort',
+      cwd: '../loyalty',
+      url: 'http://localhost:5291',
+      reuseExistingServer: true,
+    },
+  ],
   projects: [
     {
       name: 'phone',
