@@ -24,7 +24,8 @@
     "db:test": "supabase test db",
     "db:types": "supabase gen types typescript --local --schema public > packages/types/db.ts",
     "hq": "pnpm --filter @repo/hq start",
-    "hq:local": "pnpm --filter @repo/hq local"
+    "hq:local": "pnpm --filter @repo/hq local",
+    "nfc:commands": "node --experimental-strip-types --no-warnings tools/nfc-provisioner/ntag-commands.mjs"
   },
   "devDependencies": {
     "@repo/config": "workspace:*",
