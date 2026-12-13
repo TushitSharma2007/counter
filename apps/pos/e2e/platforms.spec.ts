@@ -91,7 +91,7 @@ test('a Zomato order is billed at their prices, cooked, and checked against what
   // To the kitchen, with where it's from on the ticket; then picked up again at the same prices.
   await bill.getByRole('button', { name: 'KOT & Print' }).click();
   await expect.poll(lastSlip).toContain(`Zomato${orderId}`);
-  await page.getByRole('button', { name: /^Running/ }).click();
+  await page.getByRole('button', { name: 'Kitchen', exact: true }).click();
   const running = page.getByRole('dialog');
   await running
     .getByRole('button', { name: new RegExp(`Zomato ${orderId}`) })
@@ -114,7 +114,7 @@ test('a Zomato order is billed at their prices, cooked, and checked against what
   await page.screenshot({ path: shot('platform-saved', project) });
   await saved.getByRole('button', { name: 'New bill' }).click();
   // The next customer is an ordinary one.
-  await expect(bill.getByRole('radio', { name: 'Counter' })).toBeChecked();
+  await expect(bill.getByRole('radio', { name: 'Takeaway' })).toBeChecked();
 
   // The same ID again is pointed out.
   await page.getByRole('button', { name: /^Masala Chai,/ }).click();

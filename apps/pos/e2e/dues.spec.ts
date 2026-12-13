@@ -31,9 +31,11 @@ test('an advance order, a bill on due, the due paid back, and a payment correcte
   await expect(page.getByText('Advance order saved', { exact: true })).toBeVisible();
   await expect(bill.getByText('No items yet')).toBeVisible();
 
-  // It waits under Running; on the day it's picked up and the advance pays first.
-  await page.getByRole('button', { name: 'Running orders' }).click();
-  const running = page.getByRole('dialog', { name: 'Running orders' });
+  // It waits on the Kitchen board; on the day it's picked up and the advance pays first.
+  await page.getByRole('button', { name: 'Kitchen', exact: true }).click();
+  const running = page.getByRole('dialog', { name: 'Kitchen' });
+  await running.getByRole('radio', { name: /^Advance/ }).click();
+  await page.screenshot({ path: shot('kitchen-board-advance', project) });
   const order = running.getByRole('region', { name: 'Advance orders' }).getByRole('button', {
     name: /Ravi Verma/,
   });
@@ -85,7 +87,10 @@ test('an advance order, a bill on due, the due paid back, and a payment correcte
   // The first bill was paid by UPI, not cash: a manager corrects it.
   await page.getByRole('button', { name: /Bills/ }).click();
   const bills = page.getByRole('dialog', { name: 'Bills on this device' });
-  await bills.getByRole('button', { name: /1 × Veg Puff/ }).first().click();
+  await bills
+    .getByRole('button', { name: /1 × Veg Puff/ })
+    .first()
+    .click();
   await page.getByRole('button', { name: 'Change payment' }).click();
   const change = page.getByRole('dialog', { name: /Change payment on/ });
   await change.getByRole('radio', { name: 'UPI' }).click();

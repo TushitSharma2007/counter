@@ -13,7 +13,7 @@ test('a counter sends KOTs, changes one, the kitchen sees it live, and the bill 
   const table = `4${String(Date.now()).slice(-6)}`;
   const add = (item: string) => page.getByRole('button', { name: new RegExp(`^${item},`) }).click();
 
-  // The counter: a dine-in order sent to the kitchen, then parked under Running.
+  // The counter: a dine-in order sent to the kitchen, then parked on the Kitchen board.
   await registerTablet(page);
   await pinIn(page, 'Priya Sharma', '1357');
   await startDay(page);
@@ -27,9 +27,10 @@ test('a counter sends KOTs, changes one, the kitchen sees it live, and the bill 
   await expect(page.getByText('KOT 1 sent', { exact: true })).toBeVisible();
   await expect(bill.getByText('No items yet')).toBeVisible();
 
-  // Back on screen from Running: what was sent can't just be tapped off.
-  await page.getByRole('button', { name: 'Running orders' }).click();
-  const runningSheet = page.getByRole('dialog', { name: 'Running orders' });
+  // Back on screen from the Kitchen board: what was sent can't just be tapped off.
+  await page.getByRole('button', { name: 'Kitchen', exact: true }).click();
+  const runningSheet = page.getByRole('dialog', { name: 'Kitchen' });
+  await page.screenshot({ path: shot('kitchen-board', project) });
   await runningSheet.getByRole('button', { name: new RegExp(`Table ${table}`) }).click();
   await expect(bill.getByRole('heading', { name: `Table ${table} · KOT 1` })).toBeVisible();
   await expect(bill.getByText('2 sent')).toBeVisible();
@@ -64,7 +65,7 @@ test('a counter sends KOTs, changes one, the kitchen sees it live, and the bill 
   await expect(second).toContainText('Ready');
 
   // The counter picks the order up again and is paid: three puffs.
-  await page.getByRole('button', { name: 'Running orders' }).click();
+  await page.getByRole('button', { name: 'Kitchen', exact: true }).click();
   await runningSheet.getByRole('button', { name: new RegExp(`Table ${table}`) }).click();
   await bill.getByRole('button', { name: 'Pay ₹117' }).click();
   const pay = page.getByRole('dialog', { name: 'Take payment' });
@@ -73,7 +74,7 @@ test('a counter sends KOTs, changes one, the kitchen sees it live, and the bill 
   const paid = page.getByRole('dialog', { name: 'Bill paid' });
   await expect(paid).toContainText(/ARC-T\d+\/\d{4}\/000001/);
   await paid.getByRole('button', { name: 'New bill' }).click();
-  await page.getByRole('button', { name: 'Running orders' }).click();
+  await page.getByRole('button', { name: 'Kitchen', exact: true }).click();
   await expect(
     runningSheet.getByRole('button', { name: new RegExp(`Table ${table}`) }),
   ).toHaveCount(0);
@@ -86,7 +87,11 @@ test('a counter sends KOTs, changes one, the kitchen sees it live, and the bill 
   await expect(second).toContainText('Done');
 
   // A cashier looks at the kitchen from the counter, and goes back to billing.
-  await page.getByRole('button', { name: 'Kitchen live view' }).click();
+  await page.getByRole('button', { name: 'Kitchen', exact: true }).click();
+  await page
+    .getByRole('dialog', { name: 'Kitchen' })
+    .getByRole('button', { name: 'Kitchen screen' })
+    .click();
   await expect(page).toHaveURL(/\/kitchen$/);
   await page.getByRole('button', { name: 'Billing' }).click();
   await expect(page).toHaveURL(/\/counter$/);
@@ -135,9 +140,9 @@ test('the counter prints a bill before payment, a KOT with its slip, and a KOT a
   await expect.poll(async () => (await printed()).length).toBe(2);
   expect((await printed())[1]).toContain('Masala Chai');
 
-  // A lost slip: print it again from Running orders.
-  await page.getByRole('button', { name: 'Running orders' }).click();
-  const runningSheet = page.getByRole('dialog', { name: 'Running orders' });
+  // A lost slip: print it again from the Kitchen board.
+  await page.getByRole('button', { name: 'Kitchen', exact: true }).click();
+  const runningSheet = page.getByRole('dialog', { name: 'Kitchen' });
   await runningSheet.getByRole('button', { name: 'Print KOT 1 again' }).first().click();
   await expect.poll(async () => (await printed()).length).toBe(3);
 

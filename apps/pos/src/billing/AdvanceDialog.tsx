@@ -15,7 +15,6 @@ function istDate(days: number): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: IST }).format(d);
 }
 
-
 /** Takes the bill on screen as an order for a later day, with an advance. */
 export function AdvanceDialog({
   open,
@@ -86,7 +85,7 @@ function AdvanceBody({
   return (
     <DialogContent
       title="Advance order"
-      description={`For a later day. ${formatINR(totalPaise)} bill; it waits under Running until then.`}
+      description={`For a later day. ${formatINR(totalPaise)} bill; it waits under Kitchen until then.`}
       size="lg"
       footer={
         <Button

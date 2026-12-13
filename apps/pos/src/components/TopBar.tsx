@@ -3,7 +3,6 @@ import { Avatar, cx, Icon, SyncIndicator } from '@repo/ui';
 import {
   Armchair,
   ChefHat,
-  ClipboardList,
   CupSoda,
   HandCoins,
   PauseCircle,
@@ -29,13 +28,11 @@ export interface TopBarProps {
   searchRef: RefObject<HTMLInputElement | null>;
   heldCount: number;
   onOpenHeld: () => void;
-  /** With kitchen tickets on: orders sent to the kitchen and not paid yet, at this outlet. */
+  /** Orders not paid yet at this outlet (sent to the kitchen, saved, advance): the Kitchen board. */
   runningCount?: number;
   onOpenRunning?: () => void;
   /** The table map, at outlets with tables set up. */
   onOpenTables?: () => void;
-  /** The live kitchen view for this outlet. */
-  onOpenLive?: () => void;
   /** Cup counts and wasted cups, at outlets with cups set up. */
   onOpenCups?: () => void;
   /** Counter tablets: the day's cash drawer. */
@@ -67,7 +64,6 @@ export function TopBar({
   runningCount = 0,
   onOpenRunning,
   onOpenTables,
-  onOpenLive,
   onOpenCups,
   onOpenDrawer,
   onOpenDues,
@@ -184,27 +180,16 @@ export function TopBar({
           <button
             type="button"
             onClick={onOpenRunning}
-            aria-label="Running orders"
+            aria-label="Kitchen"
             className="flex h-11 items-center gap-2 rounded-md px-2.5 text-sm font-medium text-canvas/90 active:bg-canvas/10"
           >
-            <Icon icon={ClipboardList} size={18} />
-            <span className="hidden lg:inline">Running</span>
+            <Icon icon={ChefHat} size={18} />
+            <span className="hidden lg:inline">Kitchen</span>
             {runningCount > 0 ? (
               <span className="num grid h-5 min-w-5 place-items-center rounded-full bg-canvas px-1 text-xs font-semibold text-ink">
                 {runningCount}
               </span>
             ) : null}
-          </button>
-        ) : null}
-        {onOpenLive ? (
-          <button
-            type="button"
-            onClick={onOpenLive}
-            aria-label="Kitchen live view"
-            className="flex h-11 items-center gap-2 rounded-md px-2.5 text-sm font-medium text-canvas/90 active:bg-canvas/10"
-          >
-            <Icon icon={ChefHat} size={18} />
-            <span className="hidden 2xl:inline">Kitchen</span>
           </button>
         ) : null}
         <button

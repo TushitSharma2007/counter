@@ -24,7 +24,7 @@ export function Switch({ checked, onChange, label, text, disabled, className }: 
         onChange(!checked);
       }}
       className={cx(
-        'inline-flex h-12 items-center gap-2.5 text-sm font-medium disabled:opacity-40',
+        'inline-flex min-h-12 items-center gap-2.5 text-left text-sm font-medium disabled:opacity-40',
         className,
       )}
     >

@@ -52,7 +52,7 @@ test('a captain takes an order on a phone, it prints at the counter, and the cou
   await registerTablet(counter);
   await pinIn(counter, 'Priya Sharma', '1357');
   await startDay(counter);
-  await counter.getByRole('button', { name: 'Running orders' }).click();
+  await counter.getByRole('button', { name: 'Kitchen', exact: true }).click();
   await counter.getByRole('switch', { name: 'Print KOTs from other devices here' }).click();
   await counter.keyboard.press('Escape');
 

@@ -73,7 +73,7 @@ export interface Cart {
 
 export const EMPTY_CART: Cart = {
   lines: [],
-  orderType: 'counter',
+  orderType: 'takeaway',
   customerPhone: '',
   paymentMode: 'cash',
   table: '',
@@ -248,7 +248,7 @@ export function cartReducer(cart: Cart, action: CartAction): Cart {
 
 /** The next bill: the same kind of order, except that a platform order doesn't set the pattern. */
 function emptied(cart: Cart): Cart {
-  return { ...EMPTY_CART, orderType: cart.channel ? 'counter' : cart.orderType };
+  return { ...EMPTY_CART, orderType: cart.channel ? 'takeaway' : cart.orderType };
 }
 
 function sentQty(cart: Cart, key: string): number {

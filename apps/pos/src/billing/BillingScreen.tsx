@@ -840,7 +840,7 @@ function Billing({
           });
           setScreenKots([]);
           dispatch({ type: 'reset' });
-          toast({ title: 'Order parked', description: 'Find it under Running in the top bar.' });
+          toast({ title: 'Order parked', description: 'Find it under Kitchen in the top bar.' });
           return;
         }
         if (waitsOnTable) {
@@ -982,7 +982,6 @@ function Billing({
               },
             }
           : {})}
-        {...(kitchenOn && onOpenLive ? { onOpenLive } : {})}
         {...((cups.data?.cups.length ?? 0) > 0
           ? {
               onOpenCups: () => {
@@ -1254,7 +1253,7 @@ function Billing({
             if (drawer.status === 'open') drawer.refresh();
             toast({
               title: 'Advance order saved',
-              description: `Collect ${collectAt.format(new Date(advance.scheduledFor))}. Find it under Running.`,
+              description: `Collect ${collectAt.format(new Date(advance.scheduledFor))}. Find it under Kitchen.`,
               tone: 'success',
             });
           });
@@ -1340,6 +1339,8 @@ function Billing({
           />
           <RunningSheet
             open={runningOpen}
+            outletName={outletName}
+            {...(kitchenOn && onOpenLive ? { onOpenKitchenScreen: onOpenLive } : {})}
             entries={running.entries}
             currentId={cart.orderId}
             deviceId={device.id}
