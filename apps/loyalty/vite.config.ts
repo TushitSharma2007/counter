@@ -63,8 +63,15 @@ export default defineConfig({
       workbox: {
         // Customers' phones keep only the card offline. The merchant console and the counter
         // display (and the full Supabase client they share, the one large chunk) load when opened.
-        globIgnores: ['**/assets/merchant*', '**/assets/display*'],
-        maximumFileSizeToCacheInBytes: 350 * 1024,
+        manifestTransforms: [
+          (entries) =>
+            Promise.resolve({
+              manifest: entries.filter(
+                (e) => e.size < 300 * 1024 && !/assets\/(merchant|display)/.test(e.url),
+              ),
+              warnings: [],
+            }),
+        ],
       },
       manifest: {
         name: brand.loyalty.name,
