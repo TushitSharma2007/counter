@@ -53,6 +53,8 @@ import { OptionsDialog, type OptionsChoice } from './OptionsDialog.tsx';
 import { PayDialog, type PaidExtras } from './PayDialog.tsx';
 import { AdvanceDialog } from './AdvanceDialog.tsx';
 import { CounterSheet } from './CounterSheet.tsx';
+import { CupsSheet } from './CupsSheet.tsx';
+import { useOutletCups } from './cups.ts';
 import { feedbackUrl } from './share.ts';
 import { showCustomer, type CustomerView } from '../customer/screen.ts';
 import { collectAt } from './collect-at.ts';
@@ -220,6 +222,12 @@ function Billing({
   const [paidBill, setPaidBill] = useState<StoredBill>();
   const [splitting, setSplitting] = useState(false);
   const [counterOpen, setCounterOpen] = useState(false);
+  const [cupsOpen, setCupsOpen] = useState(false);
+  const cupDevice = useMemo(
+    () => ({ deviceId: device.id, ...(device.secret ? { secret: device.secret } : {}) }),
+    [device.id, device.secret],
+  );
+  const cups = useOutletCups(outletId, cupDevice);
   const [splitBills, setSplitBills] = useState<StoredBill[]>();
   const [billsOpen, setBillsOpen] = useState(false);
 
@@ -975,6 +983,13 @@ function Billing({
             }
           : {})}
         {...(kitchenOn && onOpenLive ? { onOpenLive } : {})}
+        {...((cups.data?.cups.length ?? 0) > 0
+          ? {
+              onOpenCups: () => {
+                setCupsOpen(true);
+              },
+            }
+          : {})}
         {...(context && takesPayments
           ? {
               onOpenDues: () => {
@@ -1359,6 +1374,15 @@ function Billing({
           />
         </>
       ) : null}
+      <CupsSheet
+        open={cupsOpen}
+        outletId={outletId}
+        device={cupDevice}
+        by={billedBy}
+        onClose={() => {
+          setCupsOpen(false);
+        }}
+      />
       <CounterSheet
         open={counterOpen}
         deviceCode={device.code}

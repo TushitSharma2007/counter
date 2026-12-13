@@ -207,6 +207,17 @@ export {
 } from './live.ts';
 export { fetchOutletSops, listSops, saveSop, type Sop, type SopTarget } from './sops.ts';
 export {
+  countCups,
+  CupCountInput,
+  CupWasteInput,
+  fetchCupReport,
+  fetchOutletCups,
+  wasteCups,
+  type CupKind,
+  type CupRow,
+  type OutletCups,
+} from './cups.ts';
+export {
   fetchCustomerDue,
   fetchDueList,
   type CustomerDue,

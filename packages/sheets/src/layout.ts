@@ -89,6 +89,23 @@ export const OutletExport = z.object({
       note: z.string().nullable(),
     }),
   ),
+  /** Cup closing: one row per day per cup. */
+  cups: z
+    .array(
+      z.object({
+        day: z.string(),
+        cup: z.string(),
+        lastNight: z.number(),
+        fromStore: z.number(),
+        openingExpected: z.number().nullable(),
+        openingCounted: z.number().nullable(),
+        sold: z.number(),
+        wasted: z.number(),
+        closingExpected: z.number().nullable(),
+        closingCounted: z.number().nullable(),
+      }),
+    )
+    .default([]),
 });
 export type OutletExport = z.infer<typeof OutletExport>;
 type Close = OutletExport['closes'][number];
@@ -131,7 +148,14 @@ const time = new Intl.DateTimeFormat('en-IN', {
 });
 
 /** The tables, in the order they sit after the Cash tabs. */
-export const TABLE_TITLES = ['Daily sales', 'Items', 'Categories', 'Stock', 'Expenses'] as const;
+export const TABLE_TITLES = [
+  'Daily sales',
+  'Items',
+  'Categories',
+  'Stock',
+  'Cups',
+  'Expenses',
+] as const;
 
 /** Months the export covers, newest first: ["2026-12", "2026-11"]. */
 export function monthsCovered(from: string, to: string): string[] {
@@ -249,6 +273,56 @@ export function cashTab(month: string, closes: Close[]): Tab {
 }
 
 /** Every tab for one outlet's sheet, in order: About, Cash (newest month first), the tables. */
+const whole = (n: number) => Math.round(n);
+const diff = (counted: number | null, expected: number | null) =>
+  counted === null || expected === null ? null : counted - whole(expected);
+
+/**
+ * Cup closing, the café's old sheet made plain: last night, from the store, the opening count
+ * against what was expected, sold, wasted, and the closing count against what was expected.
+ * A cup short is red.
+ */
+export function cupsTab(rows: OutletExport['cups']): Tab {
+  const formats: NonNullable<Tab['formats']> = [];
+  const values: (string | number)[][] = [
+    [
+      'Day',
+      'Cup',
+      'Last night',
+      'From the store',
+      'Should be at opening',
+      'Counted at opening',
+      'Opening difference',
+      'Sold',
+      'Wasted',
+      'Should be at closing',
+      'Counted at closing',
+      'Closing difference',
+    ],
+  ];
+  rows.forEach((r, i) => {
+    const open = diff(r.openingCounted, r.openingExpected);
+    const close = diff(r.closingCounted, r.closingExpected);
+    if (open !== null && open < 0) formats.push({ row: i + 1, col: 6, red: true });
+    if (close !== null && close < 0) formats.push({ row: i + 1, col: 11, red: true });
+    values.push([
+      r.day,
+      asText(r.cup),
+      whole(r.lastNight),
+      whole(r.fromStore),
+      r.openingExpected === null ? empty : whole(r.openingExpected),
+      r.openingCounted ?? empty,
+      open ?? empty,
+      whole(r.sold),
+      whole(r.wasted),
+      r.closingExpected === null ? empty : whole(r.closingExpected),
+      r.closingCounted ?? empty,
+      close ?? empty,
+    ]);
+  });
+  return { title: 'Cups', table: true, values, formats };
+}
+
 export function outletTabs(data: OutletExport, now: Date): Tab[] {
   const months = monthsCovered(data.from, data.to);
   return [
@@ -260,7 +334,7 @@ export function outletTabs(data: OutletExport, now: Date): Tab[] {
         [`Updated by Counter on ${time.format(now)}`],
         [`Business days ${ddmmyyyy(data.from)} to ${ddmmyyyy(data.to)}. Stock is as it is now.`],
         [
-          'Counter rewrites its tabs (About, Cash, Daily sales, Items, Categories, Stock, Expenses) every hour, so changes made in them are lost. Add your own tabs for notes and formulas; Counter leaves them alone. Cash tabs of months gone by stay as they were.',
+          'Counter rewrites its tabs (About, Cash, Daily sales, Items, Categories, Stock, Cups, Expenses) every hour, so changes made in them are lost. Add your own tabs for notes and formulas; Counter leaves them alone. Cash tabs of months gone by stay as they were.',
         ],
       ],
       formats: [{ row: 0, col: 0, bold: true }],
@@ -350,6 +424,7 @@ export function outletTabs(data: OutletExport, now: Date): Tab[] {
       ],
       formats: data.stock.flatMap((s, i) => (s.isLow ? [{ row: i + 1, col: 5, red: true }] : [])),
     },
+    cupsTab(data.cups),
     {
       title: 'Expenses',
       table: true,

@@ -95,6 +95,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"cup_counts": {
+                  Row: {
+                    "business_date": string,"counted": number,"counted_by": string | null,"counted_by_name": string | null,"created_at": string,"device_id": string | null,"expected": number,"id": string,"kind": string,"org_id": string,"outlet_id": string,"raw_material_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "business_date": string,"counted": number,"counted_by"?: string | null,"counted_by_name"?: string | null,"created_at"?: string,"device_id"?: string | null,"expected": number,"id"?: string,"kind": string,"org_id": string,"outlet_id": string,"raw_material_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "business_date"?: string,"counted"?: number,"counted_by"?: string | null,"counted_by_name"?: string | null,"created_at"?: string,"device_id"?: string | null,"expected"?: number,"id"?: string,"kind"?: string,"org_id"?: string,"outlet_id"?: string,"raw_material_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "cup_counts_outlet_id_org_id_fkey"
+      columns: ["outlet_id","org_id"]
+isOneToOne: false
+      referencedRelation: "outlets"
+      referencedColumns: ["id","org_id"]
+    },{
+      foreignKeyName: "cup_counts_outlet_id_org_id_fkey"
+      columns: ["outlet_id","org_id"]
+isOneToOne: false
+      referencedRelation: "stock_levels"
+      referencedColumns: ["outlet_id","org_id"]
+    },{
+      foreignKeyName: "cup_counts_raw_material_id_org_id_fkey"
+      columns: ["raw_material_id","org_id"]
+isOneToOne: false
+      referencedRelation: "raw_materials"
+      referencedColumns: ["id","org_id"]
+    }
+                  ]
                 },"customer_receipts": {
                   Row: {
                     "amount_paise": number,"business_date": string,"by_membership": string | null,"by_name": string,"created_at": string,"customer_phone": string,"device_id": string,"id": string,"kind": string,"mode": string,"note": string | null,"order_id": string | null,"org_id": string,"outlet_id": string,"shift_id": string | null,"synced_at": string
@@ -1149,14 +1181,14 @@ isOneToOne: false
                   ]
                 },"raw_materials": {
                   Row: {
-                    "batch_yield": number | null,"cost_paise_per_unit": number,"created_at": string,"id": string,"is_active": boolean,"low_stock_at": number,"name": string,"org_id": string,"unit": string
+                    "batch_yield": number | null,"cost_paise_per_unit": number,"created_at": string,"id": string,"is_active": boolean,"is_cup": boolean,"low_stock_at": number,"name": string,"org_id": string,"unit": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "batch_yield"?: number | null,"cost_paise_per_unit"?: number,"created_at"?: string,"id"?: string,"is_active"?: boolean,"low_stock_at"?: number,"name": string,"org_id": string,"unit": string
+                    "batch_yield"?: number | null,"cost_paise_per_unit"?: number,"created_at"?: string,"id"?: string,"is_active"?: boolean,"is_cup"?: boolean,"low_stock_at"?: number,"name": string,"org_id": string,"unit": string
                   }
                   Update: {
-                    "batch_yield"?: number | null,"cost_paise_per_unit"?: number,"created_at"?: string,"id"?: string,"is_active"?: boolean,"low_stock_at"?: number,"name"?: string,"org_id"?: string,"unit"?: string
+                    "batch_yield"?: number | null,"cost_paise_per_unit"?: number,"created_at"?: string,"id"?: string,"is_active"?: boolean,"is_cup"?: boolean,"low_stock_at"?: number,"name"?: string,"org_id"?: string,"unit"?: string
                   }
                   Relationships: [
                     {
@@ -1353,14 +1385,14 @@ isOneToOne: true
                   ]
                 },"stock_movements": {
                   Row: {
-                    "business_date": string,"created_at": string,"created_by": string | null,"id": string,"kind": string,"order_id": string | null,"order_item_id": string | null,"org_id": string,"outlet_id": string,"production_id": string | null,"purchase_id": string | null,"qty": number,"raw_material_id": string,"reason": string | null,"transfer_id": string | null,"unit_cost_paise": number
+                    "business_date": string,"client_id": string | null,"created_at": string,"created_by": string | null,"id": string,"kind": string,"order_id": string | null,"order_item_id": string | null,"org_id": string,"outlet_id": string,"production_id": string | null,"purchase_id": string | null,"qty": number,"raw_material_id": string,"reason": string | null,"transfer_id": string | null,"unit_cost_paise": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "business_date": string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"kind": string,"order_id"?: string | null,"order_item_id"?: string | null,"org_id": string,"outlet_id": string,"production_id"?: string | null,"purchase_id"?: string | null,"qty": number,"raw_material_id": string,"reason"?: string | null,"transfer_id"?: string | null,"unit_cost_paise"?: number
+                    "business_date": string,"client_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"id"?: string,"kind": string,"order_id"?: string | null,"order_item_id"?: string | null,"org_id": string,"outlet_id": string,"production_id"?: string | null,"purchase_id"?: string | null,"qty": number,"raw_material_id": string,"reason"?: string | null,"transfer_id"?: string | null,"unit_cost_paise"?: number
                   }
                   Update: {
-                    "business_date"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"kind"?: string,"order_id"?: string | null,"order_item_id"?: string | null,"org_id"?: string,"outlet_id"?: string,"production_id"?: string | null,"purchase_id"?: string | null,"qty"?: number,"raw_material_id"?: string,"reason"?: string | null,"transfer_id"?: string | null,"unit_cost_paise"?: number
+                    "business_date"?: string,"client_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"id"?: string,"kind"?: string,"order_id"?: string | null,"order_item_id"?: string | null,"org_id"?: string,"outlet_id"?: string,"production_id"?: string | null,"purchase_id"?: string | null,"qty"?: number,"raw_material_id"?: string,"reason"?: string | null,"transfer_id"?: string | null,"unit_cost_paise"?: number
                   }
                   Relationships: [
                     {
@@ -1661,11 +1693,17 @@ isOneToOne: false
 "claim_telegram_link":
 { Args: { "p_chat": string,"p_code": string,"p_label": string }; Returns: string
                            },
+"count_cups":
+{ Args: { "p": Json,"p_device"?: string,"p_secret"?: string }; Returns: number
+                           },
 "create_pairing_code":
 { Args: { "p_label": string,"p_outlet_id": string }; Returns: Json
                            },
 "create_telegram_link":
 { Args: { "p_org": string }; Returns: string
+                           },
+"cup_report":
+{ Args: { "p_from": string,"p_outlet": string,"p_to": string }; Returns: Json
                            },
 "customer_due":
 { Args: { "p_org": string,"p_phone": string }; Returns: Json
@@ -1832,6 +1870,9 @@ isOneToOne: false
 "my_subscription":
 { Args: { "p_org": string }; Returns: Json
                            },
+"outlet_cups":
+{ Args: { "p_device"?: string,"p_outlet": string,"p_secret"?: string }; Returns: Json
+                           },
 "outlet_live":
 { Args: { "p_device"?: string,"p_outlet": string,"p_secret"?: string }; Returns: Json
                            },
@@ -1937,6 +1978,9 @@ isOneToOne: false
                            },
 "void_order":
 { Args: { "p": Json,"p_secret"?: string }; Returns: Json
+                           },
+"waste_cups":
+{ Args: { "p": Json,"p_device"?: string,"p_secret"?: string }; Returns: boolean
                            }
           }
           Enums: {

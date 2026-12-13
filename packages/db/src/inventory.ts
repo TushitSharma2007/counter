@@ -18,6 +18,8 @@ export interface Material {
   isActive: boolean;
   /** Made here: how much one batch makes (in its unit). Null: bought. */
   batchYield: number | null;
+  /** A cup: counted at opening and closing, and on the sheet's Cups tab. */
+  isCup: boolean;
 }
 
 export interface Vendor {
@@ -98,6 +100,7 @@ export const MaterialInput = z.object({
   lowStockAt: z.number().min(0, 'Can’t be negative'),
   /** Made here: how much one batch makes. Null or absent: bought. */
   batchYield: z.number().positive('Say how much one batch makes').nullable().optional(),
+  isCup: z.boolean().optional(),
 });
 export type MaterialInput = z.input<typeof MaterialInput>;
 
@@ -160,7 +163,7 @@ export type ProductionInput = z.input<typeof ProductionInput>;
 export async function listMaterials(db: Db, orgId: string): Promise<Material[]> {
   const { data, error } = await db
     .from('raw_materials')
-    .select('id, name, unit, cost_paise_per_unit, low_stock_at, is_active, batch_yield')
+    .select('id, name, unit, cost_paise_per_unit, low_stock_at, is_active, batch_yield, is_cup')
     .eq('org_id', orgId)
     .order('name')
     .limit(500);
@@ -173,6 +176,7 @@ export async function listMaterials(db: Db, orgId: string): Promise<Material[]> 
     lowStockAt: m.low_stock_at,
     isActive: m.is_active,
     batchYield: m.batch_yield,
+    isCup: m.is_cup,
   }));
 }
 
@@ -184,6 +188,7 @@ export async function saveMaterial(db: Db, input: MaterialInput): Promise<void> 
     unit: m.unit,
     low_stock_at: m.lowStockAt,
     ...(m.batchYield === undefined ? {} : { batch_yield: m.batchYield }),
+    ...(m.isCup === undefined ? {} : { is_cup: m.isCup }),
   };
   const { error } = m.id
     ? await db.from('raw_materials').update(row).eq('id', m.id)
@@ -191,6 +196,7 @@ export async function saveMaterial(db: Db, input: MaterialInput): Promise<void> 
   if (error) {
     if (error.code === '23505') throw new Error('There is already a material with that name.');
     if (error.code === '22023') throw new Error(error.message);
+    if (error.code === '23514') throw new Error('A cup is counted in pieces.');
     throw error;
   }
 }

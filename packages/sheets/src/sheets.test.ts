@@ -5,6 +5,7 @@ import {
   authUrl,
   base64url,
   cashTab,
+  cupsTab,
   exchangeCode,
   googleClient,
   monthsCovered,
@@ -197,6 +198,7 @@ describe('layout', () => {
       'Items',
       'Categories',
       'Stock',
+      'Cups',
       'Expenses',
     ]);
     const by = (title: string) => tabs.find((t) => t.title === title)?.values ?? [];
@@ -207,6 +209,56 @@ describe('layout', () => {
     expect(by('Stock')[1]).toEqual(['Milk', 'L', 12.5, 5, 750, '']);
     expect(by('Stock')[2]).toEqual(['Cups', 'pcs', 20, 50, 0, 'Yes']);
     expect(by('Expenses')[1]).toEqual(['2026-12-08', 'Rent', 300, 'UPI', '', "'-advance"]);
+    expect(by('Cups')).toEqual([expect.any(Array)]);
+  });
+
+  it('lays out cup closing like the café’s sheet, a cup short in red', () => {
+    const tab = cupsTab([
+      {
+        day: '2026-12-14',
+        cup: 'Cup 350 ml',
+        lastNight: 50,
+        fromStore: 20,
+        openingExpected: 70,
+        openingCounted: 69,
+        sold: 2,
+        wasted: 2,
+        closingExpected: 65,
+        closingCounted: 60,
+      },
+      {
+        day: '2026-12-14',
+        cup: 'Cup 240 ml',
+        lastNight: 10,
+        fromStore: 0,
+        openingExpected: null,
+        openingCounted: null,
+        sold: 3,
+        wasted: 0,
+        closingExpected: 7,
+        closingCounted: 8,
+      },
+    ]);
+    expect(tab.title).toBe('Cups');
+    expect(tab.values[1]).toEqual([
+      '2026-12-14',
+      'Cup 350 ml',
+      50,
+      20,
+      70,
+      69,
+      -1,
+      2,
+      2,
+      65,
+      60,
+      -5,
+    ]);
+    expect(tab.values[2]).toEqual(['2026-12-14', 'Cup 240 ml', 10, 0, '', '', '', 3, 0, 7, 8, 1]);
+    expect(tab.formats).toEqual([
+      { row: 1, col: 6, red: true },
+      { row: 1, col: 11, red: true },
+    ]);
   });
 });
 
@@ -280,7 +332,7 @@ describe('sync', () => {
       `POST /v4/spreadsheets/${SHEET}/values:batchClear`,
       `POST /v4/spreadsheets/${SHEET}/values:batchUpdate`,
     ]);
-    expect(added.map((t) => t.title)).toHaveLength(8);
+    expect(added.map((t) => t.title)).toHaveLength(9);
     expect(removed).toEqual([0]);
   });
 

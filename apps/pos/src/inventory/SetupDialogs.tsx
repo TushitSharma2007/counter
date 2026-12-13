@@ -69,6 +69,7 @@ function MaterialBody({
   const [batch, setBatch] = useState(
     material?.batchYield != null ? String(toBig(material.batchYield, material.unit)) : '',
   );
+  const [cup, setCup] = useState<'no' | 'yes'>(material?.isCup ? 'yes' : 'no');
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
 
@@ -80,6 +81,7 @@ function MaterialBody({
       unit,
       lowStockAt: fromBig(Number(low || '0'), unit),
       batchYield: made === 'made' ? fromBig(Number(batch || '0'), unit) : null,
+      isCup: unit === 'pc' && cup === 'yes',
     };
     const parsed = MaterialInput.safeParse(input);
     if (!parsed.success) {
@@ -121,6 +123,23 @@ function MaterialBody({
           options={UNITS.map((u) => ({ value: u, label: UNIT_LABEL[u] }))}
           onChange={setUnit}
         />
+        {unit === 'pc' ? (
+          <Segmented
+            label="Is it a cup?"
+            value={cup}
+            options={[
+              { value: 'no', label: 'No' },
+              { value: 'yes', label: 'Yes, a cup' },
+            ]}
+            onChange={setCup}
+          />
+        ) : null}
+        {unit === 'pc' && cup === 'yes' ? (
+          <p className="text-sm text-ink-2">
+            Staff count cups at opening and closing, and each drink takes the cup in its recipe. The
+            outlet’s sheet shows both on its Cups tab.
+          </p>
+        ) : null}
         <Input
           label={`Warn when stock falls to (${bigUnit(unit)})`}
           numeric

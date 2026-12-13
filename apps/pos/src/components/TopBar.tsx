@@ -4,6 +4,7 @@ import {
   Armchair,
   ChefHat,
   ClipboardList,
+  CupSoda,
   HandCoins,
   PauseCircle,
   ReceiptText,
@@ -35,6 +36,8 @@ export interface TopBarProps {
   onOpenTables?: () => void;
   /** The live kitchen view for this outlet. */
   onOpenLive?: () => void;
+  /** Cup counts and wasted cups, at outlets with cups set up. */
+  onOpenCups?: () => void;
   /** Counter tablets: the day's cash drawer. */
   onOpenDrawer?: () => void;
   /** Customers paying back what they owe. */
@@ -65,6 +68,7 @@ export function TopBar({
   onOpenRunning,
   onOpenTables,
   onOpenLive,
+  onOpenCups,
   onOpenDrawer,
   onOpenDues,
   onOpenStamps,
@@ -163,6 +167,17 @@ export function TopBar({
           >
             <Icon icon={Armchair} size={18} />
             <span className="hidden xl:inline">Tables</span>
+          </button>
+        ) : null}
+        {onOpenCups ? (
+          <button
+            type="button"
+            onClick={onOpenCups}
+            aria-label="Cups"
+            className="flex h-11 items-center gap-2 rounded-md px-2.5 text-sm font-medium text-canvas/90 active:bg-canvas/10"
+          >
+            <Icon icon={CupSoda} size={18} />
+            <span className="hidden xl:inline">Cups</span>
           </button>
         ) : null}
         {onOpenRunning ? (
