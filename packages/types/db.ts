@@ -519,17 +519,23 @@ isOneToOne: false
                   ]
                 },"loyalty_customers": {
                   Row: {
-                    "created_at": string,"id": string,"name": string,"phone": string,"updated_at": string
+                    "created_at": string,"id": string,"name": string,"phone": string,"same_as": string | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id": string,"name": string,"phone": string,"updated_at"?: string
+                    "created_at"?: string,"id": string,"name": string,"phone": string,"same_as"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"name"?: string,"phone"?: string,"updated_at"?: string
+                    "created_at"?: string,"id"?: string,"name"?: string,"phone"?: string,"same_as"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
-                    
+                    {
+      foreignKeyName: "loyalty_customers_same_as_fkey"
+      columns: ["same_as"]
+isOneToOne: false
+      referencedRelation: "loyalty_customers"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"loyalty_display_keys": {
                   Row: {

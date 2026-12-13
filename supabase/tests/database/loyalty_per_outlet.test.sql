@@ -1,7 +1,7 @@
 -- Imprint per outlet: each outlet runs its own card and sets its stamps, a stamp needs a bill from the
 -- last 5 minutes, and a first-time customer confirms the number the cashier typed.
 begin;
-select plan(16);
+select plan(21);
 
 
 insert into auth.users (id, email) values
@@ -73,14 +73,14 @@ insert into public.loyalty_cards (org_id, outlet_id, customer_id, phone) values
 
 select is((select bill_match_minutes from public.loyalty_programs where org_id = 'a1000000-0000-0000-0000-000000000000'), 5::smallint, 'a bill counts for 5 minutes by default');
 
--- Bills at A One: Riya 10 minutes ago (too old), then Kabir just now (has a card), then Riya Sharma just now.
+-- Bills at A One: Riya 10 minutes ago (too old), Kabir 2 minutes ago (has a card), Riya Sharma a minute ago.
 set local role anon;
 select public.upsert_order(jsonb_set(pg_temp.bill('01900000-0000-7000-8000-000000000001', 'd0000000-0000-0000-0000-000000000001', 'T1', 1),
   '{customerPhone}', '"9876500003"') || jsonb_build_object('createdAt', now() - interval '10 minutes'), 'secret-one');
 select public.upsert_order(jsonb_set(pg_temp.bill('01900000-0000-7000-8000-000000000002', 'd0000000-0000-0000-0000-000000000001', 'T1', 2),
   '{customerPhone}', '"9876500001"') || jsonb_build_object('createdAt', now() - interval '1 minute', 'customerName', 'Riya Sharma'), 'secret-one');
 select public.upsert_order(jsonb_set(pg_temp.bill('01900000-0000-7000-8000-000000000003', 'd0000000-0000-0000-0000-000000000001', 'T1', 3),
-  '{customerPhone}', '"9876500002"') || jsonb_build_object('createdAt', now()), 'secret-one');
+  '{customerPhone}', '"9876500002"') || jsonb_build_object('createdAt', now() - interval '2 minutes'), 'secret-one');
 reset role;
 
 create temp table t (k text, v jsonb);
@@ -107,7 +107,7 @@ insert into t select 'claim', public.loyalty_begin_claim(jsonb_build_object(
 select is((select v ->> 'matchedOrderId' from t where k = 'claim'), '01900000-0000-7000-8000-000000000002',
   'her bill from a minute ago matches');
 
--- Kabir has a card, so his bill was never offered. Once it is 6 minutes old it no longer matches.
+-- Once Kabir's bill is 6 minutes old it no longer matches.
 update public.orders set created_at = now() - interval '6 minutes' where id = '01900000-0000-7000-8000-000000000003';
 insert into t select 'tap2', public.loyalty_open_intent('{"token": "tok-a1", "uid": "04A1B2C3D4E5F6", "counter": 6}');
 select is((public.loyalty_begin_claim(jsonb_build_object(
@@ -142,6 +142,36 @@ reset role;
 set local role service_role;
 select is((public.loyalty_stamp_context((select v -> 'stamp' ->> 'id' from t where k = 'claim')::uuid)) ->> 'stampsNeeded', null,
   'A One uses the card''s number');
+reset role;
+
+-- (His earlier request at A One was turned down.)
+update public.loyalty_stamps set status = 'rejected'
+where customer_id = 'c1000000-0000-0000-0000-0000000000c2' and status = 'pending';
+-- Kabir scans again from a browser that forgot him (an in-app scanner) and types his number:
+-- a fresh bill with it joins his card instead of refusing the number.
+set local role anon;
+select public.upsert_order(jsonb_set(pg_temp.bill('01900000-0000-7000-8000-000000000004', 'd0000000-0000-0000-0000-000000000001', 'T1', 4),
+  '{customerPhone}', '"9876500002"') || jsonb_build_object('createdAt', now()), 'secret-one');
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"c1000000-0000-0000-0000-0000000000c3"}', true);
+select public.loyalty_save_profile('Kabir', '9876500002');
+reset role;
+set local role service_role;
+insert into t select 'tap4', public.loyalty_open_intent('{"token": "tok-a1", "uid": "04A1B2C3D4E5F6", "counter": 8}');
+insert into t select 'link', public.loyalty_begin_claim(jsonb_build_object(
+  'intentId', (select v ->> 'intentId' from t where k = 'tap4'), 'customerId', 'c1000000-0000-0000-0000-0000000000c3'));
+select is((select v ->> 'matchedOrderId' from t where k = 'link'), '01900000-0000-7000-8000-000000000004',
+  'his new bill proves the number');
+select is((select same_as from public.loyalty_customers where id = 'c1000000-0000-0000-0000-0000000000c3'),
+  'c1000000-0000-0000-0000-0000000000c2'::uuid, 'the new sign-in joins Kabir');
+select is((select customer_id from public.loyalty_stamps where id = (select v -> 'stamp' ->> 'id' from t where k = 'link')::uuid),
+  'c1000000-0000-0000-0000-0000000000c2'::uuid, 'the stamp goes on his card, not a new one');
+select is((select count(*) from public.loyalty_events where type = 'card.linked'), 1::bigint, 'the owner can see it was joined');
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"c1000000-0000-0000-0000-0000000000c3"}', true);
+select is(jsonb_array_length(public.loyalty_card('org-a') -> 'cards'),
+  2, 'that browser now shows his cards');
 reset role;
 
 select * from finish();

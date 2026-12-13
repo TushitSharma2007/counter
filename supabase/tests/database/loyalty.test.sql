@@ -98,10 +98,17 @@ select is((public.loyalty_begin_claim(jsonb_build_object(
   'intentId', (select v ->> 'intentId' from t where k = 'tap1'), 'customerId', 'c1000000-0000-0000-0000-0000000000c2'))) ->> 'error',
   'already_used', 'someone else cannot claim the same tap');
 
+-- With no fresh bill to prove it, a number that has a card here can't be used by another sign-in.
+reset role;
+update public.orders set created_at = now() - interval '10 minutes' where id = '01900000-0000-7000-8000-000000000001';
+set local role service_role;
 insert into t select 'tap2', public.loyalty_open_intent('{"token": "tok-a1", "uid": "04A1B2C3D4E5F6", "counter": 6}');
 select is((public.loyalty_begin_claim(jsonb_build_object(
   'intentId', (select v ->> 'intentId' from t where k = 'tap2'), 'customerId', 'c1000000-0000-0000-0000-0000000000c2'))) ->> 'error',
   'phone_taken', 'one phone number, one card per cafe');
+reset role;
+update public.orders set created_at = now() where id = '01900000-0000-7000-8000-000000000001';
+set local role service_role;
 
 select is((public.loyalty_apply(jsonb_build_object(
   'stampId', (select v -> 'stamp' ->> 'id' from t where k = 'claim'), 'version', 0, 'status', 'approved', 'count', 1,
