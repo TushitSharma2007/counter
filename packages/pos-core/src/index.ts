@@ -129,3 +129,4 @@ export { joinCarts, sameTable, tableNames, type TableSpec } from './logic/tables
 export { leftToSplit, splitCart, type SplitPlan } from './logic/split.ts';
 export { toOrder, type StockNeed } from './logic/reorder.ts';
 export { closingText, minutesText, openingText } from './logic/timings.ts';
+export { dayTarget, percentOf, weekPace, weekStart } from './logic/target.ts';

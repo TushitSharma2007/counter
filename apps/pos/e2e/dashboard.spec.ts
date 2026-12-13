@@ -24,6 +24,20 @@ test('the owner watches a bill land on the dashboard without refreshing', async 
   await expect(sales).toContainText(/Sales today/);
   const before = rupees(await sales.locator('p').nth(1).textContent());
 
+  // The week's target: ₹70,000 at Arera Colony, so ₹10,000 a day.
+  const target = phone.getByRole('region', { name: 'Weekly target' });
+  await target.getByRole('button', { name: /^(Set|Change) target$/ }).click();
+  const setTarget = phone.getByRole('dialog', { name: 'Weekly target' });
+  await setTarget.getByLabel('Arera Colony').fill('70000');
+  await expect(setTarget).toContainText('₹10,000 a day');
+  await setTarget.getByRole('button', { name: 'Save' }).click();
+  await expect(setTarget).toBeHidden();
+  await phone.getByLabel('Outlet', { exact: true }).selectOption({ label: 'Arera Colony' });
+  await expect(target).toContainText('₹70,000');
+  await expect(target.getByRole('meter', { name: 'Today' })).toBeVisible();
+  await expect(target).toContainText(/of ₹10,000/);
+  await phone.getByLabel('Outlet', { exact: true }).selectOption({ label: 'All outlets' });
+
   // At the counter: a Masala Chai (₹49), cash.
   await registerTablet(page);
   await pinIn(page, 'Priya Sharma', '1357');

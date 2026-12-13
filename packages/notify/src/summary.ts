@@ -42,6 +42,18 @@ export const DailySummary = z.object({
   ),
   /** Free loyalty rewards given on bills. */
   rewards: z.number().int().default(0),
+  /** Outlets with a weekly sales target: the day and the week so far against it. */
+  targets: z
+    .array(
+      z.object({
+        outletName: z.string(),
+        weekTargetPaise: paise,
+        dayTargetPaise: paise,
+        salesPaise: paise,
+        weekSalesPaise: paise,
+      }),
+    )
+    .default([]),
   /** Outlets with a set opening or closing time: when the day opened and closed. */
   timings: z
     .array(
@@ -224,6 +236,21 @@ export function layoutSummary(s: DailySummary): SummaryLayout {
         const row: Row = { label, value: parts.join(', ') };
         const t = tone(worst);
         return t ? { ...row, tone: t } : row;
+      }),
+    });
+  }
+
+  if (s.targets.length > 0) {
+    const pct = (a: number, b: number) => (b > 0 ? Math.floor((a / b) * 100) : 0);
+    sections.push({
+      heading: 'Target',
+      rows: s.targets.map((t) => {
+        const day = pct(t.salesPaise, t.dayTargetPaise);
+        return {
+          label: t.outletName,
+          value: `${String(day)}% of ${inr(t.dayTargetPaise)} · week ${String(pct(t.weekSalesPaise, t.weekTargetPaise))}% of ${inr(t.weekTargetPaise)}`,
+          tone: day >= 100 ? 'good' : 'bad',
+        };
       }),
     });
   }

@@ -282,3 +282,4 @@ export {
   type StampPoint,
   type WaitingStamp,
 } from './loyalty.ts';
+export { fetchSalesTargets, setSalesTarget, TargetInput, type OutletTarget } from './targets.ts';

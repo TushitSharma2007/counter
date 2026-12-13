@@ -1281,6 +1281,32 @@ isOneToOne: false
       referencedColumns: ["outlet_id","org_id"]
     }
                   ]
+                },"sales_targets": {
+                  Row: {
+                    "created_at": string,"id": string,"org_id": string,"outlet_id": string,"set_by": string | null,"target_paise": number,"updated_at": string,"week_start": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"org_id": string,"outlet_id": string,"set_by"?: string | null,"target_paise": number,"updated_at"?: string,"week_start": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"org_id"?: string,"outlet_id"?: string,"set_by"?: string | null,"target_paise"?: number,"updated_at"?: string,"week_start"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sales_targets_outlet_id_org_id_fkey"
+      columns: ["outlet_id","org_id"]
+isOneToOne: false
+      referencedRelation: "outlets"
+      referencedColumns: ["id","org_id"]
+    },{
+      foreignKeyName: "sales_targets_outlet_id_org_id_fkey"
+      columns: ["outlet_id","org_id"]
+isOneToOne: false
+      referencedRelation: "stock_levels"
+      referencedColumns: ["outlet_id","org_id"]
+    }
+                  ]
                 },"shifts": {
                   Row: {
                     "business_date": string,"closed_at": string | null,"closed_by": string | null,"closed_by_name": string | null,"closing_count": Json | null,"counted_card_paise": number | null,"counted_cash_paise": number | null,"counted_upi_paise": number | null,"device_id": string,"expected_cash_paise": number | null,"id": string,"note": string | null,"opened_at": string,"opened_by": string | null,"opened_by_name": string,"opening_cash_paise": number,"opening_count": Json | null,"org_id": string,"outlet_id": string,"synced_at": string
@@ -1929,6 +1955,9 @@ isOneToOne: false
                            },
 "sales_summary":
 { Args: { "p_day": string,"p_org": string,"p_outlet"?: string }; Returns: Json
+                           },
+"sales_targets_on":
+{ Args: { "p_day": string,"p_org": string }; Returns: Json
                            },
 "save_batch_recipe":
 { Args: { "p": Json }; Returns: number

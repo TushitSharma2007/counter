@@ -1,4 +1,4 @@
-import { fetchBillingContext, listManagedOutlets } from '@repo/db';
+import { fetchBillingContext, getMe, listManagedOutlets } from '@repo/db';
 import { businessDate } from '@repo/pos-core';
 import { cx, formatINR, Icon, Segmented, Select, StatusPill } from '@repo/ui';
 import { useQuery } from '@tanstack/react-query';
@@ -6,11 +6,13 @@ import { createFileRoute, Link, redirect } from '@tanstack/react-router';
 import { ArrowLeft } from 'lucide-react';
 import { useState } from 'react';
 import { HourChart } from '../dashboard/HourChart.tsx';
-import { useLiveSummary } from '../dashboard/live.ts';
+import { useLiveSummary, useTargets } from '../dashboard/live.ts';
 import { Ranked } from '../dashboard/Ranked.tsx';
+import { TargetSection, TargetSheet } from '../dashboard/Target.tsx';
 import { Ticker } from '../dashboard/Ticker.tsx';
 import { db } from '../lib/db.ts';
 import { loadDevice } from '../lib/device.ts';
+import { useSubscription } from '../lib/subscription.ts';
 import { ago } from '../lib/time.ts';
 
 // The live owner dashboard (CLAUDE.md §5 item 6): today across outlets, on the owner's phone.
@@ -57,6 +59,11 @@ function Dashboard() {
   const day = which === 'today' ? today : previousDay(today);
   const summary = useLiveSummary(first?.orgId, day, outletId || undefined);
   const s = summary.data;
+  const targets = useTargets(first?.orgId, day);
+  const me = useQuery({ queryKey: ['me'], queryFn: () => getMe(db) });
+  const subscription = useSubscription();
+  const canSetTarget = me.data?.role === 'owner' && subscription.data?.state !== 'locked';
+  const [targetOpen, setTargetOpen] = useState(false);
 
   const change =
     s && s.lastWeekSalesPaise > 0
@@ -153,6 +160,19 @@ function Dashboard() {
               </p>
             </section>
 
+            {targets.data ? (
+              <TargetSection
+                targets={targets.data}
+                outletId={outletId}
+                day={day}
+                dayLabel={which === 'today' ? 'Today' : 'Yesterday'}
+                canSet={canSetTarget}
+                onSet={() => {
+                  setTargetOpen(true);
+                }}
+              />
+            ) : null}
+
             <HourChart byHour={s.byHour} dayCloseHour={dayCloseHour} />
 
             <div className="grid gap-8 md:grid-cols-2">
@@ -199,6 +219,17 @@ function Dashboard() {
           </>
         ) : null}
       </main>
+      {first ? (
+        <TargetSheet
+          open={targetOpen}
+          orgId={first.orgId}
+          day={today}
+          targets={targets.data ?? []}
+          onClose={() => {
+            setTargetOpen(false);
+          }}
+        />
+      ) : null}
     </div>
   );
 }

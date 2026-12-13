@@ -122,6 +122,19 @@ export const OutletExport = z.object({
       }),
     )
     .default([]),
+  /** Weekly sales target: one row per business day. */
+  targets: z
+    .array(
+      z.object({
+        day: z.string(),
+        weekStart: z.string(),
+        weekTargetPaise: Paise.nullable(),
+        dayTargetPaise: Paise.nullable(),
+        salesPaise: Paise,
+        weekSalesPaise: Paise,
+      }),
+    )
+    .default([]),
 });
 export type OutletExport = z.infer<typeof OutletExport>;
 type Close = OutletExport['closes'][number];
@@ -171,6 +184,7 @@ export const TABLE_TITLES = [
   'Stock',
   'Cups',
   'Timings',
+  'Target',
   'Expenses',
 ] as const;
 
@@ -383,6 +397,43 @@ export function timingsTab(rows: OutletExport['timings']): Tab {
   return { title: 'Timings', table: true, values, formats };
 }
 
+/** Each day against a seventh of the week's target, and the week so far against all of it. */
+export function targetTab(rows: OutletExport['targets']): Tab {
+  const formats: NonNullable<Tab['formats']> = [];
+  const pct = (sales: number, target: number | null) =>
+    target && target > 0 ? Math.floor((sales / target) * 100) : null;
+  const values: (string | number)[][] = [
+    [
+      'Day',
+      'Week from',
+      'Week target',
+      'Day target',
+      'Sales',
+      '% of day target',
+      'Week so far',
+      '% of week target',
+    ],
+  ];
+  // Days before any target was set say nothing.
+  rows
+    .filter((r) => r.weekTargetPaise !== null)
+    .forEach((r, i) => {
+      const day = pct(r.salesPaise, r.dayTargetPaise);
+      if (day !== null && day < 100) formats.push({ row: i + 1, col: 5, red: true });
+      values.push([
+        r.day,
+        r.weekStart,
+        rupees(r.weekTargetPaise ?? 0),
+        rupees(r.dayTargetPaise ?? 0),
+        rupees(r.salesPaise),
+        day ?? empty,
+        rupees(r.weekSalesPaise),
+        pct(r.weekSalesPaise, r.weekTargetPaise) ?? empty,
+      ]);
+    });
+  return { title: 'Target', table: true, values, formats };
+}
+
 export function outletTabs(data: OutletExport, now: Date): Tab[] {
   const months = monthsCovered(data.from, data.to);
   return [
@@ -394,7 +445,7 @@ export function outletTabs(data: OutletExport, now: Date): Tab[] {
         [`Updated by Counter on ${time.format(now)}`],
         [`Business days ${ddmmyyyy(data.from)} to ${ddmmyyyy(data.to)}. Stock is as it is now.`],
         [
-          'Counter rewrites its tabs (About, Cash, Daily sales, Items, Categories, Stock, Cups, Timings, Expenses) every hour, so changes made in them are lost. Add your own tabs for notes and formulas; Counter leaves them alone. Cash tabs of months gone by stay as they were.',
+          'Counter rewrites its tabs (About, Cash, Daily sales, Items, Categories, Stock, Cups, Timings, Target, Expenses) every hour, so changes made in them are lost. Add your own tabs for notes and formulas; Counter leaves them alone. Cash tabs of months gone by stay as they were.',
         ],
       ],
       formats: [{ row: 0, col: 0, bold: true }],
@@ -486,6 +537,7 @@ export function outletTabs(data: OutletExport, now: Date): Tab[] {
     },
     cupsTab(data.cups),
     timingsTab(data.timings),
+    targetTab(data.targets),
     {
       title: 'Expenses',
       table: true,

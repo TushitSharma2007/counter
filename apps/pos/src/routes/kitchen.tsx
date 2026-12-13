@@ -62,10 +62,7 @@ function Kitchen() {
         ]}
         onPrint={({ kot, order }) => {
           const width = savedPaperWidth();
-          print(
-            <KotSlip kot={kot} order={order} outletName={outletName} width={width} />,
-            width,
-          );
+          print(<KotSlip kot={kot} order={order} outletName={outletName} width={width} />, width);
         }}
         banner={
           actor.mode === 'offline' ? (

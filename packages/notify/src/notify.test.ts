@@ -136,6 +136,28 @@ describe('the summary', () => {
     });
   });
 
+  it('measures each outlet against its target, short in red', () => {
+    const rows = layoutSummary({
+      ...day,
+      targets: [
+        {
+          outletName: 'Arera Colony',
+          weekTargetPaise: 7000000,
+          dayTargetPaise: 1000000,
+          salesPaise: 850000,
+          weekSalesPaise: 2050000,
+        },
+      ],
+    }).sections.find((x) => x.heading === 'Target')?.rows;
+    expect(rows).toEqual([
+      {
+        label: 'Arera Colony',
+        value: '85% of ₹10,000 · week 29% of ₹70,000',
+        tone: 'bad',
+      },
+    ]);
+  });
+
   it('says when each outlet opened and closed, late or early in red', () => {
     const rows = (s: typeof day) =>
       layoutSummary(s).sections.find((x) => x.heading === 'Opening and closing')?.rows;

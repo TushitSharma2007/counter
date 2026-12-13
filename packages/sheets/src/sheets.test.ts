@@ -6,6 +6,7 @@ import {
   base64url,
   cashTab,
   cupsTab,
+  targetTab,
   timingsTab,
   exchangeCode,
   googleClient,
@@ -201,6 +202,7 @@ describe('layout', () => {
       'Stock',
       'Cups',
       'Timings',
+      'Target',
       'Expenses',
     ]);
     const by = (title: string) => tabs.find((t) => t.title === title)?.values ?? [];
@@ -212,6 +214,49 @@ describe('layout', () => {
     expect(by('Stock')[2]).toEqual(['Cups', 'pcs', 20, 50, 0, 'Yes']);
     expect(by('Expenses')[1]).toEqual(['2026-12-08', 'Rent', 300, 'UPI', '', "'-advance"]);
     expect(by('Cups')).toEqual([expect.any(Array)]);
+  });
+
+  it('measures each day against its share of the weekly target, short in red', () => {
+    const tab = targetTab([
+      {
+        day: '2026-12-05',
+        weekStart: '2026-11-29',
+        weekTargetPaise: null,
+        dayTargetPaise: null,
+        salesPaise: 900000,
+        weekSalesPaise: 900000,
+      },
+      {
+        day: '2026-12-06',
+        weekStart: '2026-12-06',
+        weekTargetPaise: 7000000,
+        dayTargetPaise: 1000000,
+        salesPaise: 1200000,
+        weekSalesPaise: 1200000,
+      },
+      {
+        day: '2026-12-07',
+        weekStart: '2026-12-06',
+        weekTargetPaise: 7000000,
+        dayTargetPaise: 1000000,
+        salesPaise: 850000,
+        weekSalesPaise: 2050000,
+      },
+    ]);
+    expect(tab.title).toBe('Target');
+    expect(tab.values).toHaveLength(3);
+    expect(tab.values[1]).toEqual([
+      '2026-12-06',
+      '2026-12-06',
+      70000,
+      10000,
+      12000,
+      120,
+      12000,
+      17,
+    ]);
+    expect(tab.values[2]).toEqual(['2026-12-07', '2026-12-06', 70000, 10000, 8500, 85, 20500, 29]);
+    expect(tab.formats).toEqual([{ row: 2, col: 5, red: true }]);
   });
 
   it('shows when each day opened and closed, late opening and early closing in red', () => {
@@ -388,7 +433,7 @@ describe('sync', () => {
       `POST /v4/spreadsheets/${SHEET}/values:batchClear`,
       `POST /v4/spreadsheets/${SHEET}/values:batchUpdate`,
     ]);
-    expect(added.map((t) => t.title)).toHaveLength(10);
+    expect(added.map((t) => t.title)).toHaveLength(11);
     expect(removed).toEqual([0]);
   });
 
