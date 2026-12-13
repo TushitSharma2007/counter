@@ -1,11 +1,13 @@
 import {
   fetchCashMovements,
   fetchLogBook,
+  fetchOutletTimings,
   listManagedOutlets,
+  type DayTimings,
   type LogBookDay,
   type LogBookShift,
 } from '@repo/db';
-import { reconcile, type CashMovement } from '@repo/pos-core';
+import { closingText, openingText, reconcile, type CashMovement } from '@repo/pos-core';
 import { Button, cx, formatINR, Icon, Select, StatusPill } from '@repo/ui';
 import { useQuery } from '@tanstack/react-query';
 import { createFileRoute, Link, redirect } from '@tanstack/react-router';
@@ -81,6 +83,13 @@ function LogBookPage() {
     queryFn: () => fetchLogBook(db, outlet),
   });
   const days = book.data ?? [];
+  const first = days.at(-1)?.businessDate;
+  const last = days[0]?.businessDate;
+  const timings = useQuery({
+    queryKey: ['outlet-timings', outlet, first, last],
+    enabled: first !== undefined && last !== undefined,
+    queryFn: () => fetchOutletTimings(db, outlet, first ?? '', last ?? ''),
+  });
   const selected = days.find((d) => d.businessDate === picked) ?? days[0];
   const outletName = outlets.data?.find((o) => o.id === outlet)?.name ?? '';
 
@@ -142,6 +151,7 @@ function LogBookPage() {
                         {dayShort.format(asDate(day.businessDate))}
                       </span>
                       <span className="num text-sm text-ink-2">{formatINR(day.salesPaise)}</span>
+                      <LateNote timing={timings.data?.get(day.businessDate)} />
                     </span>
                     <DayStatus day={day} />
                   </button>
@@ -166,7 +176,11 @@ function LogBookPage() {
               <Icon icon={ArrowLeft} size={18} />
               All days
             </Button>
-            <DayPage day={selected} outletName={outletName} />
+            <DayPage
+              day={selected}
+              outletName={outletName}
+              timing={timings.data?.get(selected.businessDate)}
+            />
           </section>
         ) : null}
       </main>
@@ -174,7 +188,60 @@ function LogBookPage() {
   );
 }
 
-function DayPage({ day, outletName }: { day: LogBookDay; outletName: string }) {
+/** In the list of days: only when something was off. */
+function LateNote({ timing }: { timing: DayTimings | undefined }) {
+  const late = timing?.lateMinutes ?? 0;
+  const early = Math.min(0, timing?.closeMinutes ?? 0);
+  if (late <= 0 && early === 0) return null;
+  const parts = [
+    ...(late > 0 ? [`Opened ${openingText(late)}`] : []),
+    ...(early < 0 ? [`closed ${closingText(early)}`] : []),
+  ];
+  return <span className="block text-sm text-danger">{parts.join(', ')}</span>;
+}
+
+/** "Opened 9:12 am by Ravi · 12 min late (opens 9:00 am)". */
+function TimingLine({
+  verb,
+  at,
+  by,
+  should,
+  minutes,
+  text,
+}: {
+  verb: string;
+  at: string;
+  by: string | null;
+  should: string | null;
+  minutes: number | null;
+  text: (m: number) => string;
+}) {
+  return (
+    <p className="num text-ink-2">
+      {verb} {time.format(new Date(at))}
+      {by ? ` by ${by}` : ''}
+      {minutes !== null && should ? (
+        <>
+          {' · '}
+          <span className={minutes === 0 ? 'text-success' : 'font-medium text-danger'}>
+            {text(minutes)}
+          </span>
+          {` (${verb === 'Opened' ? 'opens' : 'closes'} ${time.format(new Date(should))})`}
+        </>
+      ) : null}
+    </p>
+  );
+}
+
+function DayPage({
+  day,
+  outletName,
+  timing,
+}: {
+  day: LogBookDay;
+  outletName: string;
+  timing: DayTimings | undefined;
+}) {
   const movements = useQuery({
     queryKey: ['cash-movements', day.shifts.map((s) => s.id)],
     queryFn: () =>
@@ -195,6 +262,28 @@ function DayPage({ day, outletName }: { day: LogBookDay; outletName: string }) {
         <p className="num mt-1 text-ink-2">
           {formatINR(day.salesPaise)} in sales · {bills} {bills === 1 ? 'bill' : 'bills'}
         </p>
+        {timing ? (
+          <div className="mt-1 text-sm" aria-label="Opening and closing">
+            <TimingLine
+              verb="Opened"
+              at={timing.openedAt}
+              by={timing.openedBy}
+              should={timing.shouldOpenAt}
+              minutes={timing.lateMinutes}
+              text={openingText}
+            />
+            {timing.closedAt ? (
+              <TimingLine
+                verb="Closed"
+                at={timing.closedAt}
+                by={timing.closedBy}
+                should={timing.shouldCloseAt}
+                minutes={timing.closeMinutes}
+                text={closingText}
+              />
+            ) : null}
+          </div>
+        ) : null}
       </header>
       {day.shifts.map((shift) => (
         <ShiftPage

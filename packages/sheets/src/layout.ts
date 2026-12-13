@@ -106,6 +106,22 @@ export const OutletExport = z.object({
       }),
     )
     .default([]),
+  /** Opening on time: one row per business day with a drawer. */
+  timings: z
+    .array(
+      z.object({
+        day: z.string(),
+        shouldOpenAt: z.string().nullable(),
+        openedAt: z.string(),
+        openedBy: z.string(),
+        lateMinutes: z.number().nullable(),
+        shouldCloseAt: z.string().nullable(),
+        closedAt: z.string().nullable(),
+        closedBy: z.string().nullable(),
+        closeMinutes: z.number().nullable(),
+      }),
+    )
+    .default([]),
 });
 export type OutletExport = z.infer<typeof OutletExport>;
 type Close = OutletExport['closes'][number];
@@ -154,6 +170,7 @@ export const TABLE_TITLES = [
   'Categories',
   'Stock',
   'Cups',
+  'Timings',
   'Expenses',
 ] as const;
 
@@ -323,6 +340,49 @@ export function cupsTab(rows: OutletExport['cups']): Tab {
   return { title: 'Cups', table: true, values, formats };
 }
 
+const clock = new Intl.DateTimeFormat('en-IN', {
+  hour: 'numeric',
+  minute: '2-digit',
+  timeZone: 'Asia/Kolkata',
+});
+const clockText = (at: string | null) => (at ? clock.format(new Date(at)) : empty);
+
+/** When each day opened and closed, against the outlet's set times. */
+export function timingsTab(rows: OutletExport['timings']): Tab {
+  const formats: NonNullable<Tab['formats']> = [];
+  const values: (string | number)[][] = [
+    [
+      'Day',
+      'Should open',
+      'Opened',
+      'Opened by',
+      'Minutes late',
+      'Should close',
+      'Closed',
+      'Closed by',
+      'Closed early (-) or late (+)',
+    ],
+  ];
+  rows.forEach((r, i) => {
+    if (r.lateMinutes !== null && r.lateMinutes > 0)
+      formats.push({ row: i + 1, col: 4, red: true });
+    if (r.closeMinutes !== null && r.closeMinutes < 0)
+      formats.push({ row: i + 1, col: 8, red: true });
+    values.push([
+      r.day,
+      clockText(r.shouldOpenAt),
+      clockText(r.openedAt),
+      asText(r.openedBy),
+      r.lateMinutes ?? empty,
+      clockText(r.shouldCloseAt),
+      r.closedAt ? clockText(r.closedAt) : 'Still open',
+      asText(r.closedBy),
+      r.closeMinutes ?? empty,
+    ]);
+  });
+  return { title: 'Timings', table: true, values, formats };
+}
+
 export function outletTabs(data: OutletExport, now: Date): Tab[] {
   const months = monthsCovered(data.from, data.to);
   return [
@@ -334,7 +394,7 @@ export function outletTabs(data: OutletExport, now: Date): Tab[] {
         [`Updated by Counter on ${time.format(now)}`],
         [`Business days ${ddmmyyyy(data.from)} to ${ddmmyyyy(data.to)}. Stock is as it is now.`],
         [
-          'Counter rewrites its tabs (About, Cash, Daily sales, Items, Categories, Stock, Cups, Expenses) every hour, so changes made in them are lost. Add your own tabs for notes and formulas; Counter leaves them alone. Cash tabs of months gone by stay as they were.',
+          'Counter rewrites its tabs (About, Cash, Daily sales, Items, Categories, Stock, Cups, Timings, Expenses) every hour, so changes made in them are lost. Add your own tabs for notes and formulas; Counter leaves them alone. Cash tabs of months gone by stay as they were.',
         ],
       ],
       formats: [{ row: 0, col: 0, bold: true }],
@@ -425,6 +485,7 @@ export function outletTabs(data: OutletExport, now: Date): Tab[] {
       formats: data.stock.flatMap((s, i) => (s.isLow ? [{ row: i + 1, col: 5, red: true }] : [])),
     },
     cupsTab(data.cups),
+    timingsTab(data.timings),
     {
       title: 'Expenses',
       table: true,

@@ -92,6 +92,16 @@ test('count the drawer note by note, pay an expense from it, close short, and th
   const laptopContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const laptop = await laptopContext.newPage();
   await ownerSignIn(laptop);
+  // The outlet should open at 4 am, so today's opening is late whenever this runs.
+  const setTimes = async (opens: string, closes: string) => {
+    await laptop.getByRole('button', { name: 'Details of Arera Colony' }).click();
+    const details = laptop.getByRole('dialog', { name: 'Arera Colony' });
+    await details.getByLabel('Opens at').fill(opens);
+    await details.getByLabel('Closes at').fill(closes);
+    await details.getByRole('button', { name: 'Save' }).click();
+    await expect(details).toBeHidden();
+  };
+  await setTimes('04:00', '23:00');
   await laptop.getByRole('link', { name: /^Log book/ }).click();
   const entry = laptop.getByRole('region', { name: /^T\d+ / }).filter({ hasText: reason });
   await expect(async () => {
@@ -103,7 +113,12 @@ test('count the drawer note by note, pay an expense from it, close short, and th
   await expect(entry).toContainText('Priya Sharma');
   await expect(entry).toContainText('₹500 × 4');
   await expect(entry).toContainText('Not checked');
+  await expect(laptop.getByLabel('Opening and closing')).toContainText(
+    /Opened \d+:\d\d [ap]m by .+ · .*late \(opens 4:00 am\)/,
+  );
   await laptop.screenshot({ path: shot('logbook', 'desktop'), fullPage: true });
+  await laptop.goto('/home');
+  await setTimes('', '');
 
   // The milk is in Expenses too, kept with the drawer.
   await laptop.goto('/expenses');

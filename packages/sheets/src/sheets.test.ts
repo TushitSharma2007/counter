@@ -6,6 +6,7 @@ import {
   base64url,
   cashTab,
   cupsTab,
+  timingsTab,
   exchangeCode,
   googleClient,
   monthsCovered,
@@ -199,6 +200,7 @@ describe('layout', () => {
       'Categories',
       'Stock',
       'Cups',
+      'Timings',
       'Expenses',
     ]);
     const by = (title: string) => tabs.find((t) => t.title === title)?.values ?? [];
@@ -210,6 +212,60 @@ describe('layout', () => {
     expect(by('Stock')[2]).toEqual(['Cups', 'pcs', 20, 50, 0, 'Yes']);
     expect(by('Expenses')[1]).toEqual(['2026-12-08', 'Rent', 300, 'UPI', '', "'-advance"]);
     expect(by('Cups')).toEqual([expect.any(Array)]);
+  });
+
+  it('shows when each day opened and closed, late opening and early closing in red', () => {
+    const tab = timingsTab([
+      {
+        day: '2026-12-01',
+        shouldOpenAt: '2026-12-01T03:30:00+00:00',
+        openedAt: '2026-12-01T03:42:40+00:00',
+        openedBy: 'Ravi',
+        lateMinutes: 12,
+        shouldCloseAt: '2026-12-01T17:30:00+00:00',
+        closedAt: '2026-12-01T17:20:00+00:00',
+        closedBy: 'Asha',
+        closeMinutes: -10,
+      },
+      {
+        day: '2026-12-02',
+        shouldOpenAt: null,
+        openedAt: '2026-12-02T03:20:00+00:00',
+        openedBy: 'Ravi',
+        lateMinutes: null,
+        shouldCloseAt: null,
+        closedAt: null,
+        closedBy: null,
+        closeMinutes: null,
+      },
+    ]);
+    expect(tab.title).toBe('Timings');
+    expect(tab.values[1]).toEqual([
+      '2026-12-01',
+      '9:00 am',
+      '9:12 am',
+      'Ravi',
+      12,
+      '11:00 pm',
+      '10:50 pm',
+      'Asha',
+      -10,
+    ]);
+    expect(tab.values[2]).toEqual([
+      '2026-12-02',
+      '',
+      '8:50 am',
+      'Ravi',
+      '',
+      '',
+      'Still open',
+      '',
+      '',
+    ]);
+    expect(tab.formats).toEqual([
+      { row: 1, col: 4, red: true },
+      { row: 1, col: 8, red: true },
+    ]);
   });
 
   it('lays out cup closing like the café’s sheet, a cup short in red', () => {
@@ -332,7 +388,7 @@ describe('sync', () => {
       `POST /v4/spreadsheets/${SHEET}/values:batchClear`,
       `POST /v4/spreadsheets/${SHEET}/values:batchUpdate`,
     ]);
-    expect(added.map((t) => t.title)).toHaveLength(9);
+    expect(added.map((t) => t.title)).toHaveLength(10);
     expect(removed).toEqual([0]);
   });
 

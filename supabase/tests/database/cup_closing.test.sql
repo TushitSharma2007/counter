@@ -74,12 +74,12 @@ select throws_ok($$select public.count_cups(pg_temp.count('opening', 68), 'd0000
 select is(public.count_cups(pg_temp.count('opening', 68), 'd0000000-0000-0000-0000-000000000001', 'secret-one'), 1,
   'the counter counts 68 cups at opening');
 reset role;
-select is((select expected::int || '/' || counted from public.cup_counts where kind = 'opening'), '70/68',
+select is((select expected::int || '/' || counted from public.cup_counts where kind = 'opening' and outlet_id = 'a1000000-0000-0000-0000-0000000000a1'), '70/68',
   'Counter expected 70 (50 + 20 from the store)');
 set local role anon;
 select public.count_cups(pg_temp.count('opening', 69), 'd0000000-0000-0000-0000-000000000001', 'secret-one');
 reset role;
-select is((select expected::int || '/' || counted from public.cup_counts where kind = 'opening') || ' ' || pg_temp.cups()::int,
+select is((select expected::int || '/' || counted from public.cup_counts where kind = 'opening' and outlet_id = 'a1000000-0000-0000-0000-0000000000a1') || ' ' || pg_temp.cups()::int,
   '70/69 69', 'a recount keeps what was expected, and stock is what was counted');
 
 -- Two Cold Coffees sold -------------------------------------------------------------------------

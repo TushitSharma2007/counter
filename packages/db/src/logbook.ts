@@ -1,6 +1,7 @@
 // The log book (CLAUDE.md §5 item 5): every counter tablet's day at an outlet, one page per day,
 // with the cash in and out behind it. Read-only; tablets write it through record_shift.
 import type { CashMovement, CashPurpose, NoteCount } from '@repo/pos-core';
+import { z } from 'zod';
 import type { Db } from './client.ts';
 
 export interface LogBookShift {
@@ -174,4 +175,38 @@ export async function fetchCashMovements(db: Db, shiftIds: string[]): Promise<Ca
     byName: m.by_name,
     at: m.created_at,
   }));
+}
+
+const DayTimings = z.array(
+  z.object({
+    day: z.iso.date(),
+    shouldOpenAt: z.string().nullable(),
+    openedAt: z.string(),
+    openedBy: z.string(),
+    /** 0 when on time or early; null when the outlet has no opening time. */
+    lateMinutes: z.number().int().nullable(),
+    shouldCloseAt: z.string().nullable(),
+    /** Null while a drawer is still open. */
+    closedAt: z.string().nullable(),
+    closedBy: z.string().nullable(),
+    /** Negative closed early, positive late; null when not closed or no closing time. */
+    closeMinutes: z.number().int().nullable(),
+  }),
+);
+export type DayTimings = z.infer<typeof DayTimings>[number];
+
+/** When each day opened and closed against the outlet's set times, by business day. */
+export async function fetchOutletTimings(
+  db: Db,
+  outletId: string,
+  from: string,
+  to: string,
+): Promise<Map<string, DayTimings>> {
+  const { data, error } = await db.rpc('outlet_timings', {
+    p_outlet: outletId,
+    p_from: from,
+    p_to: to,
+  });
+  if (error) throw error;
+  return new Map(DayTimings.parse(data).map((d) => [d.day, d]));
 }

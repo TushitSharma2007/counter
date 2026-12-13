@@ -136,6 +136,40 @@ describe('the summary', () => {
     });
   });
 
+  it('says when each outlet opened and closed, late or early in red', () => {
+    const rows = (s: typeof day) =>
+      layoutSummary(s).sections.find((x) => x.heading === 'Opening and closing')?.rows;
+    expect(rows(day)).toBeUndefined();
+    expect(
+      rows({
+        ...day,
+        timings: [
+          {
+            outletName: 'Arera Colony',
+            openedAt: '2026-12-01T03:42:40+00:00',
+            lateMinutes: 12,
+            closedAt: '2026-12-01T17:20:00+00:00',
+            closeMinutes: -10,
+          },
+          {
+            outletName: 'MP Nagar',
+            openedAt: '2026-12-01T03:20:00+00:00',
+            lateMinutes: 0,
+            closedAt: null,
+            closeMinutes: null,
+          },
+        ],
+      }),
+    ).toEqual([
+      {
+        label: 'Arera Colony',
+        value: 'Opened 9:12 am, 12 min late · closed 10:50 pm, 10 min early',
+        tone: 'bad',
+      },
+      { label: 'MP Nagar', value: 'Opened 8:50 am, on time · still open' },
+    ]);
+  });
+
   it('says so on a day with no bills', () => {
     expect(layoutSummary({ ...day, bills: 0, salesPaise: 0 }).headline).toBe('No bills this day');
   });

@@ -1057,14 +1057,14 @@ isOneToOne: false
                   ]
                 },"outlets": {
                   Row: {
-                    "address": string | null,"city": string | null,"code": string,"created_at": string,"feedback_enabled": boolean,"id": string,"is_active": boolean,"is_store": boolean,"kots_enabled": boolean,"name": string,"org_id": string,"upi_vpa": string | null
+                    "address": string | null,"city": string | null,"closes_at": string | null,"code": string,"created_at": string,"feedback_enabled": boolean,"id": string,"is_active": boolean,"is_store": boolean,"kots_enabled": boolean,"name": string,"opens_at": string | null,"org_id": string,"upi_vpa": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "address"?: string | null,"city"?: string | null,"code": string,"created_at"?: string,"feedback_enabled"?: boolean,"id"?: string,"is_active"?: boolean,"is_store"?: boolean,"kots_enabled"?: boolean,"name": string,"org_id": string,"upi_vpa"?: string | null
+                    "address"?: string | null,"city"?: string | null,"closes_at"?: string | null,"code": string,"created_at"?: string,"feedback_enabled"?: boolean,"id"?: string,"is_active"?: boolean,"is_store"?: boolean,"kots_enabled"?: boolean,"name": string,"opens_at"?: string | null,"org_id": string,"upi_vpa"?: string | null
                   }
                   Update: {
-                    "address"?: string | null,"city"?: string | null,"code"?: string,"created_at"?: string,"feedback_enabled"?: boolean,"id"?: string,"is_active"?: boolean,"is_store"?: boolean,"kots_enabled"?: boolean,"name"?: string,"org_id"?: string,"upi_vpa"?: string | null
+                    "address"?: string | null,"city"?: string | null,"closes_at"?: string | null,"code"?: string,"created_at"?: string,"feedback_enabled"?: boolean,"id"?: string,"is_active"?: boolean,"is_store"?: boolean,"kots_enabled"?: boolean,"name"?: string,"opens_at"?: string | null,"org_id"?: string,"upi_vpa"?: string | null
                   }
                   Relationships: [
                     {
@@ -1881,6 +1881,9 @@ isOneToOne: false
                            },
 "outlet_sops":
 { Args: { "p_device"?: string,"p_outlet": string,"p_secret"?: string }; Returns: Json
+                           },
+"outlet_timings":
+{ Args: { "p_from": string,"p_outlet": string,"p_to": string }; Returns: Json
                            },
 "pair_device":
 { Args: { "p_code": string }; Returns: Json

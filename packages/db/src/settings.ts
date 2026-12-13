@@ -17,7 +17,13 @@ export interface OutletDetails {
   kotsEnabled: boolean;
   /** Receipts ask "How was it?" with a QR. */
   feedbackEnabled: boolean;
+  /** When the outlet should open and close, "09:00" (IST); null when not set. */
+  opensAt: string | null;
+  closesAt: string | null;
 }
+
+/** "09:00:00" from the database, as "09:00". */
+const hhmm = (t: string | null) => (t ? t.slice(0, 5) : null);
 
 export interface BusinessDetails {
   id: string;
@@ -30,7 +36,7 @@ export interface BusinessDetails {
 export async function fetchOutletDetails(db: Db, outletId: string): Promise<OutletDetails> {
   const { data, error } = await db
     .from('outlets')
-    .select('id, name, address, city, upi_vpa, kots_enabled, feedback_enabled')
+    .select('id, name, address, city, upi_vpa, kots_enabled, feedback_enabled, opens_at, closes_at')
     .eq('id', outletId)
     .single();
   if (error) throw error;
@@ -42,6 +48,8 @@ export async function fetchOutletDetails(db: Db, outletId: string): Promise<Outl
     upiVpa: data.upi_vpa,
     kotsEnabled: data.kots_enabled,
     feedbackEnabled: data.feedback_enabled,
+    opensAt: hhmm(data.opens_at),
+    closesAt: hhmm(data.closes_at),
   };
 }
 
@@ -55,6 +63,8 @@ export async function updateOutletDetails(db: Db, o: OutletDetails): Promise<voi
       upi_vpa: blank(o.upiVpa),
       kots_enabled: o.kotsEnabled,
       feedback_enabled: o.feedbackEnabled,
+      opens_at: blank(o.opensAt),
+      closes_at: blank(o.closesAt),
     })
     .eq('id', o.id);
   if (error) throw error;

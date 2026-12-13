@@ -61,14 +61,12 @@ export type StockOrderInput = z.input<typeof StockOrderInput>;
 
 /** The central store is an outlet that only holds stock. One per business. */
 export async function createStore(db: Db, orgId: string, name: string): Promise<void> {
-  const { error } = await db
-    .from('outlets')
-    .insert({
-      org_id: orgId,
-      name: z.string().trim().min(1).max(60).parse(name),
-      code: 'STORE',
-      is_store: true,
-    });
+  const { error } = await db.from('outlets').insert({
+    org_id: orgId,
+    name: z.string().trim().min(1).max(60).parse(name),
+    code: 'STORE',
+    is_store: true,
+  });
   if (error) {
     if (error.code === '23505') throw new Error('There is already a central store.');
     throw error;

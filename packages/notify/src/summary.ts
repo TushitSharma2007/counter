@@ -42,6 +42,18 @@ export const DailySummary = z.object({
   ),
   /** Free loyalty rewards given on bills. */
   rewards: z.number().int().default(0),
+  /** Outlets with a set opening or closing time: when the day opened and closed. */
+  timings: z
+    .array(
+      z.object({
+        outletName: z.string(),
+        openedAt: z.string(),
+        lateMinutes: z.number().int().nullable(),
+        closedAt: z.string().nullable(),
+        closeMinutes: z.number().int().nullable(),
+      }),
+    )
+    .default([]),
 });
 export type DailySummary = z.infer<typeof DailySummary>;
 
@@ -111,6 +123,42 @@ function stockQty(qty: number, unit: string): string {
   return `${count.format(qty)} ${UNIT[unit] ?? unit}`;
 }
 
+const clock = new Intl.DateTimeFormat('en-IN', {
+  hour: 'numeric',
+  minute: '2-digit',
+  timeZone: 'Asia/Kolkata',
+});
+
+/** "12 min", "1 h 5 min". */
+function minutes(m: number): string {
+  const a = Math.abs(m);
+  if (a < 60) return `${String(a)} min`;
+  return a % 60 === 0
+    ? `${String(Math.floor(a / 60))} h`
+    : `${String(Math.floor(a / 60))} h ${String(a % 60)} min`;
+}
+
+/** "Opened 9:12 am, 12 min late · closed 10:50 pm, on time". */
+function timingRow(t: DailySummary['timings'][number]): Row {
+  let opened = `Opened ${clock.format(new Date(t.openedAt))}`;
+  if (t.lateMinutes !== null) {
+    opened += t.lateMinutes > 0 ? `, ${minutes(t.lateMinutes)} late` : ', on time';
+  }
+  let closed = 'still open';
+  if (t.closedAt) {
+    closed = `closed ${clock.format(new Date(t.closedAt))}`;
+    if (t.closeMinutes !== null) {
+      closed +=
+        t.closeMinutes === 0
+          ? ', on time'
+          : `, ${minutes(t.closeMinutes)} ${t.closeMinutes < 0 ? 'early' : 'late'}`;
+    }
+  }
+  const row: Row = { label: t.outletName, value: `${opened} · ${closed}` };
+  if ((t.lateMinutes ?? 0) > 0 || (t.closeMinutes ?? 0) < 0) return { ...row, tone: 'bad' };
+  return row;
+}
+
 function tone(p: number | null): Tone | undefined {
   if (p === null) return undefined;
   return p < 0 ? 'bad' : p === 0 ? 'good' : undefined;
@@ -178,6 +226,10 @@ export function layoutSummary(s: DailySummary): SummaryLayout {
         return t ? { ...row, tone: t } : row;
       }),
     });
+  }
+
+  if (s.timings.length > 0) {
+    sections.push({ heading: 'Opening and closing', rows: s.timings.map(timingRow) });
   }
 
   if (s.topItems.length > 0) {

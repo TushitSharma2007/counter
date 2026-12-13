@@ -132,6 +132,28 @@ function OutletForm({ initial, onClose }: { initial: OutletDetails; onClose: () 
             setO({ ...o, upiVpa: e.target.value });
           }}
         />
+        <div className="grid grid-cols-2 gap-3">
+          <Input
+            label="Opens at"
+            type="time"
+            value={o.opensAt ?? ''}
+            onChange={(e) => {
+              setO({ ...o, opensAt: e.target.value || null });
+            }}
+          />
+          <Input
+            label="Closes at"
+            type="time"
+            value={o.closesAt ?? ''}
+            onChange={(e) => {
+              setO({ ...o, closesAt: e.target.value || null });
+            }}
+          />
+        </div>
+        <p className="-mt-2 text-sm text-ink-2">
+          The log book shows how late the first drawer opened and when the last one closed. Leave
+          blank to skip.
+        </p>
         <Switch
           checked={o.kotsEnabled}
           onChange={(kotsEnabled) => {
