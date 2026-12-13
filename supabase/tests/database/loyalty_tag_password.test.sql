@@ -21,8 +21,8 @@ set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"a0000000-0000-0000-0000-00000000000a"}', true);
 select matches(public.loyalty_add_stamp_point('a1000000-0000-0000-0000-0000000000a1', 'nfc_basic', 'Counter') ->> 'tagPassword',
   '^[0-9A-F]{8}$', 'an NFC stamp gets a password for its tag');
-select is(public.loyalty_add_stamp_point('a1000000-0000-0000-0000-0000000000a1', 'qr_static', 'Poster') ->> 'tagPassword',
-  null, 'a printed QR needs none');
+select is(public.loyalty_add_stamp_point('a1000000-0000-0000-0000-0000000000a1', 'qr_rotating', 'Screen') ->> 'tagPassword',
+  null, 'a QR screen needs none');
 select is((select count(tag_password) from public.loyalty_stamp_points), 1::bigint, 'the owner reads it again later');
 select set_config('request.jwt.claims', '{"sub":"a0000000-0000-0000-0000-0000000000a1"}', true);
 select is((select count(*) from public.loyalty_stamp_points), 0::bigint, 'a cashier doesn''t');

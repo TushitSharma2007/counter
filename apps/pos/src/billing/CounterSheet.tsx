@@ -2,17 +2,20 @@ import { Button, Icon, Segmented, Sheet, SheetContent, toast } from '@repo/ui';
 import { MonitorSmartphone } from 'lucide-react';
 import { useState } from 'react';
 import { openCustomerScreen } from '../customer/screen.ts';
+import { StampQrSetup } from '../loyalty/StampQrSetup.tsx';
 import { savedPaperWidth, savePaperWidth } from './print.ts';
 
-/** What's set on this device alone: the customer's screen and the paper in the printer. */
+/** What's set on this device alone: the customer's screen, the stamp QR and the paper. */
 export function CounterSheet({
   open,
   deviceCode,
+  outletId,
   staffName,
   onClose,
 }: {
   open: boolean;
   deviceCode: string;
+  outletId: string;
   staffName: string;
   onClose: () => void;
 }) {
@@ -52,6 +55,7 @@ export function CounterSheet({
               Open customer screen
             </Button>
           </section>
+          <StampQrSetup outletId={outletId} />
           <section className="flex flex-col gap-2 border-t border-line pt-5">
             <h3 className="font-semibold">Paper in the printer</h3>
             <Segmented

@@ -22,3 +22,13 @@ export {
 } from './logic/claim.ts';
 export { maskPhone, tiersForOutlet } from './logic/outlet.ts';
 export { MIRROR_PLACEHOLDER, ntagCommands, type NtagChip, type NtagPlan } from './logic/ntag.ts';
+export {
+  fromBase64Url,
+  QR_STEP_SECONDS,
+  qrStep,
+  readQr,
+  signQr,
+  toBase64Url,
+  verifyQr,
+  type QrCheck,
+} from './logic/qr.ts';

@@ -73,7 +73,16 @@ export async function getCafe(db: AdminDb, orgId: string): Promise<CafeDetail | 
   return (data as unknown as CafeDetail | null) ?? null;
 }
 
-const welcome = (posUrl: string) => `${posUrl.replace(/\/$/, '')}/welcome`;
+/** Where an owner's set-up link lands: Counter, or the Imprint console for loyalty-only cafés. */
+export interface SetupSites {
+  pos: string;
+  loyalty: string;
+}
+
+export const welcomeFor = (sites: SetupSites, modules: readonly string[]) =>
+  modules.includes('pos')
+    ? `${sites.pos.replace(/\/$/, '')}/welcome`
+    : `${sites.loyalty.replace(/\/$/, '')}/merchant/welcome`;
 
 /**
  * The link the owner gets: our own /welcome page carrying the one-time code, not Supabase's
@@ -81,10 +90,10 @@ const welcome = (posUrl: string) => `${posUrl.replace(/\/$/, '')}/welcome`;
  * link previews (which open links by themselves) can't spend it, and no redirect is involved.
  */
 function setupLink(
-  posUrl: string,
+  welcome: string,
   props: { hashed_token: string; verification_type: string },
 ): string {
-  const url = new URL(welcome(posUrl));
+  const url = new URL(welcome);
   url.searchParams.set('token', props.hashed_token);
   url.searchParams.set('type', props.verification_type === 'invite' ? 'invite' : 'magiclink');
   return url.toString();
@@ -97,16 +106,17 @@ function setupLink(
 export async function createCafe(
   db: AdminDb,
   input: CreateCafe,
-  posUrl: string,
+  sites: SetupSites,
 ): Promise<{ id: string; customerCode: string } & SetupLink> {
   const cafe = CreateCafe.parse(input);
   const email = cafe.ownerEmail.toLowerCase();
+  const welcome = welcomeFor(sites, cafe.modules);
 
   let created = true;
   let link = await db.auth.admin.generateLink({
     type: 'invite',
     email,
-    options: { redirectTo: welcome(posUrl), data: { full_name: cafe.ownerName } },
+    options: { redirectTo: welcome, data: { full_name: cafe.ownerName } },
   });
   if (link.error?.code === 'email_exists') {
     // They already have a login (e.g. staff elsewhere was removed); sign-in link instead.
@@ -114,7 +124,7 @@ export async function createCafe(
     link = await db.auth.admin.generateLink({
       type: 'magiclink',
       email,
-      options: { redirectTo: welcome(posUrl) },
+      options: { redirectTo: welcome },
     });
   }
   if (link.error) throw new Error(link.error.message);
@@ -138,26 +148,28 @@ export async function createCafe(
     fail(error);
   }
   const result = data as unknown as { id: string; customerCode: string };
-  return { ...result, link: setupLink(posUrl, link.data.properties), email };
+  return { ...result, link: setupLink(welcome, link.data.properties), email };
 }
 
 /** A fresh one-time sign-in link for the café's owner, e.g. when the first one expired. */
 export async function ownerSetupLink(
   db: AdminDb,
   orgId: string,
-  posUrl: string,
+  sites: SetupSites,
 ): Promise<SetupLink> {
   const { data, error } = await db.rpc('hq_owner', { p_org: orgId });
   if (error) fail(error);
   const owner = data as unknown as { email: string } | null;
   if (!owner) throw new HqError('This café has no owner.');
+  const cafe = await getCafe(db, orgId);
+  const welcome = welcomeFor(sites, cafe?.modules ?? ['pos']);
   const link = await db.auth.admin.generateLink({
     type: 'magiclink',
     email: owner.email,
-    options: { redirectTo: welcome(posUrl) },
+    options: { redirectTo: welcome },
   });
   if (link.error) throw new Error(link.error.message);
-  return { link: setupLink(posUrl, link.data.properties), email: owner.email };
+  return { link: setupLink(welcome, link.data.properties), email: owner.email };
 }
 
 export async function updateCafe(db: AdminDb, orgId: string, input: UpdateCafe): Promise<void> {

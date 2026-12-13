@@ -531,6 +531,32 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"loyalty_display_keys": {
+                  Row: {
+                    "created_at": string,"org_id": string,"pair_code_expires_at": string | null,"pair_code_hash": string | null,"paired_at": string | null,"secret": string | null,"stamp_point_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"org_id": string,"pair_code_expires_at"?: string | null,"pair_code_hash"?: string | null,"paired_at"?: string | null,"secret"?: string | null,"stamp_point_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"org_id"?: string,"pair_code_expires_at"?: string | null,"pair_code_hash"?: string | null,"paired_at"?: string | null,"secret"?: string | null,"stamp_point_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "loyalty_display_keys_org_id_fkey"
+      columns: ["org_id"]
+isOneToOne: false
+      referencedRelation: "orgs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "loyalty_display_keys_stamp_point_id_fkey"
+      columns: ["stamp_point_id"]
+isOneToOne: true
+      referencedRelation: "loyalty_stamp_points"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"loyalty_events": {
                   Row: {
                     "created_at": string,"id": string,"org_id": string,"payload": NonNullable<Json>,"type": string
@@ -553,14 +579,14 @@ isOneToOne: false
                   ]
                 },"loyalty_intents": {
                   Row: {
-                    "claimed_at": string | null,"claimed_by": string | null,"created_at": string,"expires_at": string,"id": string,"ip": string | null,"method": string,"org_id": string,"outlet_id": string,"stamp_point_id": string,"ua": string | null
+                    "claimed_at": string | null,"claimed_by": string | null,"created_at": string,"expires_at": string,"id": string,"ip": string | null,"method": string,"org_id": string,"outlet_id": string,"qr_step": number | null,"stamp_point_id": string,"ua": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "claimed_at"?: string | null,"claimed_by"?: string | null,"created_at"?: string,"expires_at": string,"id"?: string,"ip"?: string | null,"method": string,"org_id": string,"outlet_id": string,"stamp_point_id": string,"ua"?: string | null
+                    "claimed_at"?: string | null,"claimed_by"?: string | null,"created_at"?: string,"expires_at": string,"id"?: string,"ip"?: string | null,"method": string,"org_id": string,"outlet_id": string,"qr_step"?: number | null,"stamp_point_id": string,"ua"?: string | null
                   }
                   Update: {
-                    "claimed_at"?: string | null,"claimed_by"?: string | null,"created_at"?: string,"expires_at"?: string,"id"?: string,"ip"?: string | null,"method"?: string,"org_id"?: string,"outlet_id"?: string,"stamp_point_id"?: string,"ua"?: string | null
+                    "claimed_at"?: string | null,"claimed_by"?: string | null,"created_at"?: string,"expires_at"?: string,"id"?: string,"ip"?: string | null,"method"?: string,"org_id"?: string,"outlet_id"?: string,"qr_step"?: number | null,"stamp_point_id"?: string,"ua"?: string | null
                   }
                   Relationships: [
                     {
@@ -663,14 +689,14 @@ isOneToOne: false
                   ]
                 },"loyalty_stamp_points": {
                   Row: {
-                    "created_at": string,"id": string,"is_active": boolean,"kind": string,"label": string,"last_counter": number | null,"org_id": string,"outlet_id": string,"tag_password": string | null,"tag_uid": string | null,"token": string
+                    "created_at": string,"display_paired_at": string | null,"id": string,"is_active": boolean,"kind": string,"label": string,"last_counter": number | null,"org_id": string,"outlet_id": string,"tag_password": string | null,"tag_uid": string | null,"token": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id"?: string,"is_active"?: boolean,"kind": string,"label": string,"last_counter"?: number | null,"org_id": string,"outlet_id": string,"tag_password"?: string | null,"tag_uid"?: string | null,"token": string
+                    "created_at"?: string,"display_paired_at"?: string | null,"id"?: string,"is_active"?: boolean,"kind": string,"label": string,"last_counter"?: number | null,"org_id": string,"outlet_id": string,"tag_password"?: string | null,"tag_uid"?: string | null,"token": string
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"is_active"?: boolean,"kind"?: string,"label"?: string,"last_counter"?: number | null,"org_id"?: string,"outlet_id"?: string,"tag_password"?: string | null,"tag_uid"?: string | null,"token"?: string
+                    "created_at"?: string,"display_paired_at"?: string | null,"id"?: string,"is_active"?: boolean,"kind"?: string,"label"?: string,"last_counter"?: number | null,"org_id"?: string,"outlet_id"?: string,"tag_password"?: string | null,"tag_uid"?: string | null,"token"?: string
                   }
                   Relationships: [
                     {
@@ -1722,6 +1748,9 @@ isOneToOne: false
 "list_staff":
 { Args: { "p_org_id": string }; Returns: Json
                            },
+"loyalty_activity":
+{ Args: { "p_days": number,"p_org": string }; Returns: Json
+                           },
 "loyalty_add_stamp_point":
 { Args: { "p_kind": string,"p_label": string,"p_outlet": string }; Returns: Json
                            },
@@ -1734,11 +1763,26 @@ isOneToOne: false
 "loyalty_card":
 { Args: { "p_slug": string }; Returns: Json
                            },
+"loyalty_cardholders":
+{ Args: { "p_limit": number,"p_offset": number,"p_org": string,"p_outlet"?: string,"p_search": string }; Returns: Json
+                           },
+"loyalty_display_code":
+{ Args: { "p_point": string }; Returns: Json
+                           },
+"loyalty_display_secret":
+{ Args: { "p_point": string }; Returns: string
+                           },
 "loyalty_open_intent":
+{ Args: { "p": Json }; Returns: Json
+                           },
+"loyalty_open_qr_intent":
 { Args: { "p": Json }; Returns: Json
                            },
 "loyalty_order_stamp":
 { Args: { "p_order": string,"p_outlet": string }; Returns: Json
+                           },
+"loyalty_pair_display":
+{ Args: { "p": Json }; Returns: Json
                            },
 "loyalty_queue":
 { Args: { "p_org": string }; Returns: Json
@@ -1772,6 +1816,9 @@ isOneToOne: false
                            },
 "loyalty_take_suggestion":
 { Args: { "p": Json }; Returns: Json
+                           },
+"loyalty_unpair_display":
+{ Args: { "p_point": string }; Returns: undefined
                            },
 "loyalty_unredeem":
 { Args: { "p_outlet": string,"p_reward": string }; Returns: undefined

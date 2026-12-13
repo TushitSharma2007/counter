@@ -687,6 +687,8 @@ function Billing({
         totalPaise: done.reduce((sum, b) => sum + b.payload.totals.totalPaise, 0),
         changePaise: cash?.tenderedPaise ? cash.tenderedPaise - cash.amountPaise : 0,
         ...(rate ? { feedbackUrl: rate } : {}),
+        // Their number is on the bill: the stamp QR (if this counter shows one) can stamp them.
+        ...(done.some((b) => b.payload.customerPhone) ? { stamp: true } : {}),
       };
     } else if (cart.lines.length > 0) {
       view = {
@@ -1360,6 +1362,7 @@ function Billing({
       <CounterSheet
         open={counterOpen}
         deviceCode={device.code}
+        outletId={outletId}
         staffName={staff.name}
         onClose={() => {
           setCounterOpen(false);

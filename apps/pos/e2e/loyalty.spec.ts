@@ -179,10 +179,12 @@ test('a stamp at the counter: the number on the bill, one tap on their phone, st
   // The bill number arrives once the ₹0 bill has synced.
   await expect(async () => {
     await owner.reload();
+    await owner.getByRole('tab', { name: 'Rewards' }).click();
     await expect(given.first()).toContainText(/bill ARC-/, { timeout: 2_000 });
   }).toPass({ timeout: 30_000 });
   await expect(given.first()).toContainText('Given');
   await owner.screenshot({ path: shot('loyalty-rewards-list', project.name), fullPage: true });
+  await owner.getByRole('tab', { name: 'Card' }).click();
   await expect(owner.getByRole('listitem').filter({ hasText: `Counter ${run}` })).toContainText(
     'Working',
   );

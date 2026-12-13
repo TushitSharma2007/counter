@@ -35,6 +35,8 @@ import { ZodError } from 'zod';
 export interface HqConfig extends AdminConfig {
   /** Where café owners sign in; set-up links land on its /welcome page. */
   posUrl: string;
+  /** The Imprint site; loyalty-only cafés' set-up links land on its /merchant/welcome page. */
+  loyaltyUrl: string;
   /** Shown in the page header, so it's always clear which database this is. */
   label: string;
   port: number;
@@ -193,7 +195,10 @@ export function hqApi(config: HqConfig) {
       if (!id) {
         if (method === 'GET') send(res, 200, await listCafes(db));
         else if (method === 'POST') {
-          const made = await createCafe(db, (await readJson(req)) as CreateCafe, config.posUrl);
+          const made = await createCafe(db, (await readJson(req)) as CreateCafe, {
+            pos: config.posUrl,
+            loyalty: config.loyaltyUrl,
+          });
           void sheetsFor(made.id);
           send(res, 200, made);
         } else send(res, 405, { message: 'Method not allowed' });
@@ -241,7 +246,11 @@ export function hqApi(config: HqConfig) {
         return;
       }
       if (sub === 'setup-link' && method === 'POST') {
-        send(res, 200, await ownerSetupLink(db, id, config.posUrl));
+        send(
+          res,
+          200,
+          await ownerSetupLink(db, id, { pos: config.posUrl, loyalty: config.loyaltyUrl }),
+        );
         return;
       }
       send(res, 404, { message: 'Not found' });

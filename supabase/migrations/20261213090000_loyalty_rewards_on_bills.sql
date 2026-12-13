@@ -91,7 +91,7 @@ grant execute on function public.loyalty_unredeem to authenticated;
 -- Saving a bill: the reward line keeps its reward, and the reward points at the bill.
 -- ---------------------------------------------------------------------------------------------
 
-create function pg_temp.patch(fn regprocedure, old text, new text) returns void
+create or replace function pg_temp.patch(fn regprocedure, old text, new text) returns void
 language plpgsql as $$
 declare
   def text := pg_get_functiondef(fn);

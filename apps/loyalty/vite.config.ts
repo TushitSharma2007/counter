@@ -60,6 +60,12 @@ export default defineConfig({
     VitePWA({
       registerType: 'prompt',
       injectRegister: false,
+      workbox: {
+        // Customers' phones keep only the card offline. The merchant console and the counter
+        // display (and the full Supabase client they share, the one large chunk) load when opened.
+        globIgnores: ['**/assets/merchant*', '**/assets/display*'],
+        maximumFileSizeToCacheInBytes: 350 * 1024,
+      },
       manifest: {
         name: brand.loyalty.name,
         short_name: brand.loyalty.name,

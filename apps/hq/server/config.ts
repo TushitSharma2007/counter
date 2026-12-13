@@ -1,6 +1,7 @@
 // Where Counter HQ's settings come from:
 // - `pnpm hq`: apps/hq/.env.local, your real Supabase project (the secret key stays in that file).
 // - `pnpm hq:local` (mode "stack"): the local Supabase stack in Docker, keys read from `supabase status`.
+import { brand } from '@repo/config/brand';
 import { execSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { loadEnv } from 'vite';
@@ -38,6 +39,7 @@ function localStack(): Omit<HqConfig, 'google'> {
     url: value('API_URL'),
     secretKey: value('SECRET_KEY') || value('SERVICE_ROLE_KEY'),
     posUrl: 'http://localhost:5290',
+    loyaltyUrl: 'http://localhost:5291',
     label: 'Local test database',
     port: HQ_STACK_PORT,
   };
@@ -60,6 +62,8 @@ export function hqConfig(mode: string, appDir: string): HqConfig {
     url,
     secretKey: env.HQ_SUPABASE_SECRET_KEY ?? '',
     posUrl: env.HQ_POS_URL ?? '',
+    // Loyalty-only cafés set up their password on the Imprint console.
+    loyaltyUrl: env.HQ_LOYALTY_URL ?? brand.stampLinkOrigin,
     label: `Live database · ${new URL(url).hostname.split('.')[0] ?? ''}`,
     port: HQ_PORT,
     google,

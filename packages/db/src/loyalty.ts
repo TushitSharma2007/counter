@@ -157,7 +157,8 @@ export type StampMode = 'bill_match' | 'staff_approval';
 export interface StampPoint {
   id: string;
   outletId: string;
-  kind: 'nfc_basic' | 'qr_static';
+  /** An NFC tag, a counter screen showing the rotating QR, or (older) a printed QR. */
+  kind: 'nfc_basic' | 'qr_rotating' | 'qr_static';
   label: string;
   token: string;
   tagPassword: string | null;
@@ -165,6 +166,8 @@ export interface StampPoint {
   tagUid: string | null;
   lastCounter: number | null;
   isActive: boolean;
+  /** QR screens: when a device was last paired to show it. */
+  displayPairedAt: string | null;
 }
 
 export interface LoyaltySetup {
@@ -189,7 +192,9 @@ export async function fetchLoyaltySetup(db: Db, orgId: string): Promise<LoyaltyS
       .maybeSingle(),
     db
       .from('loyalty_stamp_points')
-      .select('id, outlet_id, kind, label, token, tag_password, tag_uid, last_counter, is_active')
+      .select(
+        'id, outlet_id, kind, label, token, tag_password, tag_uid, last_counter, is_active, display_paired_at',
+      )
       .eq('org_id', orgId)
       .order('created_at')
       .limit(200),
@@ -216,13 +221,14 @@ export async function fetchLoyaltySetup(db: Db, orgId: string): Promise<LoyaltyS
     points: points.data.map((p) => ({
       id: p.id,
       outletId: p.outlet_id,
-      kind: p.kind === 'qr_static' ? 'qr_static' : 'nfc_basic',
+      kind: p.kind === 'qr_static' || p.kind === 'qr_rotating' ? p.kind : 'nfc_basic',
       label: p.label,
       token: p.token,
       tagPassword: p.tag_password,
       tagUid: p.tag_uid,
       lastCounter: p.last_counter,
       isActive: p.is_active,
+      displayPairedAt: p.display_paired_at,
     })),
   };
 }
@@ -284,7 +290,7 @@ export async function fetchOrderStamp(
 
 export async function addStampPoint(
   db: Db,
-  p: { outletId: string; kind: StampPoint['kind']; label: string },
+  p: { outletId: string; kind: 'nfc_basic' | 'qr_rotating'; label: string },
 ): Promise<void> {
   const { error } = await db.rpc('loyalty_add_stamp_point', {
     p_outlet: p.outletId,
@@ -300,4 +306,126 @@ export async function setStampPointActive(db: Db, pointId: string, active: boole
     p_active: active,
   });
   if (error) throw new FriendlyError(error.message);
+}
+
+// ---------------------------------------------------------------------------------------------
+// QR screens (LOYALTY_SPEC §5.2): paired once with a code, then they make their own codes
+// ---------------------------------------------------------------------------------------------
+
+/** A code (8 characters, 10 minutes) to type on the device that will show this QR screen. */
+export async function makeDisplayCode(
+  db: Db,
+  pointId: string,
+): Promise<{ code: string; expiresAt: string }> {
+  const { data, error } = await db.rpc('loyalty_display_code', { p_point: pointId });
+  if (error) throw new FriendlyError(error.message);
+  return z.object({ code: z.string(), expiresAt: z.string() }).parse(data);
+}
+
+/** Stop the paired device showing this QR (its codes stop working at once). */
+export async function unpairDisplay(db: Db, pointId: string): Promise<void> {
+  const { error } = await db.rpc('loyalty_unpair_display', { p_point: pointId });
+  if (error) throw new FriendlyError(error.message);
+}
+
+export const PairedDisplay = z.object({
+  pointId: z.string(),
+  secret: z.string(),
+  label: z.string(),
+  outletId: z.string(),
+  outlet: z.string(),
+  merchant: z.string(),
+  slug: z.string(),
+  serverTime: z.number(),
+});
+export type PairedDisplay = z.infer<typeof PairedDisplay>;
+
+/** This device typed a pairing code: it gets the QR screen's secret (once). */
+export async function pairDisplay(db: Db, code: string): Promise<PairedDisplay> {
+  const invoked = await db.functions.invoke<unknown>('loyalty-stamp', {
+    body: { action: 'pair', code },
+  });
+  const error: unknown = invoked.error;
+  let body: unknown = invoked.data;
+  if (error instanceof FunctionsHttpError) {
+    body = await (error.context as Response).json().catch(() => null);
+  } else if (error) {
+    throw new FriendlyError('Couldn’t reach the server. Check your connection and try again.');
+  }
+  const failed = z.object({ error: z.string(), message: z.string() }).safeParse(body);
+  if (failed.success) throw new FriendlyError(failed.data.message);
+  return PairedDisplay.parse(body);
+}
+
+// ---------------------------------------------------------------------------------------------
+// The merchant console: cardholders and recent activity
+// ---------------------------------------------------------------------------------------------
+
+export const Cardholders = z.object({
+  total: z.number(),
+  rows: z.array(
+    z.object({
+      cardId: z.string(),
+      outletId: z.string(),
+      outlet: z.string(),
+      name: z.string(),
+      phone: z.string(),
+      stamps: z.number(),
+      lifetimeStamps: z.number(),
+      lastStampAt: z.string().nullable(),
+      createdAt: z.string(),
+      rewardsWaiting: z.number(),
+    }),
+  ),
+});
+export type Cardholders = z.infer<typeof Cardholders>;
+
+/** Cardholders at the outlets the caller runs, most recently stamped first. */
+export async function fetchCardholders(
+  db: Db,
+  p: { orgId: string; outletId?: string | null; search?: string; limit?: number; offset?: number },
+): Promise<Cardholders> {
+  const { data, error } = await db.rpc('loyalty_cardholders', {
+    p_org: p.orgId,
+    ...(p.outletId ? { p_outlet: p.outletId } : {}),
+    p_search: p.search ?? '',
+    p_limit: p.limit ?? 50,
+    p_offset: p.offset ?? 0,
+  });
+  if (error) throw new FriendlyError(error.message);
+  return Cardholders.parse(data);
+}
+
+export const LoyaltyActivity = z.object({
+  recent: z.array(
+    z.object({
+      id: z.string(),
+      at: z.string(),
+      outlet: z.string(),
+      name: z.string(),
+      phone: z.string(),
+      method: z.string(),
+      status: z.enum(['pending', 'approved', 'rejected']),
+      count: z.number(),
+      reason: z.string().nullable(),
+      decidedBy: z.string().nullable(),
+    }),
+  ),
+  refused: z.array(
+    z.object({ name: z.string(), phone: z.string(), count: z.number(), lastAt: z.string() }),
+  ),
+  shared: z.array(
+    z.object({ customers: z.array(z.string()), count: z.number(), lastAt: z.string() }),
+  ),
+});
+export type LoyaltyActivity = z.infer<typeof LoyaltyActivity>;
+
+/** Stamps asked for lately (given, waiting, refused) and anything worth a look. */
+export async function fetchLoyaltyActivity(
+  db: Db,
+  p: { orgId: string; days: number },
+): Promise<LoyaltyActivity> {
+  const { data, error } = await db.rpc('loyalty_activity', { p_org: p.orgId, p_days: p.days });
+  if (error) throw new FriendlyError(error.message);
+  return LoyaltyActivity.parse(data);
 }

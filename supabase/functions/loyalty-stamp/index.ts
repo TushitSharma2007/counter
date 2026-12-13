@@ -1,5 +1,6 @@
 // Imprint stamping (LOYALTY_SPEC §3, §5). Actions:
 //   tap     (public)    a tag or QR was opened: check it and open a single-use intent
+//   pair    (public)    a counter screen typed its pairing code: give it the QR secret, once
 //   claim   (customer)  the signed-in customer claims it: stamp now, wait for the counter, or refuse
 //   suggest (customer)  first tap: the masked number on the newest bill there ("Is this you?")
 //   take    (customer)  "Yes, that's me": their profile comes from that bill, then claim
@@ -9,6 +10,8 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import {
   decideClaim,
   parseBasicTap,
+  readQr,
+  verifyQr,
   type CardState,
   type StampMethod,
   type StampMode,
@@ -46,6 +49,9 @@ const MESSAGES: Record<string, string> = {
   has_profile: 'You already have a card here.',
   changed: 'Another bill came in just now. Check the number again.',
   needs_name: 'Tell us your name first.',
+  not_a_code: 'This code isn’t recognised. Scan the QR at the counter again.',
+  qr_expired: 'That code has changed. Scan the QR at the counter again.',
+  bad_code: 'That code is wrong or has expired. Make a new one in the loyalty settings.',
 };
 
 interface Context {
@@ -166,6 +172,42 @@ Deno.serve(async (req) => {
   const action = body?.action;
 
   try {
+    const ip = req.headers.get('cf-connecting-ip') ?? req.headers.get('x-forwarded-for') ?? '';
+    const ua = req.headers.get('user-agent') ?? '';
+
+    if (action === 'pair') {
+      const code = typeof body?.code === 'string' ? body.code.slice(0, 20) : '';
+      const { data, error } = await admin.rpc('loyalty_pair_display', { p: { code } });
+      if (error) throw error;
+      const paired = data as { error?: string };
+      if (paired.error)
+        return reply({ error: paired.error, message: MESSAGES[paired.error] ?? 'Try again.' });
+      return reply(paired);
+    }
+
+    // A scanned rotating QR: genuine (signed with that screen's secret) and current.
+    if (action === 'tap' && typeof body?.q === 'string') {
+      const token = body.q.slice(0, 100);
+      const read = readQr(token);
+      const secret = read
+        ? ((await admin.rpc('loyalty_display_secret', { p_point: read.pointId })).data as
+            string | null)
+        : null;
+      const check = secret ? await verifyQr(secret, token, Date.now()) : null;
+      if (!check?.ok) {
+        const code = check?.code === 'expired' ? 'qr_expired' : 'not_a_code';
+        return reply({ error: code, message: MESSAGES[code] });
+      }
+      const { data, error } = await admin.rpc('loyalty_open_qr_intent', {
+        p: { pointId: check.pointId, step: check.step, ip, ua },
+      });
+      if (error) throw error;
+      const result = data as { error?: string; intentId?: string; slug?: string };
+      if (result.error)
+        return reply({ error: result.error, message: MESSAGES[result.error] ?? 'Try again.' });
+      return reply(result);
+    }
+
     if (action === 'tap') {
       const token = typeof body?.token === 'string' ? body.token : '';
       const tap = parseBasicTap(typeof body?.m === 'string' ? body.m : null);
@@ -174,8 +216,8 @@ Deno.serve(async (req) => {
           token,
           uid: tap?.uid ?? null,
           counter: tap?.counter ?? null,
-          ip: req.headers.get('cf-connecting-ip') ?? req.headers.get('x-forwarded-for') ?? '',
-          ua: req.headers.get('user-agent') ?? '',
+          ip,
+          ua,
         },
       });
       if (error) throw error;

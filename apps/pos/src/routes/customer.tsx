@@ -1,7 +1,8 @@
 import { formatINR } from '@repo/ui';
 import { createFileRoute } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
-import { QrCode } from '../billing/QrCode.tsx';
+import { StampQr, usePairing } from '@repo/loyalty-console/stamp-qr';
+import { QrCode } from '@repo/ui/qr';
 import { watchCustomer, type CustomerState, type CustomerView } from '../customer/screen.ts';
 
 // The customer's side of the counter: their bill as it is rung up, the UPI QR, and a thank you.
@@ -11,6 +12,8 @@ export const Route = createFileRoute('/customer')({ component: CustomerScreen })
 function CustomerScreen() {
   const [state, setState] = useState<CustomerState>();
   useEffect(() => watchCustomer(setState), []);
+  // The counter's stamp QR (paired in the billing window; the same device keeps it).
+  const pairing = usePairing();
 
   const fullScreen = () => {
     if (document.fullscreenElement) void document.exitFullscreen();
@@ -60,18 +63,28 @@ function CustomerScreen() {
             {formatINR(view.totalPaise)} paid
             {view.changePaise > 0 ? `, ${formatINR(view.changePaise)} change` : ''}
           </p>
-          {view.feedbackUrl ? (
-            <div className="mt-2 flex flex-col items-center gap-3">
-              <QrCode
-                text={view.feedbackUrl}
-                label="QR to rate your visit"
-                className="aspect-square w-[min(50vw,34vh)] bg-receipt text-receipt-ink"
-              />
-              <p className="text-[clamp(1.125rem,2vw,1.5rem)] text-ink-2">
-                How was it? Scan to tell us
-              </p>
-            </div>
-          ) : null}
+          <div className="mt-2 flex flex-wrap items-start justify-center gap-[6vw]">
+            {view.stamp && pairing ? (
+              <div className="flex flex-col items-center gap-3">
+                <StampQr pairing={pairing} className="w-[min(50vw,34vh)]" />
+                <p className="text-[clamp(1.125rem,2vw,1.5rem)] text-ink-2">
+                  Collect your stamp: scan with your camera
+                </p>
+              </div>
+            ) : null}
+            {view.feedbackUrl ? (
+              <div className="flex flex-col items-center gap-3">
+                <QrCode
+                  text={view.feedbackUrl}
+                  label="QR to rate your visit"
+                  className="aspect-square w-[min(50vw,34vh)] bg-receipt text-receipt-ink"
+                />
+                <p className="text-[clamp(1.125rem,2vw,1.5rem)] text-ink-2">
+                  How was it? Scan to tell us
+                </p>
+              </div>
+            ) : null}
+          </div>
         </div>
       ) : null}
     </main>

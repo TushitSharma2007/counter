@@ -10,7 +10,11 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as DisplayRouteImport } from './routes/display'
 import { Route as CMerchantSlugRouteImport } from './routes/c.$merchantSlug'
+import { Route as MerchantIndexRouteImport } from './routes/merchant.index'
+import { Route as MerchantWelcomeRouteImport } from './routes/merchant.welcome'
+import { Route as QTokenRouteImport } from './routes/q.$token'
 import { Route as SPointIdRouteImport } from './routes/s.$pointId'
 
 const IndexRoute = IndexRouteImport.update({
@@ -18,9 +22,29 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DisplayRoute = DisplayRouteImport.update({
+  id: '/display',
+  path: '/display',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CMerchantSlugRoute = CMerchantSlugRouteImport.update({
   id: '/c/$merchantSlug',
   path: '/c/$merchantSlug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MerchantIndexRoute = MerchantIndexRouteImport.update({
+  id: '/merchant/',
+  path: '/merchant/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MerchantWelcomeRoute = MerchantWelcomeRouteImport.update({
+  id: '/merchant/welcome',
+  path: '/merchant/welcome',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const QTokenRoute = QTokenRouteImport.update({
+  id: '/q/$token',
+  path: '/q/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SPointIdRoute = SPointIdRouteImport.update({
@@ -31,32 +55,70 @@ const SPointIdRoute = SPointIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/display': typeof DisplayRoute
   '/c/$merchantSlug': typeof CMerchantSlugRoute
+  '/merchant/welcome': typeof MerchantWelcomeRoute
+  '/q/$token': typeof QTokenRoute
   '/s/$pointId': typeof SPointIdRoute
+  '/merchant/': typeof MerchantIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/display': typeof DisplayRoute
   '/c/$merchantSlug': typeof CMerchantSlugRoute
+  '/merchant/welcome': typeof MerchantWelcomeRoute
+  '/q/$token': typeof QTokenRoute
   '/s/$pointId': typeof SPointIdRoute
+  '/merchant': typeof MerchantIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/display': typeof DisplayRoute
   '/c/$merchantSlug': typeof CMerchantSlugRoute
+  '/merchant/welcome': typeof MerchantWelcomeRoute
+  '/q/$token': typeof QTokenRoute
   '/s/$pointId': typeof SPointIdRoute
+  '/merchant/': typeof MerchantIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/c/$merchantSlug' | '/s/$pointId'
+  fullPaths:
+    | '/'
+    | '/display'
+    | '/c/$merchantSlug'
+    | '/merchant/welcome'
+    | '/q/$token'
+    | '/s/$pointId'
+    | '/merchant/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/c/$merchantSlug' | '/s/$pointId'
-  id: '__root__' | '/' | '/c/$merchantSlug' | '/s/$pointId'
+  to:
+    | '/'
+    | '/display'
+    | '/c/$merchantSlug'
+    | '/merchant/welcome'
+    | '/q/$token'
+    | '/s/$pointId'
+    | '/merchant'
+  id:
+    | '__root__'
+    | '/'
+    | '/display'
+    | '/c/$merchantSlug'
+    | '/merchant/welcome'
+    | '/q/$token'
+    | '/s/$pointId'
+    | '/merchant/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  DisplayRoute: typeof DisplayRoute
   CMerchantSlugRoute: typeof CMerchantSlugRoute
+  MerchantWelcomeRoute: typeof MerchantWelcomeRoute
+  QTokenRoute: typeof QTokenRoute
   SPointIdRoute: typeof SPointIdRoute
+  MerchantIndexRoute: typeof MerchantIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -68,11 +130,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/display': {
+      id: '/display'
+      path: '/display'
+      fullPath: '/display'
+      preLoaderRoute: typeof DisplayRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/c/$merchantSlug': {
       id: '/c/$merchantSlug'
       path: '/c/$merchantSlug'
       fullPath: '/c/$merchantSlug'
       preLoaderRoute: typeof CMerchantSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/merchant/': {
+      id: '/merchant/'
+      path: '/merchant'
+      fullPath: '/merchant/'
+      preLoaderRoute: typeof MerchantIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/merchant/welcome': {
+      id: '/merchant/welcome'
+      path: '/merchant/welcome'
+      fullPath: '/merchant/welcome'
+      preLoaderRoute: typeof MerchantWelcomeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/q/$token': {
+      id: '/q/$token'
+      path: '/q/$token'
+      fullPath: '/q/$token'
+      preLoaderRoute: typeof QTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/s/$pointId': {
@@ -87,8 +177,12 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  DisplayRoute: DisplayRoute,
   CMerchantSlugRoute: CMerchantSlugRoute,
+  MerchantWelcomeRoute: MerchantWelcomeRoute,
+  QTokenRoute: QTokenRoute,
   SPointIdRoute: SPointIdRoute,
+  MerchantIndexRoute: MerchantIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

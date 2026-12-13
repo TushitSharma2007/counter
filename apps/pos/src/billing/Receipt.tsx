@@ -1,7 +1,7 @@
 import { CHANNEL_LABEL, channelLabel, computeBill, type OrderPayload } from '@repo/pos-core';
 import { cx, formatINR } from '@repo/ui';
 import type { PaperWidth } from './print.ts';
-import { QrCode } from './QrCode.tsx';
+import { QrCode } from '@repo/ui/qr';
 import { feedbackUrl, type ShopContext } from './share.ts';
 
 const when = new Intl.DateTimeFormat('en-IN', {

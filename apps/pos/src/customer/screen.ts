@@ -12,7 +12,14 @@ export type CustomerView =
   | { kind: 'idle' }
   | { kind: 'bill'; lines: CustomerLine[]; discountPaise: number; totalPaise: number }
   | { kind: 'upi'; amountPaise: number; payeeName: string; image: string }
-  | { kind: 'paid'; totalPaise: number; changePaise: number; feedbackUrl?: string };
+  | {
+      kind: 'paid';
+      totalPaise: number;
+      changePaise: number;
+      feedbackUrl?: string;
+      /** The bill has their number: show the loyalty stamp QR, when this counter has one. */
+      stamp?: boolean;
+    };
 
 export interface Shop {
   name: string;

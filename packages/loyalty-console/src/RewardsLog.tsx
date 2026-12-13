@@ -2,7 +2,7 @@ import { fetchRewardLog, type RewardLog } from '@repo/db';
 import { Segmented, StatusPill } from '@repo/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { db } from '../lib/db.ts';
+import { useDb } from './context.tsx';
 
 type Range = 'today' | '7' | '30' | '90';
 const RANGES: { value: Range; label: string }[] = [
@@ -36,6 +36,7 @@ function State({ row }: { row: Row }) {
 
 /** Every reward customers earned in the dates, and what became of it. */
 export function RewardsLog({ orgId }: { orgId: string }) {
+  const db = useDb();
   const [range, setRange] = useState<Range>('30');
   const log = useQuery({
     queryKey: ['reward-log', orgId, range],
