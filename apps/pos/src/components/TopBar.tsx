@@ -5,6 +5,7 @@ import {
   ChefHat,
   CupSoda,
   HandCoins,
+  MoonStar,
   PauseCircle,
   ReceiptText,
   Search,
@@ -37,6 +38,8 @@ export interface TopBarProps {
   onOpenCups?: () => void;
   /** Counter tablets: the day's cash drawer. */
   onOpenDrawer?: () => void;
+  /** Counter tablets: count the drawer and close the business day (it never closes by the clock). */
+  onCloseDay?: () => void;
   /** Customers paying back what they owe. */
   onOpenDues?: () => void;
   /** Loyalty stamps waiting for the counter, where the business runs a card. */
@@ -66,6 +69,7 @@ export function TopBar({
   onOpenTables,
   onOpenCups,
   onOpenDrawer,
+  onCloseDay,
   onOpenDues,
   onOpenStamps,
   stampsWaiting = 0,
@@ -250,6 +254,17 @@ export function TopBar({
           >
             <Icon icon={Wallet} size={18} />
             <span className="hidden 2xl:inline">Drawer</span>
+          </button>
+        ) : null}
+        {onCloseDay ? (
+          <button
+            type="button"
+            onClick={onCloseDay}
+            aria-label="Close the day"
+            className="flex h-11 items-center gap-2 rounded-md px-2.5 text-sm font-medium text-canvas/90 active:bg-canvas/10"
+          >
+            <Icon icon={MoonStar} size={18} />
+            <span className="hidden 2xl:inline">Close day</span>
           </button>
         ) : null}
         <div className="flex items-center gap-2 border-l border-canvas/15 pl-1 sm:pl-3">

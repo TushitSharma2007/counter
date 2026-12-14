@@ -1,6 +1,6 @@
 import { countCups, wasteCups, type CupKind, type DeviceAuth, type OutletCups } from '@repo/db';
 import { uuidv7 } from '@repo/pos-core';
-import { Button, Input, Segmented, Sheet, SheetContent, toast } from '@repo/ui';
+import { Button, cx, Input, Segmented, Sheet, SheetContent, toast } from '@repo/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { db } from '../lib/db.ts';
@@ -252,12 +252,33 @@ function WasteForm({
       <p className="text-sm text-ink-2">
         A drink taken off after the kitchen made it wastes its cup by itself. Mark the rest here.
       </p>
-      <Segmented
-        label="Cup"
-        value={cup}
-        options={cups.map((c) => ({ value: c.materialId, label: c.name }))}
-        onChange={setCup}
-      />
+      {/* Wraps instead of one row: with many sizes, one row squeezes the names into each other. */}
+      <div
+        role="radiogroup"
+        aria-label="Cup"
+        className="flex flex-wrap gap-1 rounded-md bg-sunken p-1"
+      >
+        {cups.map((c) => {
+          const selected = c.materialId === cup;
+          return (
+            <button
+              key={c.materialId}
+              type="button"
+              role="radio"
+              aria-checked={selected}
+              onClick={() => {
+                setCup(c.materialId);
+              }}
+              className={cx(
+                'min-h-12 flex-1 basis-32 rounded-sm px-3 text-sm font-medium transition-colors duration-100',
+                selected ? 'bg-ink font-semibold text-canvas' : 'text-ink active:bg-surface/70',
+              )}
+            >
+              {c.name}
+            </button>
+          );
+        })}
+      </div>
       <Input
         label="How many"
         numeric

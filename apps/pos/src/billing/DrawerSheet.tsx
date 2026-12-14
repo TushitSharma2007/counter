@@ -60,6 +60,7 @@ export function DrawerSheet({
   onClose,
   onMove,
   onCloseDay,
+  initialView = 'summary',
 }: {
   open: boolean;
   shift: StoredShift;
@@ -67,8 +68,10 @@ export function DrawerSheet({
   onClose: () => void;
   onMove: (movement: MoveInput) => Promise<void>;
   onCloseDay: (counted: CloseInput) => Promise<void>;
+  /** Close the day opens straight on counting the drawer. */
+  initialView?: 'summary' | 'close';
 }) {
-  const [view, setView] = useState<View>('summary');
+  const [view, setView] = useState<View>(initialView);
 
   return (
     <Sheet

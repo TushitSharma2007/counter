@@ -143,6 +143,8 @@ export interface BuildOrderInput {
   seq: number;
   now: string;
   dayCloseHour?: number;
+  /** The counter's open day (its drawer); the clock and dayCloseHour decide when there is none. */
+  businessDay?: string;
   newId?: () => string;
 }
 
@@ -197,7 +199,7 @@ export function buildOrder(input: BuildOrderInput): OrderPayload {
     financialYear: fy,
     billSeq: input.seq,
     billNumber: formatBillNumber(input.outlet.code, input.device.code, fy, input.seq),
-    businessDate: businessDate(input.now, input.dayCloseHour),
+    businessDate: input.businessDay ?? businessDate(input.now, input.dayCloseHour),
     createdAt: input.now,
     orderType: input.cart.orderType,
     customerPhone: phone,

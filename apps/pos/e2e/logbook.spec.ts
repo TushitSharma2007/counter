@@ -64,7 +64,10 @@ test('count the drawer note by note, pay an expense from it, close short, and th
   await page.screenshot({ path: shot('drawer', info.project.name) });
 
   // Close: ₹1,580 counted note by note, so ₹9 short; no UPI came in, the card machine isn't checked.
-  await drawer.getByRole('button', { name: 'Close the day' }).click();
+  // Close the day straight from the top bar: the day never closes by the clock.
+  await drawer.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(drawer).toBeHidden();
+  await page.getByRole('banner').getByRole('button', { name: 'Close the day' }).click();
   const closing = page.getByRole('dialog', { name: 'Close the day' });
   await closing.getByLabel('₹500 count').fill('3');
   await closing.getByLabel('₹50 count').fill('1');

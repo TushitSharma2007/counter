@@ -108,6 +108,8 @@ export interface BuildKotInput {
   seq: number;
   now: string;
   dayCloseHour?: number;
+  /** The counter's open day (its drawer); the clock and dayCloseHour decide when there is none. */
+  businessDay?: string;
   newId: () => string;
 }
 
@@ -121,7 +123,7 @@ export function buildKot(input: BuildKotInput): Kot {
     deviceId: input.device.id,
     deviceCode: input.device.code,
     outletId: input.outletId,
-    businessDate: businessDate(input.now, input.dayCloseHour),
+    businessDate: input.businessDay ?? businessDate(input.now, input.dayCloseHour),
     seq: input.seq,
     createdAt: input.now,
     createdBy: input.by,

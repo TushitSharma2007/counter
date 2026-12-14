@@ -43,7 +43,11 @@ test('cup closing: the owner marks a cup, the counter counts it and marks one wa
 
   // Two cups fell.
   await sheet.getByRole('radio', { name: 'Wasted cups' }).click();
-  await sheet.getByRole('radio', { name: cup }).click();
+  // Cups from earlier runs pile up and the list can shift as it refreshes: pick until it holds.
+  await expect(async () => {
+    await sheet.getByRole('radio', { name: cup }).click();
+    await expect(sheet.getByRole('radio', { name: cup })).toBeChecked({ timeout: 500 });
+  }).toPass();
   await sheet.getByLabel('How many').fill('2');
   await sheet.getByRole('button', { name: 'Fell or spilt' }).click();
   await page.screenshot({ path: shot('cups-wasted', 'tablet') });

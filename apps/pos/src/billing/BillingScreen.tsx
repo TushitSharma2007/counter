@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { TopBar, type TopBarProps } from '../components/TopBar.tsx';
 import type { Menu, MenuItem } from '@repo/db';
 import {
+  businessDate,
   buildOrder,
   draftBill,
   EMPTY_CART,
@@ -73,6 +74,7 @@ import {
   saveOnTable,
   saveRunning,
   sendKot,
+  openDay,
   takeOff,
   useRunning,
   type KotContext,
@@ -121,6 +123,13 @@ export interface BillingScreenProps {
  * The billing screen (CLAUDE.md §5 item 3): one-handed on a tablet, keyboard-fast on a PC.
  * Used by shared counter tablets and by owners and managers on their own phones.
  */
+const dayName = new Intl.DateTimeFormat('en-IN', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'short',
+  timeZone: 'Asia/Kolkata',
+});
+
 export function BillingScreen(props: BillingScreenProps) {
   const menu = useMenu(props.outletId);
   if (!menu.data) {
@@ -184,11 +193,27 @@ function Billing({
     );
     dispatch({ type: 'channel', channel, lines: repriced(cart.lines, prices) });
   };
+  const drawer = useDrawer({
+    enabled: keepsDrawer,
+    deviceId: device.id,
+    ...(device.secret ? { secret: device.secret } : {}),
+    by: billedBy,
+    ...(context ? { dayCloseHour: context.org.dayCloseHour } : {}),
+  });
+  /** The open drawer's day: bills, KOTs and receipts stay on it until Close the day. */
+  const openBusinessDay = drawer.status === 'open' ? drawer.shift.open.businessDate : undefined;
+  /** Past the clock's business day with the drawer still open: remind staff to close it. */
+  const staleDay =
+    openBusinessDay &&
+    openBusinessDay < businessDate(new Date().toISOString(), context?.org.dayCloseHour ?? 4)
+      ? openBusinessDay
+      : undefined;
   const kotContext: KotContext = {
     device: { id: device.id, code: device.code },
     outletId: context?.outlet.id ?? '',
     by: billedBy,
     dayCloseHour: context?.org.dayCloseHour ?? 4,
+    businessDay: openBusinessDay,
   };
   const running = useRunning(
     kotContext,
@@ -209,14 +234,8 @@ function Billing({
   const stamps = useStampQueue(menu.orgId, outletId);
   const [runningOpen, setRunningOpen] = useState(false);
   const [change, setChange] = useState<KitchenChange>();
-  const drawer = useDrawer({
-    enabled: keepsDrawer,
-    deviceId: device.id,
-    ...(device.secret ? { secret: device.secret } : {}),
-    by: billedBy,
-    ...(context ? { dayCloseHour: context.org.dayCloseHour } : {}),
-  });
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [drawerView, setDrawerView] = useState<'summary' | 'close'>('summary');
   const [closedDay, setClosedDay] = useState<{ shift: StoredShift; summary: ShiftSummary }>();
   const { print, portal, busy: printerBusy } = usePrint();
   const [paidBill, setPaidBill] = useState<StoredBill>();
@@ -447,6 +466,7 @@ function Billing({
             by: billedBy,
             now: new Date().toISOString(),
             dayCloseHour: kotContext.dayCloseHour,
+            ...openDay(kotContext),
           }),
         );
         if (drawer.status === 'open') drawer.refresh();
@@ -642,6 +662,7 @@ function Billing({
           by: billedBy,
           now,
           dayCloseHour: context.org.dayCloseHour,
+          ...openDay(kotContext),
         }),
       );
     }
@@ -658,6 +679,7 @@ function Billing({
         seq,
         now,
         dayCloseHour: context.org.dayCloseHour,
+        ...openDay(kotContext),
       }),
     );
     if (billCart.orderId) {
@@ -749,6 +771,7 @@ function Billing({
           seq,
           now,
           dayCloseHour: context.org.dayCloseHour,
+          ...openDay(kotContext),
         });
       }),
     );
@@ -779,6 +802,7 @@ function Billing({
       billedBy,
       now: new Date().toISOString(),
       dayCloseHour: context.org.dayCloseHour,
+      ...openDay(kotContext),
     });
     print(<Receipt bill={bill} context={context} unpaid width={width} />, width);
   };
@@ -1008,6 +1032,12 @@ function Billing({
           ? {
               onOpenDrawer: () => {
                 drawer.refresh();
+                setDrawerView('summary');
+                setDrawerOpen(true);
+              },
+              onCloseDay: () => {
+                drawer.refresh();
+                setDrawerView('close');
                 setDrawerOpen(true);
               },
             }
@@ -1019,6 +1049,28 @@ function Billing({
         endAction={endAction}
       />
       {banner}
+      {staleDay ? (
+        <div
+          role="status"
+          className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-line bg-warning-soft px-3 py-1.5 text-sm text-ink"
+        >
+          <span className="min-w-0 flex-1">
+            Still on {dayName.format(new Date(`${staleDay}T12:00:00+05:30`))}. Bills go on that day
+            until you close it.
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              if (drawer.status === 'open') drawer.refresh();
+              setDrawerView('close');
+              setDrawerOpen(true);
+            }}
+            className="h-12 rounded-md px-3 font-medium underline underline-offset-2 active:bg-ink/5"
+          >
+            Close the day
+          </button>
+        </div>
+      ) : null}
 
       <div className="flex min-h-0 flex-1">
         <CategoryRail
@@ -1215,6 +1267,7 @@ function Billing({
           shiftId={drawer.status === 'open' ? drawer.shift.id : undefined}
           by={billedBy}
           dayCloseHour={context.org.dayCloseHour}
+          businessDay={openBusinessDay}
           onClose={() => {
             setDuesOpen(false);
           }}
@@ -1302,6 +1355,8 @@ function Billing({
       ) : null}
       {drawer.status === 'open' ? (
         <DrawerSheet
+          key={drawerView}
+          initialView={drawerView}
           open={drawerOpen}
           shift={drawer.shift}
           summary={drawer.summary}

@@ -85,6 +85,23 @@ describe('buildOrder', () => {
     expect(order.businessDate).toBe('2026-11-10');
   });
 
+  it('stays on the counter’s open day, however late, until the day is closed', () => {
+    const late = buildOrder({
+      cart,
+      totals,
+      tax: DEFAULT_TAX,
+      payments: [{ mode: 'cash', amountPaise: totals.totalPaise }],
+      device: { id: 'device-1', code: 'T1' },
+      outlet: { id: 'outlet-1', code: 'ARC' },
+      billedBy: { membershipId: 'm-1', name: 'Priya Sharma' },
+      seq: 13,
+      now: '2026-11-11T00:30:00Z', // 6 am on the 11th, after the 4 am day-close hour
+      businessDay: '2026-11-10',
+      newId: () => 'late',
+    });
+    expect(late.businessDate).toBe('2026-11-10');
+  });
+
   it('copies names and prices onto the bill, so menu changes never alter it', () => {
     expect(order.lines).toEqual([
       {

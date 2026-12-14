@@ -34,7 +34,13 @@ export interface KotContext {
   outletId: string;
   by: { membershipId: string | null; name: string };
   dayCloseHour: number;
+  /** The counter's open day (its drawer): KOTs stay on it until the day is closed. */
+  businessDay?: string | undefined;
 }
+
+/** Spread into a ticket, bill or receipt: the open day, when there is one. */
+export const openDay = (ctx: { businessDay?: string | undefined }) =>
+  ctx.businessDay ? { businessDay: ctx.businessDay } : {};
 
 type OrderBody = Omit<
   StoredRunningOrder,
@@ -93,7 +99,7 @@ export async function sendKot(
   const withId: Cart = { ...cart, orderId: header.id };
   const { kot } = await outbox.sendKot(
     ctx.device.id,
-    businessDate(now, ctx.dayCloseHour),
+    ctx.businessDay ?? businessDate(now, ctx.dayCloseHour),
     (seq) => {
       const ticket = buildKot({
         cart: withId,
@@ -104,6 +110,7 @@ export async function sendKot(
         seq,
         now,
         dayCloseHour: ctx.dayCloseHour,
+        ...openDay(ctx),
         newId: () => uuidv7(),
       });
       const after = cartReducer(withId, {
@@ -256,6 +263,7 @@ export async function saveAdvanceOrder(
     by: ctx.by,
     now,
     dayCloseHour: ctx.dayCloseHour,
+    ...openDay(ctx),
   });
   await outbox.addReceipt(receipt);
   return { orderId: header.id, receipt };

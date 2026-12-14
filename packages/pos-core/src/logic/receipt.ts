@@ -36,6 +36,8 @@ export function makeReceipt(input: {
   by: Receipt['by'];
   now: string;
   dayCloseHour?: number;
+  /** The counter's open day (its drawer); the clock and dayCloseHour decide when there is none. */
+  businessDay?: string;
   newId?: () => string;
 }): Receipt {
   if (!/^[6-9]\d{9}$/.test(input.customerPhone)) {
@@ -57,7 +59,7 @@ export function makeReceipt(input: {
     id: (input.newId ?? uuidv7)(),
     deviceId: input.deviceId,
     shiftId: input.shiftId ?? null,
-    businessDate: businessDate(input.now, input.dayCloseHour),
+    businessDate: input.businessDay ?? businessDate(input.now, input.dayCloseHour),
     kind: input.kind,
     customerPhone: input.customerPhone,
     orderId: input.kind === 'due' ? null : (input.orderId ?? null),

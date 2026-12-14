@@ -33,6 +33,7 @@ export function DuesSheet({
   shiftId,
   by,
   dayCloseHour,
+  businessDay,
   onClose,
   onReceived,
 }: {
@@ -44,6 +45,8 @@ export function DuesSheet({
   shiftId: string | undefined;
   by: { membershipId: string | null; name: string };
   dayCloseHour: number;
+  /** The counter's open day, when its drawer is open. */
+  businessDay?: string | undefined;
   onClose: () => void;
   /** After a payment is queued: sync it and refresh the drawer. */
   onReceived: () => void;
@@ -69,6 +72,7 @@ export function DuesSheet({
             shiftId={shiftId}
             by={by}
             dayCloseHour={dayCloseHour}
+            businessDay={businessDay}
             onReceived={onReceived}
           />
         ) : null}
@@ -84,6 +88,7 @@ function DuesBody({
   shiftId,
   by,
   dayCloseHour,
+  businessDay,
   onReceived,
 }: {
   orgId: string;
@@ -92,6 +97,7 @@ function DuesBody({
   shiftId: string | undefined;
   by: { membershipId: string | null; name: string };
   dayCloseHour: number;
+  businessDay?: string | undefined;
   onReceived: () => void;
 }) {
   const online = useOnline();
@@ -122,6 +128,7 @@ function DuesBody({
         by,
         now: new Date().toISOString(),
         dayCloseHour,
+        ...(businessDay ? { businessDay } : {}),
       }),
     );
     toast({ title: `${formatINR(amountPaise)} due received`, tone: 'success' });
