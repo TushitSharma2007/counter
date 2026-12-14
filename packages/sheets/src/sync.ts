@@ -3,6 +3,7 @@
 import { z } from 'zod';
 import type { GoogleClient, Tab, TabInfo } from './client.ts';
 import { type AccountsExport, accountsTabs } from './accounts.ts';
+import { dashboardTabs, type DashboardOutlet } from './dashboard.ts';
 import { type OutletExport, outletTabs } from './layout.ts';
 import { GoogleError } from './oauth.ts';
 
@@ -38,6 +39,9 @@ export const sheetName = (job: Pick<SheetJob, 'org_name' | 'outlet_name'>) =>
   `${job.org_name} · ${job.outlet_name}`;
 export const accountsName = (job: Pick<SheetJob, 'org_name' | 'outlet_name'>) =>
   `${job.org_name} · ${job.outlet_name} · Accounts`;
+
+export const dashboardName = (job: Pick<SheetJob, 'org_name'>) =>
+  `${job.org_name} � Owner dashboard`;
 
 const SHARE_MESSAGE =
   'Your café’s sales, day close, stock and expenses, kept up to date by Counter every hour. One sheet per outlet.';
@@ -135,4 +139,40 @@ export async function syncOutlet(
     }
   }
   return result;
+}
+
+/**
+ * The caf�'s owner dashboard: every outlet together, in the caf�'s folder (made by the outlets'
+ * sync first). Returns the sheet's id, null when it was deleted in Drive (made again next hour).
+ */
+export async function syncDashboard(
+  google: GoogleClient,
+  job: Pick<SheetJob, 'org_name'>,
+  folderId: string,
+  spreadsheetId: string | null,
+  outlets: DashboardOutlet[],
+  now: Date,
+): Promise<{ spreadsheetId: string | null; error: string | null; busy: boolean }> {
+  let id = spreadsheetId;
+  try {
+    let fresh = false;
+    if (!id) {
+      id = await google.createSpreadsheet(dashboardName(job), folderId);
+      fresh = true;
+    }
+    const tabs = dashboardTabs(job.org_name, outlets, now);
+    const info = await ensureTabs(google, id, tabs, fresh);
+    await google.write(id, tabs, info);
+    return { spreadsheetId: id, error: null, busy: false };
+  } catch (e) {
+    if (e instanceof GoogleError) {
+      return {
+        spreadsheetId: e.status === 404 ? null : id,
+        error: e.message,
+        busy: e.status === 429,
+      };
+    }
+    console.error('sheets dashboard', e);
+    return { spreadsheetId: id, error: 'Couldn�t update the dashboard.', busy: false };
+  }
 }

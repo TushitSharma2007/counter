@@ -23,13 +23,20 @@ export async function fetchOutletSheets(db: Db, orgId: string): Promise<OutletSh
       .select('outlet_id, spreadsheet_id, accounts_spreadsheet_id, last_synced_at, last_error')
       .eq('org_id', orgId)
       .limit(100),
-    db.from('org_sheets').select('folder_id, shared_with').eq('org_id', orgId).maybeSingle(),
+    db
+      .from('org_sheets')
+      .select('folder_id, shared_with, dashboard_spreadsheet_id')
+      .eq('org_id', orgId)
+      .maybeSingle(),
   ]);
   for (const r of [outlets, sheets, folder]) if (r.error) throw r.error;
   const byOutlet = new Map((sheets.data ?? []).map((s) => [s.outlet_id, s]));
   return {
     folderUrl: folder.data
       ? `https://drive.google.com/drive/folders/${folder.data.folder_id}`
+      : null,
+    dashboardUrl: folder.data?.dashboard_spreadsheet_id
+      ? `https://docs.google.com/spreadsheets/d/${folder.data.dashboard_spreadsheet_id}/edit`
       : null,
     sharedWith: folder.data?.shared_with ?? [],
     outlets: (outlets.data ?? []).map((o) => {

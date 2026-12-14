@@ -6,7 +6,7 @@ import {
 } from '@repo/db';
 import { Button, cx, Icon, Sheet, SheetContent, toast } from '@repo/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ExternalLink, FolderOpen, RefreshCw } from 'lucide-react';
+import { ExternalLink, FolderOpen, LayoutDashboard, RefreshCw } from 'lucide-react';
 import { useState } from 'react';
 import { db } from '../lib/db.ts';
 
@@ -111,6 +111,17 @@ export function SheetsSheet({
                   <Icon icon={FolderOpen} size={18} />
                   Open the folder in Google Drive
                 </a>
+                {data.dashboardUrl ? (
+                  <a
+                    href={data.dashboardUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex h-12 items-center gap-2 self-start font-semibold underline underline-offset-4"
+                  >
+                    <Icon icon={LayoutDashboard} size={18} />
+                    Open the owner dashboard (every outlet)
+                  </a>
+                ) : null}
                 {data.sharedWith.length > 0 ? (
                   <p className="text-sm text-ink-2">
                     You can edit it as {data.sharedWith.join(', ')}. Open it signed in to Google

@@ -176,6 +176,8 @@ export interface SetupLink {
 /** A café's Google folder and one sheet per outlet, with how the last update went. */
 export interface CafeSheets {
   folderUrl: string | null;
+  /** Every outlet together: the owner dashboard. */
+  dashboardUrl?: string | null;
   sharedWith: string[];
   outlets: {
     outletId: string;

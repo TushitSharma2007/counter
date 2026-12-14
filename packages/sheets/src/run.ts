@@ -6,7 +6,8 @@ import { googleClient } from './client.ts';
 import { AccountsExport } from './accounts.ts';
 import { OutletExport } from './layout.ts';
 import { accessToken, GoogleAccountRow, GoogleError } from './oauth.ts';
-import { SheetJob, syncOutlet } from './sync.ts';
+import type { DashboardOutlet } from './dashboard.ts';
+import { SheetJob, syncDashboard, syncOutlet } from './sync.ts';
 
 export const ROOT_FOLDER = 'Counter cafés';
 
@@ -84,6 +85,9 @@ export async function runSheets(db: SupabaseClient, opts: RunOptions = {}): Prom
 
   // Folders made in this run, so a café's second outlet goes in the same one.
   const folders = new Map<string, { folderId: string | null; sharedWith: string[] }>();
+  // Each outlet's data, for the café's owner dashboard after its outlets.
+  const exports = new Map<string, DashboardOutlet>();
+  let busy = false;
   for (const [i, raw] of jobs.entries()) {
     if (i > 0) await pause(opts.pauseMs ?? 2500);
     const known = folders.get(raw.org_id);
@@ -102,14 +106,10 @@ export async function runSheets(db: SupabaseClient, opts: RunOptions = {}): Prom
       if (exported.error) throw exported.error;
       const accounts = await db.rpc('outlet_accounts_export', { p_outlet: job.outlet_id });
       if (accounts.error) throw accounts.error;
-      result = await syncOutlet(
-        google,
-        job,
-        OutletExport.parse(exported.data),
-        root,
-        now(),
-        AccountsExport.parse(accounts.data),
-      );
+      const data = OutletExport.parse(exported.data);
+      const books = AccountsExport.parse(accounts.data);
+      exports.set(job.outlet_id, { name: job.outlet_name, data, accounts: books });
+      result = await syncOutlet(google, job, data, root, now(), books);
     } catch (e) {
       console.error('sheets', job.outlet_id, e);
       result = {
@@ -141,7 +141,78 @@ export async function runSheets(db: SupabaseClient, opts: RunOptions = {}): Prom
       .eq('outlet_id', job.outlet_id);
     if (result.error) counts.failed += 1;
     else counts.synced += 1;
-    if (result.busy) break;
+    if (result.busy) {
+      busy = true;
+      break;
+    }
+  }
+
+  if (!busy) {
+    for (const [orgId, folder] of folders) {
+      if (!folder.folderId) continue;
+      await pause(opts.pauseMs ?? 2500);
+      const done = await writeDashboard(db, google, orgId, folder.folderId, jobs, exports, now());
+      if (done.busy) break;
+    }
   }
   return counts;
+}
+
+/** One caf�'s owner dashboard, from every selling outlet (those not in this run are fetched). */
+async function writeDashboard(
+  db: SupabaseClient,
+  google: ReturnType<typeof googleClient>,
+  orgId: string,
+  folderId: string,
+  jobs: SheetJob[],
+  exports: Map<string, DashboardOutlet>,
+  now: Date,
+): Promise<{ busy: boolean }> {
+  try {
+    const [outlets, sheet] = await Promise.all([
+      db
+        .from('outlets')
+        .select('id, name')
+        .eq('org_id', orgId)
+        .eq('is_active', true)
+        .eq('is_store', false)
+        .order('name')
+        .limit(100),
+      db.from('org_sheets').select('dashboard_spreadsheet_id').eq('org_id', orgId).maybeSingle(),
+    ]);
+    if (outlets.error) throw outlets.error;
+    if (sheet.error) throw sheet.error;
+    const all: DashboardOutlet[] = [];
+    for (const o of z.array(z.object({ id: z.string(), name: z.string() })).parse(outlets.data)) {
+      let got = exports.get(o.id);
+      if (!got) {
+        const exported = await db.rpc('outlet_sheet_export', { p_outlet: o.id });
+        if (exported.error) throw exported.error;
+        const accounts = await db.rpc('outlet_accounts_export', { p_outlet: o.id });
+        if (accounts.error) throw accounts.error;
+        got = {
+          name: o.name,
+          data: OutletExport.parse(exported.data),
+          accounts: AccountsExport.parse(accounts.data),
+        };
+      }
+      all.push(got);
+    }
+    const orgName = jobs.find((j) => j.org_id === orgId)?.org_name ?? '';
+    const had =
+      z.object({ dashboard_spreadsheet_id: z.string().nullable() }).nullable().parse(sheet.data)
+        ?.dashboard_spreadsheet_id ?? null;
+    const done = await syncDashboard(google, { org_name: orgName }, folderId, had, all, now);
+    if (done.spreadsheetId !== had) {
+      await db
+        .from('org_sheets')
+        .update({ dashboard_spreadsheet_id: done.spreadsheetId })
+        .eq('org_id', orgId);
+    }
+    if (done.error) console.error('sheets dashboard', orgId, done.error);
+    return { busy: done.busy };
+  } catch (e) {
+    console.error('sheets dashboard', orgId, e);
+    return { busy: false };
+  }
 }

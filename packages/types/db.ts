@@ -991,14 +991,14 @@ isOneToOne: false
                   ]
                 },"org_sheets": {
                   Row: {
-                    "created_at": string,"folder_id": string,"org_id": string,"shared_with": (string)[]
+                    "created_at": string,"dashboard_spreadsheet_id": string | null,"folder_id": string,"org_id": string,"shared_with": (string)[]
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"folder_id": string,"org_id": string,"shared_with"?: (string)[]
+                    "created_at"?: string,"dashboard_spreadsheet_id"?: string | null,"folder_id": string,"org_id": string,"shared_with"?: (string)[]
                   }
                   Update: {
-                    "created_at"?: string,"folder_id"?: string,"org_id"?: string,"shared_with"?: (string)[]
+                    "created_at"?: string,"dashboard_spreadsheet_id"?: string | null,"folder_id"?: string,"org_id"?: string,"shared_with"?: (string)[]
                   }
                   Relationships: [
                     {
