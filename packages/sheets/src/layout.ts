@@ -106,6 +106,21 @@ export const OutletExport = z.object({
       }),
     )
     .default([]),
+  /** Cup days before the sheet's range, only to carry the sealed cups (SRC) forward. */
+  cupsEarlier: z
+    .array(
+      z.object({
+        day: z.string(),
+        cup: z.string(),
+        lastNight: z.number(),
+        fromStore: z.number(),
+        sold: z.number(),
+        wasted: z.number(),
+        closingExpected: z.number().nullable(),
+        closingCounted: z.number().nullable(),
+      }),
+    )
+    .default([]),
   /** Opening on time: one row per business day with a drawer. */
   timings: z
     .array(
@@ -308,12 +323,61 @@ const whole = (n: number) => Math.round(n);
 const diff = (counted: number | null, expected: number | null) =>
   counted === null || expected === null ? null : counted - whole(expected);
 
+/** When the open cups at the counter (TOC) fall to this, open sealed ones (SRC)… */
+export const CUP_REFILL_AT = 24;
+/** …to bring the counter back to this many. */
+export const CUP_REFILL_TO = 50;
+
+type CupDay = Pick<
+  OutletExport['cups'][number],
+  | 'day'
+  | 'cup'
+  | 'lastNight'
+  | 'fromStore'
+  | 'sold'
+  | 'wasted'
+  | 'closingExpected'
+  | 'closingCounted'
+>;
+
+/**
+ * Sealed cups (SRC) and open cups at the counter (TOC) at each day's close, per cup. What comes
+ * from the store is sealed; the rest of the stock is open. When TOC is 24 or fewer, cups are
+ * opened from SRC to bring it to 50 (never more than SRC holds), and the next day starts with
+ * what is left sealed. Days must cover each cup from its first day, in any order.
+ */
+export function cupRefill(days: CupDay[]): Map<string, { src: number; toc: number; open: number }> {
+  const out = new Map<string, { src: number; toc: number; open: number }>();
+  const sealed = new Map<string, number>();
+  const sorted = [...days].sort((a, b) => a.day.localeCompare(b.day) || a.cup.localeCompare(b.cup));
+  for (const d of sorted) {
+    const total = Math.max(
+      whole(d.closingCounted ?? d.closingExpected ?? d.lastNight + d.fromStore - d.sold - d.wasted),
+      0,
+    );
+    const src = Math.min((sealed.get(d.cup) ?? 0) + Math.max(whole(d.fromStore), 0), total);
+    const toc = total - src;
+    const open = toc <= CUP_REFILL_AT ? Math.min(CUP_REFILL_TO - toc, src) : 0;
+    sealed.set(d.cup, src - open);
+    out.set(`${d.day}|${d.cup}`, { src, toc, open });
+  }
+  return out;
+}
+
+/** A1-style column letter for a 1-based column number (up to Z). */
+const col = (n: number) => String.fromCharCode(64 + n);
+
 /**
  * Cup closing, the café's old sheet made plain: last night, from the store, the opening count
  * against what was expected, sold, wasted, and the closing count against what was expected.
- * A cup short is red.
+ * A cup short is red. Then the refill: sealed (SRC) and open (TOC) at close, and a formula that
+ * says how many to open from SRC when TOC is 24 or fewer, to bring it to 50.
  */
-export function cupsTab(rows: OutletExport['cups']): Tab {
+export function cupsTab(
+  rows: OutletExport['cups'],
+  earlier: OutletExport['cupsEarlier'] = [],
+): Tab {
+  const refill = cupRefill([...earlier, ...rows]);
   const formats: NonNullable<Tab['formats']> = [];
   const values: (string | number)[][] = [
     [
@@ -329,13 +393,22 @@ export function cupsTab(rows: OutletExport['cups']): Tab {
       'Should be at closing',
       'Counted at closing',
       'Closing difference',
+      'SRC (sealed)',
+      'TOC (open)',
+      'Open from SRC',
+      'TOC after opening',
+      'SRC left',
     ],
   ];
+  // Columns M, N, O: SRC, TOC, Open from SRC.
+  const [SRC, TOC, OPEN] = [col(13), col(14), col(15)];
   rows.forEach((r, i) => {
     const open = diff(r.openingCounted, r.openingExpected);
     const close = diff(r.closingCounted, r.closingExpected);
     if (open !== null && open < 0) formats.push({ row: i + 1, col: 6, red: true });
     if (close !== null && close < 0) formats.push({ row: i + 1, col: 11, red: true });
+    const cups = refill.get(`${r.day}|${r.cup}`);
+    const n = String(i + 2);
     values.push([
       r.day,
       asText(r.cup),
@@ -349,6 +422,13 @@ export function cupsTab(rows: OutletExport['cups']): Tab {
       r.closingExpected === null ? empty : whole(r.closingExpected),
       r.closingCounted ?? empty,
       close ?? empty,
+      cups?.src ?? empty,
+      cups?.toc ?? empty,
+      cups
+        ? `=IF(${TOC}${n}<=${String(CUP_REFILL_AT)},MIN(${String(CUP_REFILL_TO)}-${TOC}${n},${SRC}${n}),0)`
+        : empty,
+      cups ? `=${TOC}${n}+${OPEN}${n}` : empty,
+      cups ? `=${SRC}${n}-${OPEN}${n}` : empty,
     ]);
   });
   return { title: 'Cups', table: true, values, formats };
@@ -535,7 +615,7 @@ export function outletTabs(data: OutletExport, now: Date): Tab[] {
       ],
       formats: data.stock.flatMap((s, i) => (s.isLow ? [{ row: i + 1, col: 5, red: true }] : [])),
     },
-    cupsTab(data.cups),
+    cupsTab(data.cups, data.cupsEarlier),
     timingsTab(data.timings),
     targetTab(data.targets),
     {

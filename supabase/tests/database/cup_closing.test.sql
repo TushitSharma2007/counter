@@ -3,7 +3,7 @@
 -- marked once even when sent twice, a drink taken off after it was made wastes its cup, and the
 -- day's row has every number the old cup closing sheet had. Other outlets and businesses can't.
 begin;
-select plan(18);
+select plan(19);
 
 insert into auth.users (id, email) values
   ('a0000000-0000-0000-0000-00000000000a', 'owner-a@test.local'),
@@ -184,6 +184,8 @@ set local role service_role;
 select set_config('request.jwt.claims', '{"role":"service_role"}', true);
 select is(jsonb_array_length(public.outlet_sheet_export('a1000000-0000-0000-0000-0000000000a1') -> 'cups'), 2,
   'the outlet''s sheet gets the cups of every day this month and last');
+select is(jsonb_typeof(public.outlet_sheet_export('a1000000-0000-0000-0000-0000000000a1') -> 'cupsEarlier'), 'array',
+  'and the cup days before them, to carry the sealed cups forward');
 reset role;
 
 select * from finish();

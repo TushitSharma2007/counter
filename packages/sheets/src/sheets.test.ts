@@ -6,6 +6,7 @@ import {
   authUrl,
   base64url,
   cashTab,
+  cupRefill,
   cupsTab,
   targetTab,
   timingsTab,
@@ -355,12 +356,95 @@ describe('layout', () => {
       65,
       60,
       -5,
+      20,
+      40,
+      '=IF(N2<=24,MIN(50-N2,M2),0)',
+      '=N2+O2',
+      '=M2-O2',
     ]);
-    expect(tab.values[2]).toEqual(['2026-12-14', 'Cup 240 ml', 10, 0, '', '', '', 3, 0, 7, 8, 1]);
+    expect(tab.values[2]).toEqual([
+      '2026-12-14',
+      'Cup 240 ml',
+      10,
+      0,
+      '',
+      '',
+      '',
+      3,
+      0,
+      7,
+      8,
+      1,
+      0,
+      8,
+      '=IF(N3<=24,MIN(50-N3,M3),0)',
+      '=N3+O3',
+      '=M3-O3',
+    ]);
     expect(tab.formats).toEqual([
       { row: 1, col: 6, red: true },
       { row: 1, col: 11, red: true },
     ]);
+  });
+
+  it('opens sealed cups (SRC) when the counter (TOC) is down to 24, to bring it to 50', () => {
+    const day = (d: string, fromStore: number, used: number, lastNight: number) => ({
+      day: d,
+      cup: 'Cup 350 ml',
+      lastNight,
+      fromStore,
+      sold: used,
+      wasted: 0,
+      closingExpected: null,
+      closingCounted: null,
+    });
+    const refill = cupRefill([
+      // 30 open; 100 sealed come from the store; 10 sold: 20 open left, so 30 are opened.
+      day('2026-12-14', 100, 10, 30),
+      // 50 open, 70 sealed; 20 sold: 30 open, nothing to open.
+      day('2026-12-15', 0, 20, 120),
+      // 30 open; 28 sold: 2 open, so 48 opened of the 70.
+      day('2026-12-16', 0, 28, 100),
+      // 50 open, 22 sealed; 40 sold: 10 open, only 22 sealed to open.
+      day('2026-12-17', 0, 40, 72),
+    ]);
+    expect(refill.get('2026-12-14|Cup 350 ml')).toEqual({ src: 100, toc: 20, open: 30 });
+    expect(refill.get('2026-12-15|Cup 350 ml')).toEqual({ src: 70, toc: 30, open: 0 });
+    expect(refill.get('2026-12-16|Cup 350 ml')).toEqual({ src: 70, toc: 2, open: 48 });
+    expect(refill.get('2026-12-17|Cup 350 ml')).toEqual({ src: 22, toc: 10, open: 22 });
+  });
+
+  it('carries the sealed cups in from days before the sheet', () => {
+    const tab = cupsTab(
+      [
+        {
+          day: '2026-12-15',
+          cup: 'Cup 350 ml',
+          lastNight: 120,
+          fromStore: 0,
+          openingExpected: null,
+          openingCounted: null,
+          sold: 20,
+          wasted: 0,
+          closingExpected: 100,
+          closingCounted: null,
+        },
+      ],
+      [
+        {
+          day: '2026-12-14',
+          cup: 'Cup 350 ml',
+          lastNight: 30,
+          fromStore: 100,
+          sold: 10,
+          wasted: 0,
+          closingExpected: 120,
+          closingCounted: null,
+        },
+      ],
+    );
+    expect(tab.values).toHaveLength(2);
+    expect(tab.values[1]?.slice(12, 14)).toEqual([70, 30]);
   });
 });
 
