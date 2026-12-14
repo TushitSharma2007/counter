@@ -1,14 +1,18 @@
 import {
   cancelStockOrder,
   createStore,
+  fetchCounterStock,
+  fetchStoreRunningLow,
   sendStockOrder,
   type ManagedOutlet,
   type StockLevel,
   type StockOrder,
 } from '@repo/db';
 import { Button, Dialog, DialogContent, Icon, Input, StatusPill, toast } from '@repo/ui';
-import { MessageCircle, Warehouse } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { MessageCircle, TriangleAlert, Warehouse } from 'lucide-react';
 import { useState } from 'react';
+import { AcceptDispatchBody } from './AcceptDispatch.tsx';
 import { db } from '../lib/db.ts';
 import { ago } from '../lib/time.ts';
 import { bigUnit, formatQty, fromBig, toBig } from '../lib/units.ts';
@@ -34,6 +38,7 @@ export function OrdersTab({
   store,
   orgId,
   isOwner,
+  myName,
   outletName,
   stock,
   onReceive,
@@ -44,6 +49,8 @@ export function OrdersTab({
   store: ManagedOutlet | undefined;
   orgId: string;
   isOwner: boolean;
+  /** Who accepts a dispatch here. */
+  myName: string;
   outletName: (id: string) => string;
   stock: StockLevel[];
   /** A vendor's order came: opens the purchase form, filled in. */
@@ -53,9 +60,23 @@ export function OrdersTab({
   const [sending, setSending] = useState<StockOrder>();
   const [cancelling, setCancelling] = useState<StockOrder>();
   const [addingStore, setAddingStore] = useState(false);
+  const [accepting, setAccepting] = useState<StockOrder>();
 
-  const open = (orders ?? []).filter((o) => o.status === 'open');
-  const closed = (orders ?? []).filter((o) => o.status !== 'open');
+  const open = (orders ?? []).filter((o) => o.status === 'open' || o.status === 'sent');
+  const closed = (orders ?? []).filter((o) => o.status === 'done' || o.status === 'cancelled');
+
+  // Less than 30% left of what the store last sent: the store sees every outlet, an outlet its own.
+  const isStore = outlet?.isStore ?? false;
+  const runningLow = useQuery({
+    queryKey: ['running-low', outlet?.id, isStore],
+    enabled: outlet !== undefined && store !== undefined,
+    queryFn: async () => {
+      if (!outlet) return [];
+      if (isStore) return fetchStoreRunningLow(db, outlet.id);
+      const here = await fetchCounterStock(db, outlet.id);
+      return here.runningLow.map((r) => ({ ...r, outletId: outlet.id, outletName: outlet.name }));
+    },
+  });
 
   const row = (o: StockOrder) => {
     const incoming = o.fromOutletId !== null && o.fromOutletId === outlet?.id;
@@ -67,6 +88,11 @@ export function OrdersTab({
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <span className="num font-semibold">Order {o.number}</span>
           <span>{who}</span>
+          {o.status === 'sent' ? (
+            <StatusPill tone="warning" className="!h-6">
+              On the way
+            </StatusPill>
+          ) : null}
           {o.status === 'done' ? (
             <StatusPill tone="success" className="!h-6">
               {incoming ? 'Sent' : 'Received'}
@@ -83,14 +109,39 @@ export function OrdersTab({
         </div>
         <p className="num mt-1 text-ink-2">
           {o.lines
-            .map((l) =>
-              l.gotQty !== null && l.gotQty !== l.qty
+            .map((l) => {
+              if (l.sentQty !== null && l.gotQty !== null && l.gotQty !== l.sentQty)
+                return `${l.name} ${formatQty(l.gotQty, l.unit)} came of ${formatQty(l.sentQty, l.unit)} sent`;
+              if (l.sentQty !== null)
+                return `${l.name} ${formatQty(l.sentQty, l.unit)}${l.sentQty === l.qty ? '' : ` of ${formatQty(l.qty, l.unit)}`}`;
+              return l.gotQty !== null && l.gotQty !== l.qty
                 ? `${l.name} ${formatQty(l.gotQty, l.unit)} of ${formatQty(l.qty, l.unit)}`
-                : `${l.name} ${formatQty(l.qty, l.unit)}`,
-            )
+                : `${l.name} ${formatQty(l.qty, l.unit)}`;
+            })
             .join(' · ')}
         </p>
+        {o.acceptedBy ? (
+          <p className="mt-1 text-sm text-ink-2">Accepted by {o.acceptedBy}</p>
+        ) : null}
         {o.note ? <p className="mt-1 text-sm">{o.note}</p> : null}
+        {o.status === 'sent' ? (
+          <div className="mt-3 flex flex-wrap gap-2">
+            {incoming ? (
+              <p className="self-center text-sm text-ink-2">
+                Waiting for {outletName(o.outletId) || 'the outlet'} to accept it
+              </p>
+            ) : (
+              <Button
+                variant="accent"
+                onClick={() => {
+                  setAccepting(o);
+                }}
+              >
+                Accept
+              </Button>
+            )}
+          </div>
+        ) : null}
         {o.status === 'open' ? (
           <div className="mt-3 flex flex-wrap gap-2">
             {incoming ? (
@@ -160,6 +211,27 @@ export function OrdersTab({
         </div>
       ) : null}
 
+      {(runningLow.data?.length ?? 0) > 0 ? (
+        <section aria-label="Running low" className="rounded-md bg-warning-soft p-4">
+          <h2 className="flex items-center gap-2 font-semibold">
+            <Icon icon={TriangleAlert} size={18} className="text-warning" />
+            Running low
+          </h2>
+          <p className="mt-1 text-sm text-ink-2">
+            Less than 30% left of what {store?.name ?? 'the store'} last sent.
+          </p>
+          <ul className="mt-2">
+            {runningLow.data?.map((r) => (
+              <li key={`${r.outletId}-${r.materialId}`} className="num py-1">
+                {isStore ? `${r.outletName}: ` : ''}
+                <span className="font-medium">{r.name}</span>
+                {` ${formatQty(Math.max(r.leftQty, 0), r.unit)} left of ${formatQty(r.sentQty, r.unit)} sent`}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
       {orders === undefined ? <p className="text-ink-2">Loading…</p> : null}
       {orders?.length === 0 ? (
         <p className="py-4 text-ink-2">
@@ -178,6 +250,38 @@ export function OrdersTab({
           <ul>{closed.map(row)}</ul>
         </section>
       ) : null}
+
+      <Dialog
+        open={accepting !== undefined}
+        onOpenChange={(next) => {
+          if (!next) setAccepting(undefined);
+        }}
+      >
+        {accepting ? (
+          <AcceptDispatchBody
+            key={accepting.id}
+            dispatch={{
+              id: accepting.id,
+              number: accepting.number,
+              lines: accepting.lines
+                .filter((l) => (l.sentQty ?? 0) > 0)
+                .map((l) => ({
+                  materialId: l.materialId,
+                  name: l.name,
+                  unit: l.unit,
+                  qty: l.sentQty ?? 0,
+                })),
+            }}
+            from={store?.name ?? 'the store'}
+            byName={myName}
+            onDone={() => {
+              setAccepting(undefined);
+              onChanged();
+              void runningLow.refetch();
+            }}
+          />
+        ) : null}
+      </Dialog>
 
       <Dialog
         open={sending !== undefined}

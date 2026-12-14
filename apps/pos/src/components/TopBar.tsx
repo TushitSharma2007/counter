@@ -10,6 +10,7 @@ import {
   ReceiptText,
   Search,
   Stamp,
+  Truck,
   Wallet,
   X,
   type LucideIcon,
@@ -36,6 +37,10 @@ export interface TopBarProps {
   onOpenTables?: () => void;
   /** Cup counts and wasted cups, at outlets with cups set up. */
   onOpenCups?: () => void;
+  /** Stock from the central store: dispatches to accept, and what is running low. */
+  onOpenStockIn?: () => void;
+  stockInCount?: number;
+  stockRunningLow?: boolean;
   /** Counter tablets: the day's cash drawer. */
   onOpenDrawer?: () => void;
   /** Counter tablets: count the drawer and close the business day (it never closes by the clock). */
@@ -68,6 +73,9 @@ export function TopBar({
   onOpenRunning,
   onOpenTables,
   onOpenCups,
+  onOpenStockIn,
+  stockInCount = 0,
+  stockRunningLow = false,
   onOpenDrawer,
   onCloseDay,
   onOpenDues,
@@ -178,6 +186,28 @@ export function TopBar({
           >
             <Icon icon={CupSoda} size={18} />
             <span className="hidden xl:inline">Cups</span>
+          </button>
+        ) : null}
+        {onOpenStockIn ? (
+          <button
+            type="button"
+            onClick={onOpenStockIn}
+            aria-label={
+              stockInCount > 0
+                ? `Stock in, ${String(stockInCount)} on the way`
+                : 'Stock in, running low'
+            }
+            className="flex h-11 items-center gap-2 rounded-md px-2.5 text-sm font-medium text-canvas/90 active:bg-canvas/10"
+          >
+            <Icon icon={Truck} size={18} />
+            <span className="hidden xl:inline">Stock in</span>
+            {stockInCount > 0 ? (
+              <span className="num grid h-5 min-w-5 place-items-center rounded-full bg-canvas px-1 text-xs font-semibold text-ink">
+                {stockInCount}
+              </span>
+            ) : stockRunningLow ? (
+              <span aria-hidden className="size-2.5 rounded-full bg-warning" />
+            ) : null}
           </button>
         ) : null}
         {onOpenRunning ? (

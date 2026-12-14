@@ -24,7 +24,9 @@ export interface StockOrderLine {
   name: string;
   unit: Unit;
   qty: number;
-  /** What came; null while the order is open. */
+  /** What the store sent; null until it sends (and for vendor orders). */
+  sentQty: number | null;
+  /** What came; null while the order is open or on the way. */
   gotQty: number | null;
 }
 
@@ -35,9 +37,11 @@ export interface StockOrder {
   /** The central store, or null when it went to a vendor. */
   fromOutletId: string | null;
   vendor: { id: string; name: string; phone: string | null } | null;
-  status: 'open' | 'done' | 'cancelled';
+  /** sent: the store sent it and the outlet hasn't accepted it yet. */
+  status: 'open' | 'sent' | 'done' | 'cancelled';
   note: string | null;
   placedBy: string;
+  acceptedBy: string | null;
   createdAt: string;
   lines: StockOrderLine[];
 }
@@ -95,7 +99,7 @@ export async function listStockOrders(
   const { data, error } = await db
     .from('stock_orders')
     .select(
-      'id, number, outlet_id, from_outlet_id, status, note, placed_by_name, created_at, vendors (id, name, phone), stock_order_lines (raw_material_id, qty, got_qty, raw_materials (name, unit))',
+      'id, number, outlet_id, from_outlet_id, status, note, placed_by_name, accepted_by_name, created_at, vendors (id, name, phone), stock_order_lines (raw_material_id, qty, sent_qty, got_qty, raw_materials (name, unit))',
     )
     .eq('org_id', orgId)
     .or(`outlet_id.eq.${id},from_outlet_id.eq.${id}`)
@@ -108,9 +112,10 @@ export async function listStockOrders(
     outletId: o.outlet_id,
     fromOutletId: o.from_outlet_id,
     vendor: o.vendors,
-    status: z.enum(['open', 'done', 'cancelled']).parse(o.status),
+    status: z.enum(['open', 'sent', 'done', 'cancelled']).parse(o.status),
     note: o.note,
     placedBy: o.placed_by_name,
+    acceptedBy: o.accepted_by_name,
     createdAt: o.created_at,
     lines: o.stock_order_lines
       .map((l) => ({
@@ -118,13 +123,14 @@ export async function listStockOrders(
         name: l.raw_materials.name,
         unit: z.enum(UNITS).parse(l.raw_materials.unit),
         qty: l.qty,
+        sentQty: l.sent_qty,
         gotQty: l.got_qty,
       }))
       .sort((a, b) => a.name.localeCompare(b.name)),
   }));
 }
 
-/** The store sends an order. A quantity of 0 wasn't sent. */
+/** The store sends an order: it leaves the store now and waits for the outlet to accept it. */
 export async function sendStockOrder(
   db: Db,
   orderId: string,

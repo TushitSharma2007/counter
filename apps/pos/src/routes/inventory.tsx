@@ -396,6 +396,7 @@ function InventoryPage() {
               store={store}
               orgId={orgId}
               isOwner={isOwner}
+              myName={me.data?.name ?? 'Manager'}
               outletName={outletName}
               stock={stock.data ?? []}
               onReceive={(order) => {

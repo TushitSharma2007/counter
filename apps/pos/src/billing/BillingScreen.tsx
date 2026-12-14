@@ -56,6 +56,8 @@ import { AdvanceDialog } from './AdvanceDialog.tsx';
 import { CounterSheet } from './CounterSheet.tsx';
 import { CupsSheet } from './CupsSheet.tsx';
 import { useOutletCups } from './cups.ts';
+import { StockInSheet } from './StockInSheet.tsx';
+import { useCounterStock } from './stock-in.ts';
 import { feedbackUrl } from './share.ts';
 import { showCustomer, type CustomerView } from '../customer/screen.ts';
 import { collectAt } from './collect-at.ts';
@@ -247,6 +249,8 @@ function Billing({
     [device.id, device.secret],
   );
   const cups = useOutletCups(outletId, cupDevice);
+  const counterStock = useCounterStock(takesPayments ? outletId : '', cupDevice);
+  const [stockInOpen, setStockInOpen] = useState(false);
   const [splitBills, setSplitBills] = useState<StoredBill[]>();
   const [billsOpen, setBillsOpen] = useState(false);
 
@@ -1013,6 +1017,17 @@ function Billing({
               },
             }
           : {})}
+        {...(counterStock.data &&
+        (counterStock.data.incoming.length > 0 || counterStock.data.runningLow.length > 0)
+          ? {
+              onOpenStockIn: () => {
+                void counterStock.refetch();
+                setStockInOpen(true);
+              },
+              stockInCount: counterStock.data.incoming.length,
+              stockRunningLow: counterStock.data.runningLow.length > 0,
+            }
+          : {})}
         {...(context && takesPayments
           ? {
               onOpenDues: () => {
@@ -1430,6 +1445,15 @@ function Billing({
           />
         </>
       ) : null}
+      <StockInSheet
+        open={stockInOpen}
+        outletId={outletId}
+        device={cupDevice}
+        byName={billedBy.name}
+        onClose={() => {
+          setStockInOpen(false);
+        }}
+      />
       <CupsSheet
         open={cupsOpen}
         outletId={outletId}

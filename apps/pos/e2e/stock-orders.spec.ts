@@ -1,10 +1,11 @@
 import { expect, test } from '@playwright/test';
-import { ownerSignIn, shot } from './helpers.ts';
+import { ownerSignIn, pinIn, registerTablet, shot, startDay } from './helpers.ts';
 
 // Needs the local stack with the demo seed: pnpm db:start (or db:reset).
 
 test('an outlet orders from the central store and from a vendor, and the stock arrives', async ({
   page,
+  browser,
 }, info) => {
   const project = info.project.name;
   test.skip(project !== 'desktop', 'back office: one run on a laptop');
@@ -101,22 +102,51 @@ test('an outlet orders from the central store and from a vendor, and the stock a
   await page.screenshot({ path: shot('stock-order-send', project) });
   await dialog.getByRole('button', { name: 'Send' }).click();
   await expect(dialog).toBeHidden();
-  await expect(page.getByRole('listitem').filter({ hasText: '1.5 kg of 2 kg' })).toContainText(
-    'Sent',
-  );
+  const onTheWay = page.getByRole('listitem').filter({ hasText: `${beans} 1.5 kg of 2 kg` });
+  await expect(onTheWay).toContainText('On the way');
+  await expect(onTheWay).toContainText('Waiting for Arera Colony to accept it');
 
+  // It left the store, and waits for the outlet.
   await tab(/^Stock/);
   const row = page
     .getByRole('table', { name: 'Stock' })
     .getByRole('row', { name: new RegExp(beans) });
   await expect(row).toContainText('3.5 kg');
   await outlet.selectOption({ label: 'Arera Colony' });
-  await expect(row).toContainText('1.5 kg');
+  await expect(row).not.toContainText('1.5 kg');
+
+  // The counter at Arera Colony checks it: 1.4 kg came, so 100 g were short.
+  const tabletContext = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const tablet = await tabletContext.newPage();
+  await registerTablet(tablet);
+  await pinIn(tablet, 'Priya Sharma', '1357');
+  await startDay(tablet);
+  await tablet.getByRole('button', { name: /^Stock in, \d+ on the way/ }).click();
+  const stockIn = tablet.getByRole('dialog', { name: 'Stock in' });
+  const coming = stockIn.getByRole('listitem').filter({ hasText: `${beans} 1.5 kg` });
+  await coming.getByRole('button', { name: 'Check and accept' }).click();
+  const accept = tablet.getByRole('dialog', { name: /^Accept order \d+ from the central store/ });
+  await accept.getByLabel(`${beans} came (kg)`).fill('1.4');
+  await expect(accept).toContainText('100 g short');
+  await tablet.screenshot({ path: shot('stock-in-accept', 'tablet') });
+  await accept.getByRole('button', { name: 'Accept' }).click();
+  await expect(tablet.getByText(/^Order \d+ accepted$/)).toBeVisible();
+  await expect(stockIn.getByRole('listitem').filter({ hasText: beans })).toHaveCount(0);
+  await tabletContext.close();
+
+  await page.reload();
+  await tab(/^Stock/);
+  await outlet.selectOption({ label: 'Arera Colony' });
+  await expect(row).toContainText('1.4 kg');
+  await tab(/^Orders/);
+  await expect(
+    page.getByRole('listitem').filter({ hasText: `${beans} 1.4 kg came of 1.5 kg sent` }),
+  ).toContainText('Accepted by Priya Sharma');
 
   // An order can be called off.
   await page.getByRole('button', { name: 'Order stock' }).click();
   dialog = page.getByRole('dialog', { name: 'Order stock for Arera Colony' });
-  await expect(dialog.getByLabel(`${beans} (kg)`)).toHaveValue('0.5');
+  await expect(dialog.getByLabel(`${beans} (kg)`)).toHaveValue('0.6');
   await dialog.getByRole('button', { name: /^Order \d+ material/ }).click();
   await expect(dialog).toBeHidden();
   await tab(/^Orders/);

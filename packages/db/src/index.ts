@@ -225,6 +225,16 @@ export {
   type OutletCups,
 } from './cups.ts';
 export {
+  acceptDispatch,
+  AcceptDispatchInput,
+  fetchCounterStock,
+  fetchStoreRunningLow,
+  type CounterStock,
+  type Dispatch,
+  type RunningLow,
+  type StoreRunningLow,
+} from './dispatches.ts';
+export {
   fetchCustomerDue,
   fetchDueList,
   type CustomerDue,
