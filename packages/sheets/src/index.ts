@@ -8,3 +8,4 @@ export * from './run.ts';
 export * from './sync.ts';
 export * from './accounts.ts';
 export * from './dashboard.ts';
+export * from './hazri.ts';

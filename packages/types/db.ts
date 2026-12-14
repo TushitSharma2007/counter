@@ -1023,6 +1023,32 @@ isOneToOne: true
                   Relationships: [
                     
                   ]
+                },"outlet_hazri": {
+                  Row: {
+                    "created_at": string,"org_id": string,"outlet_id": string,"shop_id": string,"shop_name": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"org_id": string,"outlet_id": string,"shop_id": string,"shop_name": string
+                  }
+                  Update: {
+                    "created_at"?: string,"org_id"?: string,"outlet_id"?: string,"shop_id"?: string,"shop_name"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "outlet_hazri_outlet_id_org_id_fkey"
+      columns: ["outlet_id","org_id"]
+isOneToOne: false
+      referencedRelation: "outlets"
+      referencedColumns: ["id","org_id"]
+    },{
+      foreignKeyName: "outlet_hazri_outlet_id_org_id_fkey"
+      columns: ["outlet_id","org_id"]
+isOneToOne: false
+      referencedRelation: "stock_levels"
+      referencedColumns: ["outlet_id","org_id"]
+    }
+                  ]
                 },"outlet_platforms": {
                   Row: {
                     "created_at": string,"is_on": boolean,"keep_bp": number | null,"markup_bp": number,"org_id": string,"outlet_id": string,"platform": string,"prices": NonNullable<Json>,"updated_at": string
@@ -1842,6 +1868,15 @@ isOneToOne: false
                            },
 "google_account_set_root":
 { Args: { "p_folder": string }; Returns: undefined
+                           },
+"hazri_link_get":
+{ Args: { "p_org": string }; Returns: Json
+                           },
+"hazri_link_remove":
+{ Args: { "p_org": string }; Returns: undefined
+                           },
+"hazri_link_save":
+{ Args: { "p_key": string,"p_name": string,"p_org": string,"p_outlets": Json }; Returns: undefined
                            },
 "health":
 { Args: Record<PropertyKey, never>; Returns: Json

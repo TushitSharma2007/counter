@@ -7,6 +7,7 @@ import { AccountsExport } from './accounts.ts';
 import { OutletExport } from './layout.ts';
 import { accessToken, GoogleAccountRow, GoogleError } from './oauth.ts';
 import type { DashboardOutlet } from './dashboard.ts';
+import { fetchHazri, HazriLink, type HazriAttendance } from './hazri.ts';
 import { SheetJob, syncDashboard, syncOutlet } from './sync.ts';
 
 export const ROOT_FOLDER = 'Counter cafés';
@@ -88,6 +89,24 @@ export async function runSheets(db: SupabaseClient, opts: RunOptions = {}): Prom
   // Each outlet's data, for the café's owner dashboard after its outlets.
   const exports = new Map<string, DashboardOutlet>();
   let busy = false;
+  // Each café's Hazri attendance, read once per run (null: not linked, or Hazri didn't answer).
+  const hazri = new Map<string, { link: HazriLink; data: HazriAttendance } | null>();
+  const hazriFor = async (orgId: string, from: string, to: string) => {
+    if (hazri.has(orgId)) return hazri.get(orgId) ?? null;
+    let got: { link: HazriLink; data: HazriAttendance } | null = null;
+    try {
+      const linked = await db.rpc('hazri_link_get', { p_org: orgId });
+      if (linked.error) throw linked.error;
+      if (linked.data !== null) {
+        const link = HazriLink.parse(linked.data);
+        got = { link, data: await fetchHazri(link.key, from, to, fetchFn) };
+      }
+    } catch (e) {
+      console.error('hazri', orgId, e instanceof Error ? e.message : e);
+    }
+    hazri.set(orgId, got);
+    return got;
+  };
   for (const [i, raw] of jobs.entries()) {
     if (i > 0) await pause(opts.pauseMs ?? 2500);
     const known = folders.get(raw.org_id);
@@ -109,7 +128,19 @@ export async function runSheets(db: SupabaseClient, opts: RunOptions = {}): Prom
       const data = OutletExport.parse(exported.data);
       const books = AccountsExport.parse(accounts.data);
       exports.set(job.outlet_id, { name: job.outlet_name, data, accounts: books });
-      result = await syncOutlet(google, job, data, root, now(), books);
+      const att = await hazriFor(job.org_id, data.from, data.to);
+      const shop = att?.link.outlets.find((o) => o.outletId === job.outlet_id);
+      result = await syncOutlet(
+        google,
+        job,
+        data,
+        root,
+        now(),
+        books,
+        att && shop
+          ? { shopName: shop.shopName, days: att.data.days.filter((d) => d.shopId === shop.shopId) }
+          : undefined,
+      );
     } catch (e) {
       console.error('sheets', job.outlet_id, e);
       result = {

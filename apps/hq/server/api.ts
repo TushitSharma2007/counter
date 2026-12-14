@@ -3,7 +3,12 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import {
   addOutlet,
+  cafeHazri,
+  cafeHazriKey,
   cafeSheets,
+  removeCafeHazri,
+  saveCafeHazri,
+  type HazriSave,
   createAdminDb,
   createCafe,
   deletePeriod,
@@ -23,6 +28,8 @@ import {
   accessToken,
   authUrl,
   exchangeCode,
+  fetchHazri,
+  HazriError,
   GoogleAccountRow,
   googleStatus,
   pkce,
@@ -224,6 +231,36 @@ export function hqApi(config: HqConfig) {
         const outletId = await addOutlet(db, id, (await readJson(req)) as OutletDraft);
         void sheetsFor(id);
         send(res, 200, { id: outletId });
+        return;
+      }
+      if (sub === 'hazri') {
+        if (method === 'GET' && !subId) {
+          send(res, 200, await cafeHazri(db, id));
+        } else if (method === 'POST' && subId === 'shops') {
+          // A pasted key, or the saved one: what Hazri says it belongs to, and its shops.
+          const body = (await readJson(req)) as { key?: string };
+          const pasted = body.key?.trim() ?? '';
+          const key = pasted !== '' ? pasted : await cafeHazriKey(db, id);
+          if (!key || !/^hzk_[0-9a-f]{48}$/.test(key)) {
+            throw new HqError(
+              'Paste the key from Hazri Settings, Connect to Counter. It starts with hzk_.',
+            );
+          }
+          const today = new Date().toISOString().slice(0, 10);
+          try {
+            const got = await fetchHazri(key, today, today);
+            send(res, 200, { hazriName: got.org.name, shops: got.shops });
+          } catch (e) {
+            throw new HqError(e instanceof HazriError ? e.message : 'Couldn’t read Hazri.');
+          }
+        } else if (method === 'PUT' && !subId) {
+          await saveCafeHazri(db, id, (await readJson(req)) as HazriSave);
+          void sheetsFor(id);
+          send(res, 200, { ok: true });
+        } else if (method === 'DELETE' && !subId) {
+          await removeCafeHazri(db, id);
+          send(res, 200, { ok: true });
+        } else send(res, 405, { message: 'Method not allowed' });
         return;
       }
       if (sub === 'sheets' && method === 'GET') {

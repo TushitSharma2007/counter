@@ -1,6 +1,9 @@
 // The page's only way to the data: the HQ server on this PC (server/api.ts), which holds the key.
 import type {
   CafeDetail,
+  CafeHazri,
+  HazriSave,
+  HazriShops,
   CafeSheets,
   CafeSummary,
   CreateCafe,
@@ -52,6 +55,12 @@ export const api = {
   connectGoogle: () => call<{ url: string }>('POST', 'google/connect'),
   disconnectGoogle: () => call<{ ok: true }>('POST', 'google/disconnect'),
   sheets: (id: string) => call<CafeSheets>('GET', `cafes/${id}/sheets`),
+  hazri: (id: string) => call<CafeHazri>('GET', `cafes/${id}/hazri`),
+  hazriShops: (id: string, key?: string) =>
+    call<HazriShops>('POST', `cafes/${id}/hazri/shops`, key ? { key } : {}),
+  saveHazri: (id: string, input: HazriSave) =>
+    call<{ ok: true }>('PUT', `cafes/${id}/hazri`, input),
+  removeHazri: (id: string) => call<{ ok: true }>('DELETE', `cafes/${id}/hazri`),
   updateSheets: (id: string) =>
     call<{ synced: number; failed: number }>('POST', `cafes/${id}/sheets`),
 };

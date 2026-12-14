@@ -189,3 +189,23 @@ export interface CafeSheets {
     lastError: string | null;
   }[];
 }
+
+/** A café's link to Hazri (staff attendance): which Hazri shop each outlet is. The key never leaves HQ's server. */
+export interface CafeHazri {
+  linked: boolean;
+  hazriName: string | null;
+  outlets: { outletId: string; name: string; shopId: string | null; shopName: string | null }[];
+}
+
+/** What Hazri says a key belongs to, to pick the shops. */
+export interface HazriShops {
+  hazriName: string;
+  shops: { id: string; name: string }[];
+}
+
+export interface HazriSave {
+  /** Left out: keep the saved key. */
+  key?: string;
+  hazriName?: string;
+  outlets: { outletId: string; shopId: string; shopName: string }[];
+}

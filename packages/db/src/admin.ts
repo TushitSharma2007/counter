@@ -9,6 +9,8 @@ import {
   PeriodInput,
   UpdateCafe,
   type CafeDetail,
+  type CafeHazri,
+  type HazriSave,
   type CafeSheets,
   type CafeSummary,
   type SetupLink,
@@ -240,4 +242,61 @@ export async function cafeSheets(db: AdminDb, orgId: string): Promise<CafeSheets
       };
     }),
   };
+}
+
+/** A café's Hazri link: the Hazri business's name and each outlet's shop (never the key). */
+export async function cafeHazri(db: AdminDb, orgId: string): Promise<CafeHazri> {
+  const [outlets, got] = await Promise.all([
+    db
+      .from('outlets')
+      .select('id, name')
+      .eq('org_id', orgId)
+      .eq('is_active', true)
+      .eq('is_store', false)
+      .order('name')
+      .limit(100),
+    db.rpc('hazri_link_get', { p_org: orgId }),
+  ]);
+  if (outlets.error) throw outlets.error;
+  if (got.error) throw got.error;
+  const link = got.data as {
+    name: string;
+    outlets: { outletId: string; shopId: string; shopName: string }[];
+  } | null;
+  return {
+    linked: link !== null,
+    hazriName: link?.name ?? null,
+    outlets: outlets.data.map((o) => {
+      const m = link?.outlets.find((x) => x.outletId === o.id);
+      return {
+        outletId: o.id,
+        name: o.name,
+        shopId: m?.shopId ?? null,
+        shopName: m?.shopName ?? null,
+      };
+    }),
+  };
+}
+
+export async function saveCafeHazri(db: AdminDb, orgId: string, input: HazriSave): Promise<void> {
+  const { error } = await db.rpc('hazri_link_save', {
+    p_org: orgId,
+    // Null keeps the saved key (the generated types don't know the SQL takes null).
+    p_key: input.key ?? (null as unknown as string),
+    p_name: input.hazriName ?? (null as unknown as string),
+    p_outlets: input.outlets as unknown as Json,
+  });
+  if (error) throw new HqError(error.message);
+}
+
+export async function removeCafeHazri(db: AdminDb, orgId: string): Promise<void> {
+  const { error } = await db.rpc('hazri_link_remove', { p_org: orgId });
+  if (error) throw new HqError(error.message);
+}
+
+/** The saved key, for HQ's server to list the Hazri shops again. Never sent to the page. */
+export async function cafeHazriKey(db: AdminDb, orgId: string): Promise<string | null> {
+  const { data, error } = await db.rpc('hazri_link_get', { p_org: orgId });
+  if (error) throw error;
+  return (data as { key: string } | null)?.key ?? null;
 }

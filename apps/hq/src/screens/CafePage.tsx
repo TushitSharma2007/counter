@@ -32,6 +32,7 @@ import { useState, type ReactNode } from 'react';
 import { api } from '../api.ts';
 import { OutletFields } from '../components/OutletFields.tsx';
 import { PeriodFields } from '../components/PeriodFields.tsx';
+import { CafeHazriBlock } from '../components/CafeHazriBlock.tsx';
 import { CafeSheetsBlock } from '../components/CafeSheetsBlock.tsx';
 import { SetupLinkCard } from '../components/SetupLinkCard.tsx';
 import {
@@ -301,6 +302,7 @@ function Cafe({ cafe }: { cafe: CafeDetail }) {
           {owner ? <OwnerAccess cafe={cafe} owner={owner} /> : null}
           <Details cafe={cafe} onSaved={refresh} />
           <CafeSheetsBlock cafeId={cafe.id} />
+          <CafeHazriBlock cafeId={cafe.id} />
         </aside>
       </div>
 
