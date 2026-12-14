@@ -32,6 +32,8 @@ export async function pinIn(page: Page, name: string, pin: string) {
 /** A counter tablet starts the day by counting the cash in the drawer. */
 export async function startDay(page: Page, rupees = '2000') {
   await expect(page.getByRole('heading', { name: 'Start the day' })).toBeVisible();
+  // Opening counts note by note unless told otherwise; these tests type the total.
+  await page.getByRole('radio', { name: 'Enter the total' }).click();
   await expect(page.getByRole('group', { name: 'Opening cash' })).toBeVisible();
   await page.keyboard.type(rupees);
   await page.getByRole('button', { name: /^Start the day with/ }).click();

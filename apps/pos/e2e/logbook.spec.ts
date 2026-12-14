@@ -90,6 +90,17 @@ test('count the drawer note by note, pay an expense from it, close short, and th
   await page.getByRole('button', { name: 'Done' }).click();
   // The next day offers what was counted as the opening cash.
   await expect(page.getByRole('button', { name: 'Same as last close · ₹1,580' })).toBeVisible();
+  // Each note is checked against what the last close left.
+  const opening = page.getByRole('group', { name: 'Opening cash, note by note' });
+  await expect(opening).toContainText('Last close 3');
+  await page.getByLabel('₹500 count').fill('2');
+  await expect(opening).toContainText('Last close 3 · 1 short');
+  await expect(page.getByRole('status').filter({ hasText: 'Not what last close left' })).toBeVisible();
+  await page.getByLabel('₹500 count').fill('3');
+  await page.getByLabel('₹50 count').fill('1');
+  await page.getByLabel('₹10 count').fill('3');
+  await expect(page.getByText('Matches last close, note for note')).toBeVisible();
+  await page.screenshot({ path: shot('start-day-check', info.project.name) });
 
   // The owner, on a laptop: today's page in the log book, once the tablet has synced.
   const laptopContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });

@@ -11,6 +11,10 @@ export interface DenominationPadProps {
   /** How many of each, keyed by the rupee value. */
   value: Partial<Record<string, number>>;
   onChange: (next: Partial<Record<string, number>>) => void;
+  /** What there should be of each (last close's count): each row says if it is short or extra. */
+  expected?: Partial<Record<string, number>>;
+  /** What to call the expected count, e.g. "Last close". */
+  expectedLabel?: string;
   className?: string;
 }
 
@@ -25,6 +29,8 @@ export function DenominationPad({
   denominations,
   value,
   onChange,
+  expected,
+  expectedLabel = 'Should be',
   className,
 }: DenominationPadProps) {
   const set = (rupees: number, n: number) => {
@@ -81,12 +87,41 @@ export function DenominationPad({
                 <Icon icon={Plus} size={18} />
               </button>
             </div>
-            <span className={cx('num text-right', n === 0 ? 'text-ink-3' : 'font-medium')}>
-              {formatINR(n * rupees * 100)}
+            <span className="flex flex-col items-end text-right">
+              <span className={cx('num', n === 0 ? 'text-ink-3' : 'font-medium')}>
+                {formatINR(n * rupees * 100)}
+              </span>
+              {expected ? (
+                <ExpectedNote
+                  label={expectedLabel}
+                  counted={n}
+                  expected={expected[String(rupees)] ?? 0}
+                />
+              ) : null}
             </span>
           </div>
         );
       })}
     </div>
+  );
+}
+
+/** Under a row: what there should be, and whether this count is short or extra. */
+function ExpectedNote({
+  label,
+  counted,
+  expected,
+}: {
+  label: string;
+  counted: number;
+  expected: number;
+}) {
+  const diff = counted - expected;
+  return (
+    <span className="num text-xs text-ink-2">
+      {label} {expected}
+      {diff < 0 ? <span className="font-semibold text-danger"> · {-diff} short</span> : null}
+      {diff > 0 ? <span className="font-semibold text-warning"> · {diff} extra</span> : null}
+    </span>
   );
 }

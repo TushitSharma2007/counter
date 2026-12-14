@@ -52,7 +52,7 @@ test('cup closing: the owner marks a cup, the counter counts it and marks one wa
   await sheet.getByRole('button', { name: 'Fell or spilt' }).click();
   await page.screenshot({ path: shot('cups-wasted', 'tablet') });
   await sheet.getByRole('button', { name: 'Mark wasted' }).click();
-  await expect(page.getByText(`2 × ${cup} marked wasted`)).toBeVisible();
+  await expect(page.getByText(`2 × ${cup} marked wasted`, { exact: true })).toBeVisible();
 
   // Closing count: 38 left, as expected.
   await sheet.getByRole('radio', { name: 'Closing count' }).click();

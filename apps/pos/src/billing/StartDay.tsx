@@ -76,11 +76,15 @@ export function StartDay({
   lastCountedPaise?: number;
   lastCount?: NoteCount;
 }) {
-  const [mode, setMode] = useState<CountMode>('total');
+  // Note by note: last close's notes are the check, and the first count is where it starts.
+  const [mode, setMode] = useState<CountMode>('notes');
   const [value, setValue] = useState('');
   const [count, setCount] = useState<NoteCount>({});
   const [busy, setBusy] = useState(false);
   const paise = mode === 'notes' ? (safeCount(count) ?? 0) : Number(value || '0') * 100;
+  const matchesLast =
+    lastCount !== undefined &&
+    NOTES.every((n) => (count[`${n}`] ?? 0) === (lastCount[`${n}`] ?? 0));
 
   const start = () => {
     if (busy) return;
@@ -120,6 +124,26 @@ export function StartDay({
             <span className="text-ink-2">Cash in the drawer</span>
             <PriceTag paise={paise} size="xl" className="!text-[44px]" />
           </div>
+          {mode === 'notes' && lastCount && Object.values(count).some((n) => n > 0) ? (
+            <p role="status" className="num text-base">
+              {matchesLast ? (
+                <span className="font-semibold text-success">
+                  Matches last close, note for note
+                </span>
+              ) : (
+                <span className="font-semibold text-danger">
+                  Not what last close left ({formatINR(safeCount(lastCount) ?? 0)}). Count again, or
+                  tell the manager.
+                </span>
+              )}
+            </p>
+          ) : null}
+          {mode === 'notes' && !lastCount ? (
+            <p className="text-sm text-ink-2">
+              First count on this counter: from now on, opening checks each note against what the
+              last close left.
+            </p>
+          ) : null}
           {lastCountedPaise !== undefined && lastCountedPaise > 0 ? (
             <button
               type="button"
@@ -149,6 +173,7 @@ export function StartDay({
             denominations={NOTES}
             value={count}
             onChange={setCount}
+            {...(lastCount ? { expected: lastCount, expectedLabel: 'Last close' } : {})}
           />
         ) : (
           <NumberPad
