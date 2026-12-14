@@ -47,6 +47,7 @@ const ROLE_LABEL: Record<RosterMember['role'], string> = {
   cashier: 'Cashier',
   captain: 'Captain',
   kitchen: 'Kitchen',
+  store: 'Store',
 };
 
 function useNow(): Date {
@@ -176,7 +177,15 @@ function PinScreen() {
         mode,
         since: new Date().toISOString(),
       });
-      await navigate({ to: selected.role === 'kitchen' ? '/kitchen' : '/counter' });
+      // A tablet at the central store opens the store screen, whoever signs in there.
+      await navigate({
+        to:
+          roster.data?.outlet.isStore || selected.role === 'store'
+            ? '/store'
+            : selected.role === 'kitchen'
+              ? '/kitchen'
+              : '/counter',
+      });
     }
   };
 

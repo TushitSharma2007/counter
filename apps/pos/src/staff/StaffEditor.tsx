@@ -11,7 +11,7 @@ import { Button, cx, Input, Segmented, Sheet, SheetContent, Switch, toast } from
 import { useState } from 'react';
 import { db } from '../lib/db.ts';
 
-type Role = 'manager' | 'cashier' | 'captain' | 'kitchen';
+type Role = 'manager' | 'cashier' | 'captain' | 'kitchen' | 'store';
 
 const ROLE_OPTIONS: { value: Role; label: string }[] = [
   { value: 'cashier', label: 'Cashier' },
@@ -19,12 +19,16 @@ const ROLE_OPTIONS: { value: Role; label: string }[] = [
   { value: 'kitchen', label: 'Kitchen' },
   { value: 'manager', label: 'Manager' },
 ];
+/** Only where there is a central store. */
+const STORE_OPTION: { value: Role; label: string } = { value: 'store', label: 'Store' };
 
 const ROLE_TEXT: Record<Role, string> = {
   cashier: 'Bills at the counter.',
   captain: 'Takes orders at the tables and sends KOTs. Can’t bill, discount or open the drawer.',
   kitchen: 'Signs in with their PIN and sees the live kitchen tickets. Can’t bill.',
   manager: 'Bills, marks items sold out, resets cashier PINs and adds tablets at their outlets.',
+  store:
+    'Works at the central store on its tablet: purchases with their rates, batches made, sending to outlets, counts. Never bills.',
 };
 
 export interface StaffEditorProps {
@@ -57,7 +61,10 @@ function EditorBody({ member, orgId, outlets, canEdit, onClose, onSaved }: Staff
   const [name, setName] = useState(member?.name ?? '');
   const [phone, setPhone] = useState(member?.phone ?? '');
   const [role, setRole] = useState<Role>(
-    member?.role === 'manager' || member?.role === 'captain' || member?.role === 'kitchen'
+    member?.role === 'manager' ||
+      member?.role === 'captain' ||
+      member?.role === 'kitchen' ||
+      member?.role === 'store'
       ? member.role
       : 'cashier',
   );
@@ -66,10 +73,14 @@ function EditorBody({ member, orgId, outlets, canEdit, onClose, onSaved }: Staff
     member?.outletIds ?? (selling.length === 1 && selling[0] ? [selling[0].id] : []),
   );
   // Only a manager can run the central store: nobody else has anything to do there.
-  const places = outlets.filter((o) => role === 'manager' || !o.isStore);
-  const worksAt = outletIds.filter(
-    (id) => role === 'manager' || !outlets.some((o) => o.id === id && o.isStore),
-  );
+  // Managers can run the store too; store staff work only there; nobody else has anything to do there.
+  const fits = (o: { isStore: boolean }) =>
+    role === 'manager' || (role === 'store' ? o.isStore : !o.isStore);
+  const places = outlets.filter(fits);
+  const worksAt = outletIds.filter((id) => outlets.some((o) => o.id === id && fits(o)));
+  const roleOptions = outlets.some((o) => o.isStore)
+    ? [...ROLE_OPTIONS, STORE_OPTION]
+    : ROLE_OPTIONS;
   const [pin, setPin] = useState('');
   const [emailLogin, setEmailLogin] = useState(false);
   const [email, setEmail] = useState('');
@@ -205,7 +216,17 @@ function EditorBody({ member, orgId, outlets, canEdit, onClose, onSaved }: Staff
           <>
             <fieldset className="flex flex-col gap-2">
               <legend className="mb-1.5 text-sm font-medium text-ink-2">Role</legend>
-              <Segmented label="Role" value={role} options={ROLE_OPTIONS} onChange={setRole} />
+              <Segmented
+                label="Role"
+                value={role}
+                options={roleOptions}
+                onChange={(next) => {
+                  setRole(next);
+                  // Store staff work at the store: tick it for them.
+                  const theStore = outlets.find((o) => o.isStore);
+                  if (next === 'store' && theStore) setOutletIds([theStore.id]);
+                }}
+              />
               <p className="text-sm text-ink-2">{ROLE_TEXT[role]}</p>
             </fieldset>
 

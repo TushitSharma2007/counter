@@ -18,8 +18,9 @@ export const Route = createFileRoute('/device/setup')({
 function DeviceSetup() {
   const navigate = useNavigate();
   const outlets = useQuery({
-    queryKey: ['managed-outlets'],
-    queryFn: () => listManagedOutlets(db),
+    // The central store can have a tablet too: it opens the store screen, never billing.
+    queryKey: ['stock-places'],
+    queryFn: () => listManagedOutlets(db, { withStore: true }),
   });
   const [outletId, setOutletId] = useState<string>();
   const [label, setLabel] = useState('Counter tablet');
@@ -87,7 +88,14 @@ function DeviceSetup() {
                 }}
                 className="size-5 accent-(--accent)"
               />
-              <span className="flex-1 font-medium">{outlet.name}</span>
+              <span className="flex-1 font-medium">
+                {outlet.name}
+                {outlet.isStore ? (
+                  <span className="block text-sm font-normal text-ink-2">
+                    Stock, purchases and sending to outlets. No billing.
+                  </span>
+                ) : null}
+              </span>
               <span className="num text-sm text-ink-2">{outlet.code}</span>
             </label>
           ))}

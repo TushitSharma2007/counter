@@ -2,6 +2,7 @@ import {
   fetchBillingContext,
   fetchMenu,
   fetchStock,
+  fetchStoreDestinations,
   getMe,
   listManagedOutlets,
   listMaterials,
@@ -38,9 +39,10 @@ import {
   toast,
 } from '@repo/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { createFileRoute, Link, redirect } from '@tanstack/react-router';
+import { createFileRoute, Link, redirect, useSearch } from '@tanstack/react-router';
 import {
   ArrowLeft,
+  Lock,
   ArrowRightLeft,
   ClipboardCheck,
   ClipboardList,
@@ -69,13 +71,16 @@ import { costLabel, formatQty, toBig } from '../lib/units.ts';
 // Inventory (CLAUDE.md §5 item 7). PC first. Owners set up materials and recipes; owners and
 // managers buy, count, waste and move stock at their outlets.
 export const Route = createFileRoute('/inventory')({
+  // ?outlet= opens on that outlet or the store (Home's Central store row).
+  validateSearch: (search: Record<string, unknown>): { outlet?: string } =>
+    typeof search.outlet === 'string' ? { outlet: search.outlet } : {},
   beforeLoad: async () => {
     if (loadDevice()) throw redirect({ to: '/' });
     const { data } = await db.auth.getSession();
     if (!data.session) throw redirect({ to: '/login' });
     await requireBackOffice();
   },
-  component: InventoryPage,
+  component: () => <InventoryPage />,
 });
 
 const KIND: Record<MovementKind, string> = {
@@ -97,7 +102,15 @@ const dayFmt = new Intl.DateTimeFormat('en-IN', {
   timeZone: 'UTC',
 });
 
-function InventoryPage() {
+/**
+ * Owners and managers pick any of their outlets or the store. On the store's own tablet (store)
+ * it is the central store only: stock, orders, purchases with their rates, batches, dispatches.
+ */
+export function InventoryPage({
+  store: storeTablet,
+}: {
+  store?: { staffName: string; onLock: () => void };
+} = {}) {
   const queryClient = useQueryClient();
   const me = useQuery({ queryKey: ['me'], queryFn: () => getMe(db) });
   const outlets = useQuery({
@@ -105,10 +118,30 @@ function InventoryPage() {
     queryFn: () => listManagedOutlets(db, { withStore: true }),
   });
   const store = outlets.data?.find((o) => o.isStore);
-  const first = outlets.data?.[0];
+  // The store's tablet reads no outlet but the store: where it sends comes from the server.
+  const destinations = useQuery({
+    queryKey: ['store-destinations', store?.id],
+    enabled: storeTablet !== undefined && store !== undefined,
+    queryFn: () => fetchStoreDestinations(db, store?.id ?? ''),
+  });
+  const places =
+    storeTablet && store
+      ? [
+          store,
+          ...(destinations.data ?? []).map((d) => ({
+            id: d.id,
+            name: d.name,
+            code: d.code,
+            orgId: store.orgId,
+            isStore: false,
+          })),
+        ]
+      : (outlets.data ?? []);
+  const first = storeTablet ? store : outlets.data?.[0];
   const orgId = first?.orgId ?? '';
   const isOwner = me.data?.role === 'owner';
-  const [outletId, setOutletId] = useState('');
+  const search: { outlet?: string } = useSearch({ strict: false });
+  const [outletId, setOutletId] = useState(search.outlet ?? '');
   const outlet = outletId !== '' ? outletId : (first?.id ?? '');
   const context = useQuery({
     queryKey: ['billing-context', first?.id],
@@ -212,34 +245,56 @@ function InventoryPage() {
     );
     return found?.steps ?? '';
   };
-  const outletName = (id: string) => outlets.data?.find((o) => o.id === id)?.name ?? '';
+  const outletName = (id: string) => places.find((o) => o.id === id)?.name ?? '';
 
   return (
     <div className="flex min-h-dvh flex-col bg-canvas">
       <header className="flex h-16 shrink-0 items-center gap-2 bg-ink px-2 text-canvas md:px-4">
-        <Link
-          to="/home"
-          className="flex h-11 items-center gap-1.5 rounded-md px-2 text-sm font-medium active:bg-canvas/10"
-        >
-          <Icon icon={ArrowLeft} size={18} />
-          My outlets
-        </Link>
-        <span className="ml-2 font-display text-lg font-semibold">Inventory</span>
+        {storeTablet ? (
+          <>
+            <span className="ml-2 font-display text-lg font-semibold">
+              {store?.name ?? 'Central store'}
+            </span>
+            <span className="ml-auto text-sm text-canvas/80">{storeTablet.staffName}</span>
+            <button
+              type="button"
+              onClick={storeTablet.onLock}
+              className="flex h-11 items-center gap-1.5 rounded-md px-3 text-sm font-medium active:bg-canvas/10"
+            >
+              <Icon icon={Lock} size={18} />
+              Lock
+            </button>
+          </>
+        ) : (
+          <>
+            <Link
+              to="/home"
+              className="flex h-11 items-center gap-1.5 rounded-md px-2 text-sm font-medium active:bg-canvas/10"
+            >
+              <Icon icon={ArrowLeft} size={18} />
+              My outlets
+            </Link>
+            <span className="ml-2 font-display text-lg font-semibold">Inventory</span>
+          </>
+        )}
       </header>
 
       <main className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 py-5">
         <div className="flex flex-wrap items-end gap-3">
-          <Select
-            label="Outlet"
-            hideLabel
-            value={outlet}
-            options={(outlets.data ?? []).map((o) => ({ value: o.id, label: o.name }))}
-            onChange={(e) => {
-              setOutletId(e.target.value);
-            }}
-            className="w-64"
-          />
-          <div className="flex flex-wrap gap-2">
+          {storeTablet ? null : (
+            <Select
+              label="Outlet"
+              hideLabel
+              value={outlet}
+              options={(outlets.data ?? []).map((o) => ({ value: o.id, label: o.name }))}
+              onChange={(e) => {
+                setOutletId(e.target.value);
+              }}
+              className="w-64"
+            />
+          )}
+          {/* Not until the outlet is known: a form opened before would have none. */}
+          <div className="flex flex-wrap gap-2" hidden={outlet === ''}>
             <Button
               size="md"
               variant="accent"
@@ -288,7 +343,7 @@ function InventoryPage() {
                 Make a batch
               </Button>
             ) : null}
-            {(outlets.data?.length ?? 0) > 1 ? (
+            {places.length > 1 ? (
               <Button
                 size="md"
                 onClick={() => {
@@ -312,9 +367,13 @@ function InventoryPage() {
                 Orders{openOrders > 0 ? ` (${String(openOrders)})` : ''}
               </TabsTrigger>
               <TabsTrigger value="report">Opening &amp; closing</TabsTrigger>
-              <TabsTrigger value="recipes">Recipes &amp; cost</TabsTrigger>
-              <TabsTrigger value="profit">Profit by item</TabsTrigger>
-              <TabsTrigger value="materials">Materials</TabsTrigger>
+              {storeTablet ? null : (
+                <>
+                  <TabsTrigger value="recipes">Recipes &amp; cost</TabsTrigger>
+                  <TabsTrigger value="profit">Profit by item</TabsTrigger>
+                  <TabsTrigger value="materials">Materials</TabsTrigger>
+                </>
+              )}
               <TabsTrigger value="purchases">Purchases</TabsTrigger>
               <TabsTrigger value="history">History</TabsTrigger>
             </TabsList>
@@ -392,11 +451,11 @@ function InventoryPage() {
           <TabsContent value="orders">
             <OrdersTab
               orders={orders.data}
-              outlet={outlets.data?.find((o) => o.id === outlet)}
+              outlet={places.find((o) => o.id === outlet)}
               store={store}
               orgId={orgId}
               isOwner={isOwner}
-              myName={me.data?.name ?? 'Manager'}
+              myName={storeTablet?.staffName ?? me.data?.name ?? 'Manager'}
               outletName={outletName}
               stock={stock.data ?? []}
               onReceive={(order) => {
@@ -647,7 +706,7 @@ function InventoryPage() {
       <StockDialog
         mode={stockMode}
         order={arrived}
-        outlets={outlets.data ?? []}
+        outlets={places}
         outletId={outlet}
         materials={materials.data ?? []}
         vendors={vendors.data ?? []}

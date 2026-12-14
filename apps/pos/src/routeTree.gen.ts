@@ -30,6 +30,7 @@ import { Route as PlaygroundRouteImport } from './routes/playground'
 import { Route as RatingsRouteImport } from './routes/ratings'
 import { Route as ReportsRouteImport } from './routes/reports'
 import { Route as StaffRouteImport } from './routes/staff'
+import { Route as StoreRouteImport } from './routes/store'
 import { Route as WelcomeRouteImport } from './routes/welcome'
 import { Route as BillOutletIdRouteImport } from './routes/bill.$outletId'
 import { Route as DeviceSetupRouteImport } from './routes/device.setup'
@@ -140,6 +141,11 @@ const StaffRoute = StaffRouteImport.update({
   path: '/staff',
   getParentRoute: () => rootRouteImport,
 } as any)
+const StoreRoute = StoreRouteImport.update({
+  id: '/store',
+  path: '/store',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const WelcomeRoute = WelcomeRouteImport.update({
   id: '/welcome',
   path: '/welcome',
@@ -183,6 +189,7 @@ export interface FileRoutesByFullPath {
   '/ratings': typeof RatingsRoute
   '/reports': typeof ReportsRoute
   '/staff': typeof StaffRoute
+  '/store': typeof StoreRoute
   '/welcome': typeof WelcomeRoute
   '/bill/$outletId': typeof BillOutletIdRoute
   '/device/setup': typeof DeviceSetupRoute
@@ -210,6 +217,7 @@ export interface FileRoutesByTo {
   '/ratings': typeof RatingsRoute
   '/reports': typeof ReportsRoute
   '/staff': typeof StaffRoute
+  '/store': typeof StoreRoute
   '/welcome': typeof WelcomeRoute
   '/bill/$outletId': typeof BillOutletIdRoute
   '/device/setup': typeof DeviceSetupRoute
@@ -238,6 +246,7 @@ export interface FileRoutesById {
   '/ratings': typeof RatingsRoute
   '/reports': typeof ReportsRoute
   '/staff': typeof StaffRoute
+  '/store': typeof StoreRoute
   '/welcome': typeof WelcomeRoute
   '/bill/$outletId': typeof BillOutletIdRoute
   '/device/setup': typeof DeviceSetupRoute
@@ -267,6 +276,7 @@ export interface FileRouteTypes {
     | '/ratings'
     | '/reports'
     | '/staff'
+    | '/store'
     | '/welcome'
     | '/bill/$outletId'
     | '/device/setup'
@@ -294,6 +304,7 @@ export interface FileRouteTypes {
     | '/ratings'
     | '/reports'
     | '/staff'
+    | '/store'
     | '/welcome'
     | '/bill/$outletId'
     | '/device/setup'
@@ -321,6 +332,7 @@ export interface FileRouteTypes {
     | '/ratings'
     | '/reports'
     | '/staff'
+    | '/store'
     | '/welcome'
     | '/bill/$outletId'
     | '/device/setup'
@@ -349,6 +361,7 @@ export interface RootRouteChildren {
   RatingsRoute: typeof RatingsRoute
   ReportsRoute: typeof ReportsRoute
   StaffRoute: typeof StaffRoute
+  StoreRoute: typeof StoreRoute
   WelcomeRoute: typeof WelcomeRoute
   BillOutletIdRoute: typeof BillOutletIdRoute
   DeviceSetupRoute: typeof DeviceSetupRoute
@@ -504,6 +517,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StaffRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/store': {
+      id: '/store'
+      path: '/store'
+      fullPath: '/store'
+      preLoaderRoute: typeof StoreRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/welcome': {
       id: '/welcome'
       path: '/welcome'
@@ -557,6 +577,7 @@ const rootRouteChildren: RootRouteChildren = {
   RatingsRoute: RatingsRoute,
   ReportsRoute: ReportsRoute,
   StaffRoute: StaffRoute,
+  StoreRoute: StoreRoute,
   WelcomeRoute: WelcomeRoute,
   BillOutletIdRoute: BillOutletIdRoute,
   DeviceSetupRoute: DeviceSetupRoute,

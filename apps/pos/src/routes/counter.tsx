@@ -15,6 +15,9 @@ export const Route = createFileRoute('/counter')({
     if (!actor) throw redirect({ to: '/pin' });
     // Kitchen staff don't bill: their screen is the live tickets.
     if (actor.role === 'kitchen') throw redirect({ to: '/kitchen' });
+    // Nothing is billed at the central store: its tablet opens the store screen.
+    if (actor.role === 'store' || loadCachedRoster()?.outlet.isStore)
+      throw redirect({ to: '/store' });
     // An online sign-in whose session has gone (expired, signed out elsewhere) must PIN in again.
     if (actor.mode === 'online') {
       const { data } = await db.auth.getSession();

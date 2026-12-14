@@ -156,10 +156,12 @@ test('an outlet orders from the central store and from a vendor, and the stock a
   await expect(page.getByRole('dialog')).toBeHidden();
   await expect(page.getByText('Cancelled', { exact: true }).first()).toBeVisible();
 
-  // The store never shows up as somewhere to bill, and only a manager can be put there.
+  // The store never shows up as somewhere to bill (its row opens its stock), and only a manager
+  // or store staff can be put there.
   await page.getByRole('link', { name: 'My outlets' }).click();
   await expect(page.getByRole('link', { name: /Arera Colony.*Bill here/s })).toBeVisible();
-  await expect(page.getByText('Central store', { exact: true })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: /Central store.*Bill here/s })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: /Central store.*sending to outlets/s })).toBeVisible();
   await page.getByRole('link', { name: /Staff & devices/ }).click();
   await page.getByRole('button', { name: 'Add staff' }).click();
   const staff = page.getByRole('dialog', { name: 'Add staff' });

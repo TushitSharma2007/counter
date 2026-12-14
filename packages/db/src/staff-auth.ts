@@ -16,7 +16,7 @@ export const DeviceCredentials = z.object({
 });
 export type DeviceCredentials = z.infer<typeof DeviceCredentials>;
 
-export const PIN_ROLES = ['manager', 'cashier', 'captain', 'kitchen'] as const;
+export const PIN_ROLES = ['manager', 'cashier', 'captain', 'kitchen', 'store'] as const;
 
 export const RosterMember = z.object({
   membershipId: z.uuid(),
@@ -28,7 +28,14 @@ export type RosterMember = z.infer<typeof RosterMember>;
 
 /** Who can sign in on this device. Cached on the device so PIN switching works offline. */
 export const Roster = z.object({
-  outlet: z.object({ id: z.uuid(), name: z.string(), code: z.string(), orgName: z.string() }),
+  outlet: z.object({
+    id: z.uuid(),
+    name: z.string(),
+    code: z.string(),
+    orgName: z.string(),
+    /** A tablet at the central store opens the store screen, not billing. */
+    isStore: z.boolean().default(false),
+  }),
   device: z.object({ id: z.uuid(), code: z.string(), label: z.string() }),
   staff: z.array(RosterMember),
 });
@@ -91,7 +98,8 @@ export async function listManagedOutlets(
     .select('org_id, role, outlet_ids')
     .eq('user_id', userId)
     .eq('is_active', true)
-    .in('role', ['owner', 'manager']);
+    // Store staff run the store: they see it when the store is asked for.
+    .in('role', withStore ? ['owner', 'manager', 'store'] : ['owner', 'manager']);
   if (error) throw error;
   if (memberships.length === 0) return [];
 

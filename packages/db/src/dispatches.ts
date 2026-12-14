@@ -88,3 +88,15 @@ export async function fetchStoreRunningLow(db: Db, storeId: string): Promise<Sto
   if (error) throw error;
   return StoreRunningLowSchema.parse(data);
 }
+
+const DestinationsSchema = z.array(
+  z.object({ id: z.string(), name: z.string(), code: z.string() }),
+);
+export type StoreDestination = z.infer<typeof DestinationsSchema>[number];
+
+/** The outlets the store sends to (store staff read no outlet but the store). */
+export async function fetchStoreDestinations(db: Db, storeId: string): Promise<StoreDestination[]> {
+  const { data, error } = await db.rpc('store_destinations', { p_store: z.uuid().parse(storeId) });
+  if (error) throw error;
+  return DestinationsSchema.parse(data);
+}

@@ -4,6 +4,7 @@ import { Avatar, cx, formatINR, Icon, StatusPill } from '@repo/ui';
 import { useQuery } from '@tanstack/react-query';
 import { createFileRoute, Link, redirect, useNavigate } from '@tanstack/react-router';
 import {
+  Warehouse,
   Armchair,
   Bike,
   ChefHat,
@@ -59,6 +60,11 @@ function Home() {
     queryKey: ['managed-outlets'],
     queryFn: () => listManagedOutlets(db),
   });
+  const places = useQuery({
+    queryKey: ['stock-places'],
+    queryFn: () => listManagedOutlets(db, { withStore: true }),
+  });
+  const centralStore = places.data?.find((o) => o.isStore);
   const last = lastOutlet();
   const subscription = useSubscription();
   const today = useLiveSummary(outlets.data?.[0]?.orgId, businessDate(new Date().toISOString()));
@@ -128,7 +134,7 @@ function Home() {
             </Link>
           </li>
           {outlets.isPending ? <li className="px-4 py-6 text-ink-2">Loading outlets…</li> : null}
-          {outlets.data?.length === 0 ? (
+          {outlets.data?.length === 0 && !centralStore ? (
             <li className="px-4 py-6 text-ink-2">
               You don&rsquo;t manage any outlets yet. Ask the owner to add you to one.
             </li>
@@ -178,6 +184,26 @@ function Home() {
               ) : null}
             </li>
           ))}
+          {centralStore ? (
+            <li className="flex items-center border-b border-line last:border-0">
+              <Link
+                to="/inventory"
+                search={{ outlet: centralStore.id }}
+                className="flex h-20 min-w-0 flex-1 items-center gap-4 px-4 active:bg-sunken"
+              >
+                <span className="grid size-11 place-items-center rounded-md bg-sunken text-ink-2">
+                  <Icon icon={Warehouse} size={22} />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-md font-semibold">{centralStore.name}</p>
+                  <p className="text-sm text-ink-2">
+                    Stock, purchases, batches and sending to outlets
+                  </p>
+                </div>
+                <Icon icon={ChevronRight} className="text-ink-2" />
+              </Link>
+            </li>
+          ) : null}
         </ul>
 
         <div hidden={locked}>

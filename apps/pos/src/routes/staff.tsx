@@ -49,6 +49,7 @@ const ROLE_LABEL: Record<StaffMember['role'], string> = {
   cashier: 'Cashier',
   captain: 'Captain',
   kitchen: 'Kitchen',
+  store: 'Store',
   loyalty_staff: 'Loyalty',
 };
 
@@ -279,7 +280,8 @@ function StaffPage() {
 
       <PairDialog
         open={pairing}
-        outlets={outlets.data ?? []}
+        // The central store can have a tablet too (it opens the store screen).
+        outlets={places.data ?? outlets.data ?? []}
         onClose={() => {
           setPairing(false);
           void queryClient.invalidateQueries({ queryKey: ['devices'] });

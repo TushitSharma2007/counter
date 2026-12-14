@@ -228,10 +228,12 @@ export {
   acceptDispatch,
   AcceptDispatchInput,
   fetchCounterStock,
+  fetchStoreDestinations,
   fetchStoreRunningLow,
   type CounterStock,
   type Dispatch,
   type RunningLow,
+  type StoreDestination,
   type StoreRunningLow,
 } from './dispatches.ts';
 export {
