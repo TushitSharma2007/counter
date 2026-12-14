@@ -115,6 +115,8 @@ export interface BillingScreenProps {
   banner?: ReactNode;
   /** Counter tablets keep a cash drawer: start the day, cash in/out, close the day. */
   keepsDrawer?: boolean;
+  /** A personal device: its cash drawer switch, in this counter's settings. */
+  personalDrawer?: { on: boolean; onChange: (on: boolean) => void };
   /** Off for a captain: orders and KOTs only, starting from the tables. */
   takesPayments?: boolean;
   /** Opens the outlet's live kitchen view. */
@@ -156,6 +158,7 @@ function Billing({
   endAction,
   banner,
   keepsDrawer = false,
+  personalDrawer,
   takesPayments = true,
   onOpenLive,
   outletId,
@@ -974,6 +977,13 @@ function Billing({
           ? {}
           : { lastCountedPaise: drawer.lastCountedPaise })}
         {...(drawer.lastCount === undefined ? {} : { lastCount: drawer.lastCount })}
+        {...(personalDrawer
+          ? {
+              onNoDrawer: () => {
+                personalDrawer.onChange(false);
+              },
+            }
+          : {})}
       />
     );
   }
@@ -1468,6 +1478,7 @@ function Billing({
         deviceCode={device.code}
         outletId={outletId}
         staffName={staff.name}
+        {...(personalDrawer ? { drawer: personalDrawer } : {})}
         onClose={() => {
           setCounterOpen(false);
         }}

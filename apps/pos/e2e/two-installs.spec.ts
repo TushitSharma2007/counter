@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { ownerSignIn, shot } from './helpers.ts';
+import { ownerSignIn, shot, noDrawer } from './helpers.ts';
 
 // Needs the local stack with the demo seed: pnpm db:start (or db:reset).
 
@@ -36,6 +36,7 @@ test('one login on two computers never shares bill numbers, and a refused ticket
   for (const p of [page, other]) {
     await ownerSignIn(p);
     await p.getByRole('link', { name: /Arera Colony/ }).click();
+    await noDrawer(p);
   }
   const [mine, theirs] = [await code(page), await code(other)];
   expect(mine).not.toBe(theirs);

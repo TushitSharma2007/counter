@@ -95,7 +95,9 @@ test('count the drawer note by note, pay an expense from it, close short, and th
   await expect(opening).toContainText('Last close 3');
   await page.getByLabel('₹500 count').fill('2');
   await expect(opening).toContainText('Last close 3 · 1 short');
-  await expect(page.getByRole('status').filter({ hasText: 'Not what last close left' })).toBeVisible();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Not what last close left' }),
+  ).toBeVisible();
   await page.getByLabel('₹500 count').fill('3');
   await page.getByLabel('₹50 count').fill('1');
   await page.getByLabel('₹10 count').fill('3');

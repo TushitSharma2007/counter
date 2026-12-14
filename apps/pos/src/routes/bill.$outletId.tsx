@@ -3,7 +3,7 @@ import { Button } from '@repo/ui';
 import { useQuery } from '@tanstack/react-query';
 import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router';
 import { Store } from 'lucide-react';
-import { useEffect } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { BillingScreen } from '../billing/BillingScreen.tsx';
 import { db } from '../lib/db.ts';
 import { loadDevice } from '../lib/device.ts';
@@ -12,6 +12,8 @@ import {
   cachePersonalDevice,
   installId,
   installLabel,
+  personalDrawerOn,
+  savePersonalDrawer,
   rememberOutlet,
 } from '../lib/personal.ts';
 
@@ -100,17 +102,43 @@ function PersonalBilling() {
     );
   }
 
+  const signedIn = me.data;
   return (
-    <BillingScreen
-      outletId={outletId}
-      outletName={outlet?.name ?? cachedPersonalDevice(outletId)?.outletName ?? ''}
-      device={{ id: device.data.deviceId, code: device.data.code }}
-      billedBy={{ membershipId: me.data.membershipId, name: me.data.name }}
-      approvers={[]}
-      selfApprover={{ membershipId: me.data.membershipId, name: me.data.name }}
-      staff={{ id: me.data.userId, name: me.data.name, role: me.data.role }}
-      endAction={{ label: 'Outlets', icon: Store, onClick: back }}
-      onOpenLive={() => void navigate({ to: '/live/$outletId', params: { outletId } })}
+    <PersonalCounter
+      deviceId={device.data.deviceId}
+      render={(drawer) => (
+        <BillingScreen
+          outletId={outletId}
+          outletName={outlet?.name ?? cachedPersonalDevice(outletId)?.outletName ?? ''}
+          device={{ id: device.data.deviceId, code: device.data.code }}
+          billedBy={{ membershipId: signedIn.membershipId, name: signedIn.name }}
+          approvers={[]}
+          selfApprover={{ membershipId: signedIn.membershipId, name: signedIn.name }}
+          staff={{ id: signedIn.userId, name: signedIn.name, role: signedIn.role }}
+          endAction={{ label: 'Outlets', icon: Store, onClick: back }}
+          onOpenLive={() => void navigate({ to: '/live/$outletId', params: { outletId } })}
+          keepsDrawer={drawer.on}
+          personalDrawer={drawer}
+        />
+      )}
     />
   );
+}
+
+/** This device's cash drawer switch, remembered on the device (see personalDrawerOn). */
+function PersonalCounter({
+  deviceId,
+  render,
+}: {
+  deviceId: string;
+  render: (drawer: { on: boolean; onChange: (on: boolean) => void }) => ReactNode;
+}) {
+  const [on, setOn] = useState(() => personalDrawerOn(deviceId));
+  return render({
+    on,
+    onChange: (next) => {
+      savePersonalDrawer(deviceId, next);
+      setOn(next);
+    },
+  });
 }

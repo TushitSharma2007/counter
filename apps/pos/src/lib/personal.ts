@@ -73,3 +73,22 @@ export function forgetPersonal(): void {
   localStorage.removeItem(DEVICES_KEY);
   localStorage.removeItem(LAST_KEY);
 }
+
+const drawerKey = (deviceId: string) => `counter.personal-drawer.${deviceId}`;
+
+/**
+ * Whether this personal device keeps a cash drawer (start the day, cash in and out, close the
+ * day). On unless switched off: a café may bill on an owner's PC as its only counter. An owner's
+ * phone that only looks in switches it off once.
+ */
+export function personalDrawerOn(deviceId: string): boolean {
+  try {
+    return localStorage.getItem(drawerKey(deviceId)) !== 'off';
+  } catch {
+    return true;
+  }
+}
+
+export function savePersonalDrawer(deviceId: string, on: boolean): void {
+  localStorage.setItem(drawerKey(deviceId), on ? 'on' : 'off');
+}

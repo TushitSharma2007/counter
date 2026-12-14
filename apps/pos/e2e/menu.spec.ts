@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { ownerSignIn, shot } from './helpers.ts';
+import { ownerSignIn, shot, noDrawer } from './helpers.ts';
 
 // Needs the local stack with the demo seed: pnpm db:start (or db:reset).
 // Each run adds its own item (unique code), so it can run again and again.
@@ -43,6 +43,7 @@ test('the owner adds an item, prices it per outlet and marks it sold out', async
   // Billing at Arera Colony: found by code, at the outlet's own price.
   await page.getByRole('link', { name: 'My outlets' }).click();
   await page.getByRole('link', { name: /Arera Colony/ }).click();
+  await noDrawer(page);
   await expect(page.getByRole('region', { name: 'All items' })).toBeVisible(); // menu loaded
   await page.keyboard.press('/');
   await page.keyboard.type(code);
@@ -56,6 +57,7 @@ test('the owner adds an item, prices it per outlet and marks it sold out', async
   // Billing at MP Nagar: menu price, and sold out, so it can't be added.
   await page.getByRole('button', { name: 'Outlets' }).click();
   await page.getByRole('link', { name: /MP Nagar/ }).click();
+  await noDrawer(page);
   await expect(page.getByRole('region', { name: 'All items' })).toBeVisible();
   await page.keyboard.press('/');
   await page.keyboard.type(code);

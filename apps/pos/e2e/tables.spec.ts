@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { ownerSignIn, pinIn, registerTablet, shot, startDay } from './helpers.ts';
+import { ownerSignIn, pinIn, registerTablet, shot, startDay, noDrawer } from './helpers.ts';
 
 // Needs the local stack with the demo seed: pnpm db:start (or db:reset).
 
@@ -79,6 +79,7 @@ test('the owner sets up tables and a discount; the counter seats, moves, joins a
   // Another counter at the outlet sees one busy table, and the ticket on it.
   await owner.goto('/home');
   await owner.getByRole('link', { name: /Arera Colony.*Bill here/s }).click();
+  await noDrawer(owner);
   await owner.getByRole('button', { name: 'Tables', exact: true }).click();
   const ownerMap = owner.getByRole('dialog', { name: 'Tables' });
   await expect(ownerMap.getByRole('button', { name: new RegExp(`^Table ${b}, ₹137`) })).toBeVisible(

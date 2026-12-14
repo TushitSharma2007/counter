@@ -1,4 +1,4 @@
-import { Button, Icon, Segmented, Sheet, SheetContent, toast } from '@repo/ui';
+import { Button, Icon, Segmented, Sheet, SheetContent, Switch, toast } from '@repo/ui';
 import { MonitorSmartphone } from 'lucide-react';
 import { useState } from 'react';
 import { openCustomerScreen } from '../customer/screen.ts';
@@ -11,12 +11,15 @@ export function CounterSheet({
   deviceCode,
   outletId,
   staffName,
+  drawer,
   onClose,
 }: {
   open: boolean;
   deviceCode: string;
   outletId: string;
   staffName: string;
+  /** A personal device: whether it keeps a cash drawer. */
+  drawer?: { on: boolean; onChange: (on: boolean) => void };
   onClose: () => void;
 }) {
   const [width, setWidth] = useState(savedPaperWidth);
@@ -55,6 +58,21 @@ export function CounterSheet({
               Open customer screen
             </Button>
           </section>
+          {drawer ? (
+            <section className="flex flex-col gap-2 border-b border-line pb-5">
+              <h3 className="font-semibold">Cash drawer</h3>
+              <p className="text-sm text-ink-2">
+                On when this device is the outlet’s counter: start the day with the cash, cash in
+                and out, and Close the day. Off on a phone that only bills now and then.
+              </p>
+              <Switch
+                label="Cash drawer on this device"
+                text="Cash drawer on this device"
+                checked={drawer.on}
+                onChange={drawer.onChange}
+              />
+            </section>
+          ) : null}
           <StampQrSetup outletId={outletId} />
           <section className="flex flex-col gap-2 border-t border-line pt-5">
             <h3 className="font-semibold">Paper in the printer</h3>

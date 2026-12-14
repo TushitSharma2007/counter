@@ -69,12 +69,15 @@ export function StartDay({
   onStart,
   lastCountedPaise,
   lastCount,
+  onNoDrawer,
   ...frame
 }: FrameProps & {
   onStart: (openingCashPaise: number, openingCount?: NoteCount) => Promise<void>;
   /** Yesterday's counted cash, offered as a one-tap answer. */
   lastCountedPaise?: number;
   lastCount?: NoteCount;
+  /** A personal device (an owner's phone): bill without a cash drawer here. */
+  onNoDrawer?: () => void;
 }) {
   // Note by note: last close's notes are the check, and the first count is where it starts.
   const [mode, setMode] = useState<CountMode>('notes');
@@ -166,6 +169,15 @@ export function StartDay({
           >
             Start the day with {formatINR(paise)}
           </Button>
+          {onNoDrawer ? (
+            <button
+              type="button"
+              onClick={onNoDrawer}
+              className="h-12 self-start px-1 text-base font-medium text-ink-2 underline underline-offset-2"
+            >
+              No cash drawer on this device
+            </button>
+          ) : null}
         </div>
         {mode === 'notes' ? (
           <DenominationPad

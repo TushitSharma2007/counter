@@ -39,3 +39,14 @@ export async function startDay(page: Page, rupees = '2000') {
   await page.getByRole('button', { name: /^Start the day with/ }).click();
   await expect(page.getByRole('region', { name: 'All items' })).toBeVisible();
 }
+
+/** An owner's own device opening billing: no cash drawer here, if it asks to start the day. */
+export async function noDrawer(page: Page) {
+  const start = page.getByRole('heading', { name: 'Start the day' });
+  const ready = page.getByRole('button', { name: 'Outlets' });
+  await expect(start.or(ready).first()).toBeVisible();
+  if (await start.isVisible()) {
+    await page.getByRole('button', { name: 'No cash drawer on this device' }).click();
+  }
+  await expect(ready).toBeVisible();
+}

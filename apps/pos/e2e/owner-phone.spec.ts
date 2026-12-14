@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { ownerSignIn, shot } from './helpers.ts';
+import { noDrawer, ownerSignIn, shot, startDay } from './helpers.ts';
 
 // Needs the local stack with the demo seed: pnpm db:start (or db:reset).
 
@@ -17,7 +17,8 @@ test('the owner bills from their own phone at whichever outlet they are at', asy
 
   // At Arera Colony: the same billing screen, as the owner, with this phone's own counter code.
   await page.getByRole('link', { name: /Arera Colony/ }).click();
-  await expect(page.getByRole('button', { name: 'Outlets' })).toBeVisible();
+  // A phone that only bills now and then keeps no cash drawer.
+  await noDrawer(page);
   const banner = page.getByRole('banner');
   await expect(banner).toContainText(/Arera Colony · T\d+/);
   const areraCode = /Arera Colony · T\d+/.exec((await banner.textContent()) ?? '')?.[0] ?? '';
@@ -38,9 +39,26 @@ test('the owner bills from their own phone at whichever outlet they are at', asy
   // Walk over to MP Nagar: billing there too, with its own code at that outlet.
   await page.getByRole('button', { name: 'Outlets' }).click();
   await page.getByRole('link', { name: /MP Nagar/ }).click();
+  await noDrawer(page);
   await expect(banner).toContainText(/MP Nagar · T\d+/);
 
   // This is the owner's phone, not a shared tablet: no PIN screen, straight back to their outlets.
   await page.goto('/pin');
   await expect(page).toHaveURL(/\/home$/);
+});
+
+test('an owner’s PC used as the counter keeps a cash drawer and closes the day', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== 'desktop', 'the café’s counter PC');
+  await ownerSignIn(page);
+  await page.getByRole('link', { name: /New Market/ }).click();
+  const start = page.getByRole('heading', { name: 'Start the day' });
+  const outlets = page.getByRole('button', { name: 'Outlets' });
+  await expect(start.or(outlets).first()).toBeVisible();
+  if (await start.isVisible()) await startDay(page);
+  const closeDay = page.getByRole('banner').getByRole('button', { name: 'Close the day' });
+  await expect(closeDay).toBeVisible();
+  await closeDay.click();
+  await expect(page.getByRole('dialog', { name: 'Close the day' })).toBeVisible();
 });
