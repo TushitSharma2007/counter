@@ -575,6 +575,66 @@ describe('sync', () => {
     expect(result.error).toBeNull();
   });
 
+  it('takes the folder away from an owner who was removed, never from the seller', async () => {
+    const calls: string[] = [];
+    const fake = fakeFetch((url, _body, method) => {
+      const path = url.replace(/^https:\/\/[^/]+/, '');
+      calls.push(`${method} ${path.split('?')[0] ?? ''}`);
+      if (path.includes('/permissions?fields=')) {
+        return json({
+          permissions: [
+            { id: 'p-seller', role: 'owner', emailAddress: 'seller@example.com' },
+            { id: 'p-old', role: 'writer', emailAddress: 'Old-Owner@example.com' },
+            { id: 'p-now', role: 'writer', emailAddress: 'owner@example.com' },
+          ],
+        });
+      }
+      if (method === 'DELETE') return new Response(null, { status: 204 });
+      if (path.includes('?fields=sheets')) return json({ sheets: [] });
+      return json({ replies: [] });
+    });
+    const result = await syncOutlet(
+      googleClient('tok', fake),
+      {
+        ...job,
+        spreadsheet_id: SHEET,
+        folder_id: 'folder1234567',
+        shared_with: ['owner@example.com', 'old-owner@example.com'],
+      },
+      data,
+      'root1234567890',
+      new Date(),
+    );
+    expect(result.error).toBeNull();
+    expect(result.sharedWith).toEqual(['owner@example.com']);
+    expect(calls).toContain('DELETE /drive/v3/files/folder1234567/permissions/p-old');
+    expect(calls.filter((c) => c.startsWith('DELETE'))).toHaveLength(1);
+  });
+
+  it('keeps access when the café shows no owner at all', async () => {
+    const calls: string[] = [];
+    const fake = fakeFetch((url, _body, method) => {
+      calls.push(`${method} ${url}`);
+      if (url.includes('?fields=sheets')) return json({ sheets: [] });
+      return json({ replies: [] });
+    });
+    const result = await syncOutlet(
+      googleClient('tok', fake),
+      {
+        ...job,
+        spreadsheet_id: SHEET,
+        folder_id: 'folder1234567',
+        shared_with: ['owner@example.com'],
+        owner_emails: [],
+      },
+      data,
+      'root1234567890',
+      new Date(),
+    );
+    expect(result.sharedWith).toEqual(['owner@example.com']);
+    expect(calls.some((c) => c.includes('/permissions'))).toBe(false);
+  });
+
   it('forgets a sheet that was deleted, so the next run makes a new one', async () => {
     const fake = fakeFetch(() => json({}, 404));
     const result = await syncOutlet(

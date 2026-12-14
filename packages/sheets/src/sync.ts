@@ -93,10 +93,18 @@ export async function syncOutlet(
     result.folderId ??= await google.createFolder(folderName(job), rootFolderId);
     const folderId = result.folderId;
 
-    for (const email of job.owner_emails) {
-      if (result.sharedWith.includes(email)) continue;
+    // Only the café's current owners: new owners get it, removed or switched-off ones lose it.
+    const owners = job.owner_emails.map((e) => e.toLowerCase());
+    for (const email of owners) {
+      if (result.sharedWith.some((x) => x.toLowerCase() === email)) continue;
       await google.share(folderId, email, SHARE_MESSAGE);
       result.sharedWith.push(email);
+    }
+    // A café that shows no owner at all is more likely a hiccup than a real change: keep access.
+    for (const email of owners.length > 0 ? [...result.sharedWith] : []) {
+      if (owners.includes(email.toLowerCase())) continue;
+      await google.unshare(folderId, email);
+      result.sharedWith = result.sharedWith.filter((x) => x !== email);
     }
 
     stage = result.spreadsheetId ? 'sheet' : 'folder';

@@ -131,6 +131,32 @@ export function googleClient(token: string, fetchFn: typeof fetch = fetch) {
       });
     },
 
+    /**
+     * Takes someone's access away (an owner who was removed or switched off). The file's own
+     * owner (the seller's Google account) is never touched. Already gone: nothing to do.
+     */
+    async unshare(fileId: string, email: string): Promise<void> {
+      const body = z
+        .object({
+          permissions: z
+            .array(
+              z.object({ id: z.string(), role: z.string(), emailAddress: z.string().optional() }),
+            )
+            .default([]),
+        })
+        .parse(
+          await call(`${DRIVE}/${fileId}/permissions?fields=permissions(id,role,emailAddress)`),
+        );
+      for (const p of body.permissions) {
+        if (p.role === 'owner' || p.emailAddress?.toLowerCase() !== email.toLowerCase()) continue;
+        const res = await fetchFn(`${DRIVE}/${fileId}/permissions/${p.id}`, {
+          method: 'DELETE',
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (!res.ok && res.status !== 404) throw await explain(res);
+      }
+    },
+
     async tabs(id: string): Promise<TabInfo[]> {
       const body = z
         .object({
