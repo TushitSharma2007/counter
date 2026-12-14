@@ -1,7 +1,7 @@
--- Shifts: only counter tablets keep a drawer, one open at a time, events are idempotent, and the
+-- Shifts: counter tablets and the owner's own devices keep a drawer, one open at a time, events are idempotent, and the
 -- log book adds up opening cash + cash sales + cash in - cash out against the counted cash.
 begin;
-select plan(14);
+select plan(16);
 
 
 insert into auth.users (id, email) values
@@ -120,6 +120,16 @@ reset role;
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"b0000000-0000-0000-0000-00000000000b"}', true);
 select is((select count(*) from public.shift_summaries), 0::bigint, 'owner B sees none of A''s log book');
+reset role;
+
+-- The owner's own device (a PC used as the counter) keeps a drawer too, with their own login.
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"a0000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
+select is(public.record_shift(pg_temp.open_shift('01900000-0000-7000-8000-0000000000f9', 'd0000000-0000-0000-0000-000000000002')) ->> 'status',
+  'saved', 'the owner''s own device opens a drawer');
+select set_config('request.jwt.claims', '{"sub":"a0000000-0000-0000-0000-0000000000a9","role":"authenticated"}', true);
+select throws_ok($$select public.record_shift(pg_temp.open_shift('01900000-0000-7000-8000-0000000000fa', 'd0000000-0000-0000-0000-000000000002'))$$,
+  null, null, 'nobody else can open a drawer on it');
 reset role;
 
 select * from finish();

@@ -59,6 +59,16 @@ test('an owner’s PC used as the counter keeps a cash drawer and closes the day
   if (await start.isVisible()) await startDay(page);
   const closeDay = page.getByRole('banner').getByRole('button', { name: 'Close the day' });
   await expect(closeDay).toBeVisible();
+  // The drawer reaches the server: nothing waits under Bills as refused.
+  await page.getByRole('button', { name: 'Sync now' }).click();
+  const refused = await page
+    .getByLabel(/need attention/)
+    .waitFor({ timeout: 5000 })
+    .then(
+      () => true,
+      () => false,
+    );
+  expect(refused, 'the server refused the drawer').toBe(false);
   await closeDay.click();
   await expect(page.getByRole('dialog', { name: 'Close the day' })).toBeVisible();
 });
