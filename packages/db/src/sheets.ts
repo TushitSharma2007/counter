@@ -20,7 +20,7 @@ export async function fetchOutletSheets(db: Db, orgId: string): Promise<OutletSh
       .limit(100),
     db
       .from('outlet_sheets')
-      .select('outlet_id, spreadsheet_id, last_synced_at, last_error')
+      .select('outlet_id, spreadsheet_id, accounts_spreadsheet_id, last_synced_at, last_error')
       .eq('org_id', orgId)
       .limit(100),
     db.from('org_sheets').select('folder_id, shared_with').eq('org_id', orgId).maybeSingle(),
@@ -39,6 +39,9 @@ export async function fetchOutletSheets(db: Db, orgId: string): Promise<OutletSh
         name: o.name,
         url: s?.spreadsheet_id
           ? `https://docs.google.com/spreadsheets/d/${s.spreadsheet_id}/edit`
+          : null,
+        accountsUrl: s?.accounts_spreadsheet_id
+          ? `https://docs.google.com/spreadsheets/d/${s.accounts_spreadsheet_id}/edit`
           : null,
         lastSyncedAt: s?.last_synced_at ?? null,
         lastError: s?.last_error ?? null,

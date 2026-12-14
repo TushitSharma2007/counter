@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { AccountsExport } from './accounts.ts';
 import {
   accessToken,
   asText,
@@ -371,6 +372,7 @@ const job: SheetJob = {
   outlet_name: 'MP Nagar',
   outlet_code: 'MPN',
   spreadsheet_id: null,
+  accounts_spreadsheet_id: null,
   folder_id: null,
   shared_with: [],
   owner_emails: ['owner@example.com'],
@@ -420,6 +422,7 @@ describe('sync', () => {
       folderId: 'folder1234567',
       sharedWith: ['owner@example.com'],
       spreadsheetId: SHEET,
+      accountsSpreadsheetId: null,
       error: null,
       busy: false,
     });
@@ -435,6 +438,57 @@ describe('sync', () => {
     ]);
     expect(added.map((t) => t.title)).toHaveLength(11);
     expect(removed).toEqual([0]);
+  });
+
+  it('makes the accounts workbook next to the outlet’s sheet', async () => {
+    const names: string[] = [];
+    const fake = fakeFetch((url, body) => {
+      const path = url.replace(/^https:\/\/[^/]+/, '');
+      const sent = body ? (JSON.parse(body) as Record<string, unknown>) : {};
+      if (path.startsWith('/drive/v3/files?')) {
+        names.push(String(sent.name));
+        return json({ id: 'accounts1234567890abcdefgh' });
+      }
+      if (path.includes('?fields=sheets')) {
+        return json({ sheets: [{ properties: { sheetId: 0, title: 'Sheet1' } }] });
+      }
+      const requests = (sent.requests ?? []) as Record<string, unknown>[];
+      if (requests[0]?.addSheet) {
+        return json({
+          replies: requests.map((_, i) => ({ addSheet: { properties: { sheetId: i + 1 } } })),
+        });
+      }
+      return json({});
+    });
+    const accounts: AccountsExport = {
+      orgName: 'Coffee Century',
+      outletName: 'MP Nagar',
+      gstScheme: 'regular',
+      shownFrom: '2026-12-01',
+      today: '2026-12-14',
+      months: [],
+      days: [],
+      purchases: [],
+      expenses: [],
+      fixedAssets: [],
+      entries: [],
+    };
+    const result = await syncOutlet(
+      googleClient('tok', fake),
+      {
+        ...job,
+        spreadsheet_id: SHEET,
+        folder_id: 'folder1234567',
+        shared_with: ['owner@example.com'],
+      },
+      data,
+      'root1234567890',
+      new Date(),
+      accounts,
+    );
+    expect(names).toEqual(['Coffee Century · MP Nagar · Accounts']);
+    expect(result.accountsSpreadsheetId).toBe('accounts1234567890abcdefgh');
+    expect(result.error).toBeNull();
   });
 
   it('forgets a sheet that was deleted, so the next run makes a new one', async () => {

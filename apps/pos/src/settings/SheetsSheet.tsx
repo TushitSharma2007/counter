@@ -80,7 +80,7 @@ export function SheetsSheet({
       <SheetContent
         side="right"
         title="Google Sheets"
-        description="A sheet for each outlet: cash opening and closing, sales, items, categories, stock and expenses. Updated every hour."
+        description="A sheet for each outlet: cash opening and closing, sales, items, categories, stock and expenses, and an accounts workbook for the CA. Updated every hour."
         {...(off
           ? {}
           : {
@@ -139,6 +139,18 @@ export function SheetsSheet({
                         {s.text}
                       </p>
                     </div>
+                    {o.accountsUrl ? (
+                      <a
+                        href={o.accountsUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        aria-label={`Open ${o.name}’s accounts`}
+                        className="inline-flex h-12 shrink-0 items-center gap-1.5 rounded-md px-3 text-sm font-semibold active:bg-sunken"
+                      >
+                        Accounts
+                        <Icon icon={ExternalLink} size={16} />
+                      </a>
+                    ) : null}
                     {o.url ? (
                       <a
                         href={o.url}

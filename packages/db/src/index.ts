@@ -283,3 +283,16 @@ export {
   type WaitingStamp,
 } from './loyalty.ts';
 export { fetchSalesTargets, setSalesTarget, TargetInput, type OutletTarget } from './targets.ts';
+export {
+  AccountEntry,
+  addFixedAsset,
+  ENTRY_FIELDS,
+  fetchAccountEntry,
+  FixedAssetInput,
+  listFixedAssets,
+  markAssetGone,
+  saveAccountEntry,
+  type EntryField,
+  type EntryState,
+  type FixedAsset,
+} from './accounts.ts';

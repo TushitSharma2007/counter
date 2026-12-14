@@ -5,7 +5,33 @@ export type Database = {
   
   "public": {
           Tables: {
-            "audit_log": {
+            "account_entries": {
+                  Row: {
+                    "bank_paise": number | null,"capital_paise": number | null,"created_at": string,"drawings_paise": number | null,"id": string,"loans_paise": number | null,"month": string,"note": string | null,"org_id": string,"other_assets_paise": number | null,"other_liabilities_paise": number | null,"outlet_id": string,"supplier_dues_paise": number | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "bank_paise"?: number | null,"capital_paise"?: number | null,"created_at"?: string,"drawings_paise"?: number | null,"id"?: string,"loans_paise"?: number | null,"month": string,"note"?: string | null,"org_id": string,"other_assets_paise"?: number | null,"other_liabilities_paise"?: number | null,"outlet_id": string,"supplier_dues_paise"?: number | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "bank_paise"?: number | null,"capital_paise"?: number | null,"created_at"?: string,"drawings_paise"?: number | null,"id"?: string,"loans_paise"?: number | null,"month"?: string,"note"?: string | null,"org_id"?: string,"other_assets_paise"?: number | null,"other_liabilities_paise"?: number | null,"outlet_id"?: string,"supplier_dues_paise"?: number | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "account_entries_outlet_id_org_id_fkey"
+      columns: ["outlet_id","org_id"]
+isOneToOne: false
+      referencedRelation: "outlets"
+      referencedColumns: ["id","org_id"]
+    },{
+      foreignKeyName: "account_entries_outlet_id_org_id_fkey"
+      columns: ["outlet_id","org_id"]
+isOneToOne: false
+      referencedRelation: "stock_levels"
+      referencedColumns: ["outlet_id","org_id"]
+    }
+                  ]
+                },"audit_log": {
                   Row: {
                     "action": string,"actor_membership_id": string | null,"created_at": string,"details": NonNullable<Json>,"entity": string,"entity_id": string | null,"id": string,"org_id": string,"outlet_id": string | null
                   }
@@ -351,6 +377,32 @@ isOneToOne: false
       referencedColumns: ["id","org_id"]
     },{
       foreignKeyName: "feedback_outlet_id_org_id_fkey"
+      columns: ["outlet_id","org_id"]
+isOneToOne: false
+      referencedRelation: "stock_levels"
+      referencedColumns: ["outlet_id","org_id"]
+    }
+                  ]
+                },"fixed_assets": {
+                  Row: {
+                    "bought_on": string,"cost_paise": number,"created_at": string,"id": string,"name": string,"org_id": string,"outlet_id": string,"sold_on": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "bought_on": string,"cost_paise": number,"created_at"?: string,"id"?: string,"name": string,"org_id": string,"outlet_id": string,"sold_on"?: string | null
+                  }
+                  Update: {
+                    "bought_on"?: string,"cost_paise"?: number,"created_at"?: string,"id"?: string,"name"?: string,"org_id"?: string,"outlet_id"?: string,"sold_on"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "fixed_assets_outlet_id_org_id_fkey"
+      columns: ["outlet_id","org_id"]
+isOneToOne: false
+      referencedRelation: "outlets"
+      referencedColumns: ["id","org_id"]
+    },{
+      foreignKeyName: "fixed_assets_outlet_id_org_id_fkey"
       columns: ["outlet_id","org_id"]
 isOneToOne: false
       referencedRelation: "stock_levels"
@@ -999,14 +1051,14 @@ isOneToOne: false
                   ]
                 },"outlet_sheets": {
                   Row: {
-                    "created_at": string,"last_attempt_at": string | null,"last_error": string | null,"last_synced_at": string | null,"org_id": string,"outlet_id": string,"spreadsheet_id": string | null
+                    "accounts_spreadsheet_id": string | null,"created_at": string,"last_attempt_at": string | null,"last_error": string | null,"last_synced_at": string | null,"org_id": string,"outlet_id": string,"spreadsheet_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"last_attempt_at"?: string | null,"last_error"?: string | null,"last_synced_at"?: string | null,"org_id": string,"outlet_id": string,"spreadsheet_id"?: string | null
+                    "accounts_spreadsheet_id"?: string | null,"created_at"?: string,"last_attempt_at"?: string | null,"last_error"?: string | null,"last_synced_at"?: string | null,"org_id": string,"outlet_id": string,"spreadsheet_id"?: string | null
                   }
                   Update: {
-                    "created_at"?: string,"last_attempt_at"?: string | null,"last_error"?: string | null,"last_synced_at"?: string | null,"org_id"?: string,"outlet_id"?: string,"spreadsheet_id"?: string | null
+                    "accounts_spreadsheet_id"?: string | null,"created_at"?: string,"last_attempt_at"?: string | null,"last_error"?: string | null,"last_synced_at"?: string | null,"org_id"?: string,"outlet_id"?: string,"spreadsheet_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -1896,6 +1948,9 @@ isOneToOne: false
 "my_subscription":
 { Args: { "p_org": string }; Returns: Json
                            },
+"outlet_accounts_export":
+{ Args: { "p_outlet": string }; Returns: Json
+                           },
 "outlet_cups":
 { Args: { "p_device"?: string,"p_outlet": string,"p_secret"?: string }; Returns: Json
                            },
@@ -1982,7 +2037,7 @@ isOneToOne: false
                            },
 "sheet_jobs":
 { Args: { "p_limit"?: number,"p_org"?: string }; Returns: {
-              "customer_code": string,"folder_id": string,"org_id": string,"org_name": string,"outlet_code": string,"outlet_id": string,"outlet_name": string,"owner_emails": (string)[],"shared_with": (string)[],"spreadsheet_id": string
+              "accounts_spreadsheet_id": string,"customer_code": string,"folder_id": string,"org_id": string,"org_name": string,"outlet_code": string,"outlet_id": string,"outlet_name": string,"owner_emails": (string)[],"shared_with": (string)[],"spreadsheet_id": string
             }[]
                            },
 "stock_needs":

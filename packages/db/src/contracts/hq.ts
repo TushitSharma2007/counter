@@ -181,6 +181,8 @@ export interface CafeSheets {
     outletId: string;
     name: string;
     url: string | null;
+    /** The monthly accounts workbook for the CA. */
+    accountsUrl?: string | null;
     lastSyncedAt: string | null;
     lastError: string | null;
   }[];

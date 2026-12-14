@@ -3,6 +3,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { googleClient } from './client.ts';
+import { AccountsExport } from './accounts.ts';
 import { OutletExport } from './layout.ts';
 import { accessToken, GoogleAccountRow, GoogleError } from './oauth.ts';
 import { SheetJob, syncOutlet } from './sync.ts';
@@ -99,13 +100,23 @@ export async function runSheets(db: SupabaseClient, opts: RunOptions = {}): Prom
     try {
       const exported = await db.rpc('outlet_sheet_export', { p_outlet: job.outlet_id });
       if (exported.error) throw exported.error;
-      result = await syncOutlet(google, job, OutletExport.parse(exported.data), root, now());
+      const accounts = await db.rpc('outlet_accounts_export', { p_outlet: job.outlet_id });
+      if (accounts.error) throw accounts.error;
+      result = await syncOutlet(
+        google,
+        job,
+        OutletExport.parse(exported.data),
+        root,
+        now(),
+        AccountsExport.parse(accounts.data),
+      );
     } catch (e) {
       console.error('sheets', job.outlet_id, e);
       result = {
         folderId: job.folder_id,
         sharedWith: job.shared_with,
         spreadsheetId: job.spreadsheet_id,
+        accountsSpreadsheetId: job.accounts_spreadsheet_id,
         error: 'Couldn’t update the sheet. It will try again next hour.',
         busy: false,
       };
@@ -123,6 +134,7 @@ export async function runSheets(db: SupabaseClient, opts: RunOptions = {}): Prom
       .from('outlet_sheets')
       .update({
         spreadsheet_id: result.spreadsheetId,
+        accounts_spreadsheet_id: result.accountsSpreadsheetId,
         last_error: result.error,
         ...(result.error ? {} : { last_synced_at: now().toISOString() }),
       })

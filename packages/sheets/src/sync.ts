@@ -2,6 +2,7 @@
 // the folder with the café's owners, then rewrite Counter's tabs.
 import { z } from 'zod';
 import type { GoogleClient, Tab, TabInfo } from './client.ts';
+import { type AccountsExport, accountsTabs } from './accounts.ts';
 import { type OutletExport, outletTabs } from './layout.ts';
 import { GoogleError } from './oauth.ts';
 
@@ -13,6 +14,7 @@ export const SheetJob = z.object({
   outlet_name: z.string(),
   outlet_code: z.string(),
   spreadsheet_id: z.string().nullable(),
+  accounts_spreadsheet_id: z.string().nullable().default(null),
   folder_id: z.string().nullable(),
   shared_with: z.array(z.string()),
   owner_emails: z.array(z.string()),
@@ -24,6 +26,7 @@ export interface SyncResult {
   folderId: string | null;
   sharedWith: string[];
   spreadsheetId: string | null;
+  accountsSpreadsheetId: string | null;
   error: string | null;
   /** Google asked us to slow down: stop this run. */
   busy: boolean;
@@ -33,6 +36,8 @@ export const folderName = (job: Pick<SheetJob, 'org_name' | 'customer_code'>) =>
   job.customer_code ? `${job.org_name} (${job.customer_code})` : job.org_name;
 export const sheetName = (job: Pick<SheetJob, 'org_name' | 'outlet_name'>) =>
   `${job.org_name} · ${job.outlet_name}`;
+export const accountsName = (job: Pick<SheetJob, 'org_name' | 'outlet_name'>) =>
+  `${job.org_name} · ${job.outlet_name} · Accounts`;
 
 const SHARE_MESSAGE =
   'Your café’s sales, day close, stock and expenses, kept up to date by Counter every hour. One sheet per outlet.';
@@ -64,16 +69,19 @@ export async function syncOutlet(
   data: OutletExport,
   rootFolderId: string,
   now: Date,
+  /** The CA workbook's data; left out, only the outlet's sheet is written. */
+  accounts?: AccountsExport,
 ): Promise<SyncResult> {
   const result: SyncResult = {
     folderId: job.folder_id,
     sharedWith: [...job.shared_with],
     spreadsheetId: job.spreadsheet_id,
+    accountsSpreadsheetId: job.accounts_spreadsheet_id,
     error: null,
     busy: false,
   };
-  // What a "not found" would mean: the folder went missing, or the sheet did.
-  let stage: 'folder' | 'sheet' = 'folder';
+  // What a "not found" would mean: the folder went missing, or a sheet did.
+  let stage: 'folder' | 'sheet' | 'accounts' = 'folder';
   try {
     result.folderId ??= await google.createFolder(folderName(job), rootFolderId);
     const folderId = result.folderId;
@@ -94,16 +102,31 @@ export async function syncOutlet(
     const tabs = outletTabs(data, now);
     const info = await ensureTabs(google, result.spreadsheetId, tabs, fresh);
     await google.write(result.spreadsheetId, tabs, info);
+
+    if (accounts) {
+      stage = result.accountsSpreadsheetId ? 'accounts' : 'folder';
+      let made = false;
+      if (!result.accountsSpreadsheetId) {
+        result.accountsSpreadsheetId = await google.createSpreadsheet(accountsName(job), folderId);
+        made = true;
+      }
+      stage = 'accounts';
+      const accountTabs = accountsTabs(accounts, now);
+      const accountInfo = await ensureTabs(google, result.accountsSpreadsheetId, accountTabs, made);
+      await google.write(result.accountsSpreadsheetId, accountTabs, accountInfo);
+    }
   } catch (e) {
     if (e instanceof GoogleError) {
       result.error = e.message;
       result.busy = e.status === 429;
       // Deleted in Drive: forget it, and the next run makes a new one.
       if (e.status === 404 && stage === 'sheet') result.spreadsheetId = null;
+      if (e.status === 404 && stage === 'accounts') result.accountsSpreadsheetId = null;
       if (e.status === 404 && stage === 'folder') {
         result.folderId = null;
         result.sharedWith = [];
         result.spreadsheetId = null;
+        result.accountsSpreadsheetId = null;
         result.error = 'The café’s folder was deleted. Counter makes a new one next hour.';
       }
     } else {

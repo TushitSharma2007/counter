@@ -13,6 +13,7 @@ import {
   Boxes,
   FileSpreadsheet,
   Landmark,
+  BookOpenCheck,
   ChevronRight,
   Contact,
   LogOut,
@@ -34,6 +35,7 @@ import { useLiveSummary } from '../dashboard/live.ts';
 import { businessDate } from '@repo/pos-core';
 import { BusinessSheet, OutletSheet } from '../settings/SettingsSheets.tsx';
 import { TablesSheet } from '../settings/TablesSheet.tsx';
+import { AccountsSheet } from '../settings/AccountsSheet.tsx';
 import { SheetsSheet } from '../settings/SheetsSheet.tsx';
 import { SummarySheet } from '../settings/SummarySheet.tsx';
 import { loadDevice } from '../lib/device.ts';
@@ -66,6 +68,7 @@ function Home() {
   const [businessOpen, setBusinessOpen] = useState(false);
   const [summaryOpen, setSummaryOpen] = useState(false);
   const [sheetsOpen, setSheetsOpen] = useState(false);
+  const [accountsOpen, setAccountsOpen] = useState(false);
   const [tablesOpen, setTablesOpen] = useState(false);
 
   const leave = async () => {
@@ -230,6 +233,26 @@ function Home() {
                 <p className="text-md font-semibold">Google Sheets</p>
                 <p className="text-sm text-ink-2">
                   A sheet per outlet: cash, sales, stock and expenses
+                </p>
+              </div>
+              <Icon icon={ChevronRight} className="text-ink-2" />
+            </button>
+          ) : null}
+          {me.data?.role === 'owner' ? (
+            <button
+              type="button"
+              onClick={() => {
+                setAccountsOpen(true);
+              }}
+              className="mb-2 flex h-20 w-full items-center gap-4 rounded-lg border border-line bg-surface px-4 text-left active:bg-sunken"
+            >
+              <span className="grid size-11 place-items-center rounded-md bg-sunken text-ink-2">
+                <Icon icon={BookOpenCheck} size={22} />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-md font-semibold">Accounts for the CA</p>
+                <p className="text-sm text-ink-2">
+                  Bank, loans, capital and fixed assets, once a month
                 </p>
               </div>
               <Icon icon={ChevronRight} className="text-ink-2" />
@@ -457,6 +480,14 @@ function Home() {
         outlets={outlets.data ?? []}
         onClose={() => {
           setTablesOpen(false);
+        }}
+      />
+      <AccountsSheet
+        open={accountsOpen}
+        outlets={outlets.data ?? []}
+        today={businessDate(new Date().toISOString())}
+        onClose={() => {
+          setAccountsOpen(false);
         }}
       />
       <SheetsSheet
