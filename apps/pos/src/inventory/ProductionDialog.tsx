@@ -29,8 +29,11 @@ export function ProductionDialog({
   stock,
   onClose,
   onDone,
+  startWith,
 }: {
   open: boolean;
+  /** The preparation to start on (from the Preparation tab). */
+  startWith?: string;
   outletId: string;
   outletName: string;
   materials: Material[];
@@ -49,6 +52,7 @@ export function ProductionDialog({
     >
       {open ? (
         <ProductionBody
+          startWith={startWith}
           outletId={outletId}
           outletName={outletName}
           materials={materials}
@@ -62,6 +66,7 @@ export function ProductionDialog({
 }
 
 function ProductionBody({
+  startWith,
   outletId,
   outletName,
   materials,
@@ -75,9 +80,12 @@ function ProductionBody({
   lines: RecipeLine[];
   stock: StockLevel[];
   onDone: (message: string) => void;
+  startWith?: string | undefined;
 }) {
   const made = materials.filter((m) => m.isActive && m.batchYield !== null);
-  const [materialId, setMaterialId] = useState(made[0]?.id ?? '');
+  const [materialId, setMaterialId] = useState(
+    made.find((m) => m.id === startWith)?.id ?? made[0]?.id ?? '',
+  );
   const material = made.find((m) => m.id === materialId);
   const [qty, setQty] = useState(
     material?.batchYield != null ? String(toBig(material.batchYield, material.unit)) : '',
@@ -97,7 +105,7 @@ function ProductionBody({
   const save = () => {
     if (!material) return;
     if (recipe.length === 0) {
-      setError(`Add the batch recipe for ${material.name} first (Materials tab).`);
+      setError(`Add the recipe for ${material.name} first (Preparation tab, Recipe).`);
       return;
     }
     if (!(amount > 0)) {

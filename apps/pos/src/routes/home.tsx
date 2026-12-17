@@ -187,8 +187,7 @@ function Home() {
           {centralStore ? (
             <li className="flex items-center border-b border-line last:border-0">
               <Link
-                to="/inventory"
-                search={{ outlet: centralStore.id }}
+                to="/central-store"
                 className="flex h-20 min-w-0 flex-1 items-center gap-4 px-4 active:bg-sunken"
               >
                 <span className="grid size-11 place-items-center rounded-md bg-sunken text-ink-2">
@@ -197,7 +196,7 @@ function Home() {
                 <div className="min-w-0 flex-1">
                   <p className="text-md font-semibold">{centralStore.name}</p>
                   <p className="text-sm text-ink-2">
-                    Stock, purchases, batches and sending to outlets
+                    Preparation, stock, purchases and sending to outlets
                   </p>
                 </div>
                 <Icon icon={ChevronRight} className="text-ink-2" />
@@ -345,6 +344,21 @@ function Home() {
             <Icon icon={ChevronRight} className="text-ink-2" />
           </Link>
           <Link
+            to="/recipes"
+            className="mb-2 flex h-20 items-center gap-4 rounded-lg border border-line bg-surface px-4 active:bg-sunken"
+          >
+            <span className="grid size-11 place-items-center rounded-md bg-sunken text-ink-2">
+              <Icon icon={BookOpen} size={22} />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="text-md font-semibold">Recipes</p>
+              <p className="text-sm text-ink-2">
+                What each drink and size uses, how to make it, cost and food cost
+              </p>
+            </div>
+            <Icon icon={ChevronRight} className="text-ink-2" />
+          </Link>
+          <Link
             to="/customers"
             className="mb-2 flex h-20 items-center gap-4 rounded-lg border border-line bg-surface px-4 active:bg-sunken"
           >
@@ -476,8 +490,8 @@ function Home() {
           <div>
             <p className="font-semibold">Setting up a counter (tablet or PC)?</p>
             <p className="text-sm text-ink-2">
-              Do this on the tablet or PC that stays at the outlet. Staff then sign in on it with their
-              PIN, and you are signed out of it.
+              Do this on the tablet or PC that stays at the outlet. Staff then sign in on it with
+              their PIN, and you are signed out of it.
             </p>
             <Link
               to="/device/setup"

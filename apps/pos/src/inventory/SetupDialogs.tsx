@@ -25,9 +25,12 @@ export function MaterialDialog({
   orgId,
   onClose,
   onSaved,
+  made,
 }: {
   /** null: a new one. undefined: closed. */
   material: Material | null | undefined;
+  /** A new one starts as made here (the Preparation tab). */
+  made?: boolean;
   orgId: string;
   onClose: () => void;
   onSaved: () => void;
@@ -43,6 +46,7 @@ export function MaterialDialog({
         <MaterialBody
           key={material?.id ?? 'new'}
           material={material}
+          startMade={made === true}
           orgId={orgId}
           onSaved={onSaved}
         />
@@ -55,7 +59,9 @@ function MaterialBody({
   material,
   orgId,
   onSaved,
+  startMade,
 }: {
+  startMade: boolean;
   material: Material | null;
   orgId: string;
   onSaved: () => void;
@@ -64,7 +70,7 @@ function MaterialBody({
   const [unit, setUnit] = useState<Unit>(material?.unit ?? 'g');
   const [low, setLow] = useState(material ? String(toBig(material.lowStockAt, material.unit)) : '');
   const [made, setMade] = useState<'bought' | 'made'>(
-    material?.batchYield != null ? 'made' : 'bought',
+    material?.batchYield != null || (!material && startMade) ? 'made' : 'bought',
   );
   const [batch, setBatch] = useState(
     material?.batchYield != null ? String(toBig(material.batchYield, material.unit)) : '',

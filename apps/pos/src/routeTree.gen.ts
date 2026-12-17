@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as BillsRouteImport } from './routes/bills'
+import { Route as CentralStoreRouteImport } from './routes/central-store'
 import { Route as CounterRouteImport } from './routes/counter'
 import { Route as CustomerRouteImport } from './routes/customer'
 import { Route as CustomersRouteImport } from './routes/customers'
@@ -28,6 +29,7 @@ import { Route as PinRouteImport } from './routes/pin'
 import { Route as PlatformsRouteImport } from './routes/platforms'
 import { Route as PlaygroundRouteImport } from './routes/playground'
 import { Route as RatingsRouteImport } from './routes/ratings'
+import { Route as RecipesRouteImport } from './routes/recipes'
 import { Route as ReportsRouteImport } from './routes/reports'
 import { Route as StaffRouteImport } from './routes/staff'
 import { Route as StoreRouteImport } from './routes/store'
@@ -44,6 +46,11 @@ const IndexRoute = IndexRouteImport.update({
 const BillsRoute = BillsRouteImport.update({
   id: '/bills',
   path: '/bills',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CentralStoreRoute = CentralStoreRouteImport.update({
+  id: '/central-store',
+  path: '/central-store',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CounterRoute = CounterRouteImport.update({
@@ -131,6 +138,11 @@ const RatingsRoute = RatingsRouteImport.update({
   path: '/ratings',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RecipesRoute = RecipesRouteImport.update({
+  id: '/recipes',
+  path: '/recipes',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ReportsRoute = ReportsRouteImport.update({
   id: '/reports',
   path: '/reports',
@@ -170,6 +182,7 @@ const LiveOutletIdRoute = LiveOutletIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/bills': typeof BillsRoute
+  '/central-store': typeof CentralStoreRoute
   '/counter': typeof CounterRoute
   '/customer': typeof CustomerRoute
   '/customers': typeof CustomersRoute
@@ -187,6 +200,7 @@ export interface FileRoutesByFullPath {
   '/platforms': typeof PlatformsRoute
   '/playground': typeof PlaygroundRoute
   '/ratings': typeof RatingsRoute
+  '/recipes': typeof RecipesRoute
   '/reports': typeof ReportsRoute
   '/staff': typeof StaffRoute
   '/store': typeof StoreRoute
@@ -198,6 +212,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/bills': typeof BillsRoute
+  '/central-store': typeof CentralStoreRoute
   '/counter': typeof CounterRoute
   '/customer': typeof CustomerRoute
   '/customers': typeof CustomersRoute
@@ -215,6 +230,7 @@ export interface FileRoutesByTo {
   '/platforms': typeof PlatformsRoute
   '/playground': typeof PlaygroundRoute
   '/ratings': typeof RatingsRoute
+  '/recipes': typeof RecipesRoute
   '/reports': typeof ReportsRoute
   '/staff': typeof StaffRoute
   '/store': typeof StoreRoute
@@ -227,6 +243,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/bills': typeof BillsRoute
+  '/central-store': typeof CentralStoreRoute
   '/counter': typeof CounterRoute
   '/customer': typeof CustomerRoute
   '/customers': typeof CustomersRoute
@@ -244,6 +261,7 @@ export interface FileRoutesById {
   '/platforms': typeof PlatformsRoute
   '/playground': typeof PlaygroundRoute
   '/ratings': typeof RatingsRoute
+  '/recipes': typeof RecipesRoute
   '/reports': typeof ReportsRoute
   '/staff': typeof StaffRoute
   '/store': typeof StoreRoute
@@ -257,6 +275,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/bills'
+    | '/central-store'
     | '/counter'
     | '/customer'
     | '/customers'
@@ -274,6 +293,7 @@ export interface FileRouteTypes {
     | '/platforms'
     | '/playground'
     | '/ratings'
+    | '/recipes'
     | '/reports'
     | '/staff'
     | '/store'
@@ -285,6 +305,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/bills'
+    | '/central-store'
     | '/counter'
     | '/customer'
     | '/customers'
@@ -302,6 +323,7 @@ export interface FileRouteTypes {
     | '/platforms'
     | '/playground'
     | '/ratings'
+    | '/recipes'
     | '/reports'
     | '/staff'
     | '/store'
@@ -313,6 +335,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/bills'
+    | '/central-store'
     | '/counter'
     | '/customer'
     | '/customers'
@@ -330,6 +353,7 @@ export interface FileRouteTypes {
     | '/platforms'
     | '/playground'
     | '/ratings'
+    | '/recipes'
     | '/reports'
     | '/staff'
     | '/store'
@@ -342,6 +366,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   BillsRoute: typeof BillsRoute
+  CentralStoreRoute: typeof CentralStoreRoute
   CounterRoute: typeof CounterRoute
   CustomerRoute: typeof CustomerRoute
   CustomersRoute: typeof CustomersRoute
@@ -359,6 +384,7 @@ export interface RootRouteChildren {
   PlatformsRoute: typeof PlatformsRoute
   PlaygroundRoute: typeof PlaygroundRoute
   RatingsRoute: typeof RatingsRoute
+  RecipesRoute: typeof RecipesRoute
   ReportsRoute: typeof ReportsRoute
   StaffRoute: typeof StaffRoute
   StoreRoute: typeof StoreRoute
@@ -382,6 +408,13 @@ declare module '@tanstack/react-router' {
       path: '/bills'
       fullPath: '/bills'
       preLoaderRoute: typeof BillsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/central-store': {
+      id: '/central-store'
+      path: '/central-store'
+      fullPath: '/central-store'
+      preLoaderRoute: typeof CentralStoreRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/counter': {
@@ -503,6 +536,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RatingsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/recipes': {
+      id: '/recipes'
+      path: '/recipes'
+      fullPath: '/recipes'
+      preLoaderRoute: typeof RecipesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/reports': {
       id: '/reports'
       path: '/reports'
@@ -558,6 +598,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   BillsRoute: BillsRoute,
+  CentralStoreRoute: CentralStoreRoute,
   CounterRoute: CounterRoute,
   CustomerRoute: CustomerRoute,
   CustomersRoute: CustomersRoute,
@@ -575,6 +616,7 @@ const rootRouteChildren: RootRouteChildren = {
   PlatformsRoute: PlatformsRoute,
   PlaygroundRoute: PlaygroundRoute,
   RatingsRoute: RatingsRoute,
+  RecipesRoute: RecipesRoute,
   ReportsRoute: ReportsRoute,
   StaffRoute: StaffRoute,
   StoreRoute: StoreRoute,

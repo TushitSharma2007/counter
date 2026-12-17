@@ -33,9 +33,16 @@ test('the central store has its own tablet: store staff buy with the rate and se
 
   // Home lists the store for the owner.
   await page.goto('/home');
-  await expect(
-    page.getByRole('link', { name: /Central store.*sending to outlets/s }),
-  ).toBeVisible();
+  await page.getByRole('link', { name: /Central store.*sending to outlets/s }).click();
+  // Its own page, Preparation first: the owner adds what the store makes.
+  await expect(page).toHaveURL(/\/central-store$/);
+  await expect(page.getByRole('tab', { name: 'Preparation' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await expect(page.getByRole('button', { name: 'New preparation' })).toBeVisible();
+  await page.screenshot({ path: shot('central-store', 'desktop') });
+  await page.goto('/home');
 
   // Store staff, who work only at the store.
   await page.getByRole('link', { name: /Staff & devices/ }).click();
@@ -73,6 +80,9 @@ test('the central store has its own tablet: store staff buy with the rate and se
   await expect(tablet).toHaveURL(/\/store$/);
   await expect(tablet.getByRole('button', { name: 'Lock' })).toBeVisible();
   await expect(tablet.getByRole('tab', { name: /Profit/ })).toHaveCount(0);
+  await expect(tablet.getByRole('tab', { name: 'Preparation' })).toBeVisible();
+  await expect(tablet.getByRole('button', { name: 'New preparation' })).toHaveCount(0);
+  await tablet.getByRole('tab', { name: /^Stock/ }).click();
 
   // 2 kg of cocoa for Rs 1,200: the rate becomes its cost.
   await tablet.getByRole('button', { name: 'Purchase' }).click();
