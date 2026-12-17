@@ -139,7 +139,7 @@ function PlatformsPage() {
         ) : null}
       </header>
 
-      <main className="mx-auto flex w-full max-w-3xl flex-col gap-7 px-4 py-5">
+      <main className="mx-auto flex w-full max-w-3xl flex-col gap-7 px-4 py-5 lg:max-w-5xl lg:px-8">
         <div className="grid gap-3 sm:grid-cols-[1fr_16rem]">
           <Segmented label="Days" value={rangeKey} options={PRESETS} onChange={setRangeKey} />
           <Select

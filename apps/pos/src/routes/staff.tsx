@@ -113,7 +113,7 @@ function StaffPage() {
         <span className="ml-2 font-display text-lg font-semibold">Staff &amp; devices</span>
       </header>
 
-      <main className="mx-auto flex w-full max-w-4xl flex-col gap-4 px-4 py-5">
+      <main className="mx-auto flex w-full max-w-4xl lg:max-w-6xl lg:px-8 flex-col gap-4 px-4 py-5">
         <Tabs defaultValue="staff">
           <TabsList aria-label="Staff and devices">
             <TabsTrigger value="staff">Staff</TabsTrigger>

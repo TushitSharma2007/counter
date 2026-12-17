@@ -111,7 +111,7 @@ function BillsPage() {
         <span className="ml-2 font-display text-lg font-semibold">Bills</span>
       </header>
 
-      <main className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 py-5">
+      <main className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 py-5 lg:max-w-6xl lg:px-8">
         <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
           <Select
             label="Outlet"
@@ -149,7 +149,7 @@ function BillsPage() {
           </div>
         </div>
 
-        <dl className="grid grid-cols-2 gap-x-6 gap-y-1 rounded-lg border border-line bg-surface p-4 sm:grid-cols-4">
+        <dl className="grid grid-cols-2 gap-x-6 gap-y-1 rounded-lg border border-line bg-surface p-4 sm:grid-cols-4 lg:flex lg:flex-wrap lg:gap-x-12">
           <div>
             <dt className="text-sm text-ink-2">Sales</dt>
             <dd className="num font-display text-xl font-semibold">{formatINR(total)}</dd>
