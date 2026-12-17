@@ -3,7 +3,7 @@ import { businessDate } from '@repo/pos-core';
 import { cx, formatINR, Icon, Segmented, Select, StatusPill } from '@repo/ui';
 import { useQuery } from '@tanstack/react-query';
 import { createFileRoute, Link, redirect } from '@tanstack/react-router';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Sparkle } from 'lucide-react';
 import { useState } from 'react';
 import { HourChart } from '../dashboard/HourChart.tsx';
 import { useLiveSummary, useTargets } from '../dashboard/live.ts';
@@ -82,7 +82,14 @@ function Dashboard() {
           My outlets
         </Link>
         <span className="ml-2 font-display text-lg font-semibold">Dashboard</span>
-        <span className="ml-auto pr-2">
+        <Link
+          to="/snapshot"
+          className="ml-auto flex h-11 items-center gap-1.5 rounded-md px-3 text-sm font-medium active:bg-canvas/10"
+        >
+          <Icon icon={Sparkle} size={18} />
+          Yesterday&rsquo;s snapshot
+        </Link>
+        <span className="pr-2">
           {summary.isError ? (
             <StatusPill tone="warning" className="!h-6">
               Offline

@@ -138,7 +138,14 @@ export {
   verifySetupLink,
 } from './subscription.ts';
 export type { Subscription, SubscriptionState } from './contracts/hq.ts';
-export { fetchSalesSummary, watchBills, type SalesSummary } from './dashboard.ts';
+export {
+  fetchDailySnapshot,
+  fetchSalesSummary,
+  watchBills,
+  type SalesSummary,
+  type SnapshotDay,
+  type SnapshotOutlet,
+} from './dashboard.ts';
 export {
   fetchReportExtras,
   fetchSalesReport,

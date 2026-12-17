@@ -31,6 +31,7 @@ import { Route as PlaygroundRouteImport } from './routes/playground'
 import { Route as RatingsRouteImport } from './routes/ratings'
 import { Route as RecipesRouteImport } from './routes/recipes'
 import { Route as ReportsRouteImport } from './routes/reports'
+import { Route as SnapshotRouteImport } from './routes/snapshot'
 import { Route as StaffRouteImport } from './routes/staff'
 import { Route as StoreRouteImport } from './routes/store'
 import { Route as WelcomeRouteImport } from './routes/welcome'
@@ -148,6 +149,11 @@ const ReportsRoute = ReportsRouteImport.update({
   path: '/reports',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SnapshotRoute = SnapshotRouteImport.update({
+  id: '/snapshot',
+  path: '/snapshot',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const StaffRoute = StaffRouteImport.update({
   id: '/staff',
   path: '/staff',
@@ -202,6 +208,7 @@ export interface FileRoutesByFullPath {
   '/ratings': typeof RatingsRoute
   '/recipes': typeof RecipesRoute
   '/reports': typeof ReportsRoute
+  '/snapshot': typeof SnapshotRoute
   '/staff': typeof StaffRoute
   '/store': typeof StoreRoute
   '/welcome': typeof WelcomeRoute
@@ -232,6 +239,7 @@ export interface FileRoutesByTo {
   '/ratings': typeof RatingsRoute
   '/recipes': typeof RecipesRoute
   '/reports': typeof ReportsRoute
+  '/snapshot': typeof SnapshotRoute
   '/staff': typeof StaffRoute
   '/store': typeof StoreRoute
   '/welcome': typeof WelcomeRoute
@@ -263,6 +271,7 @@ export interface FileRoutesById {
   '/ratings': typeof RatingsRoute
   '/recipes': typeof RecipesRoute
   '/reports': typeof ReportsRoute
+  '/snapshot': typeof SnapshotRoute
   '/staff': typeof StaffRoute
   '/store': typeof StoreRoute
   '/welcome': typeof WelcomeRoute
@@ -295,6 +304,7 @@ export interface FileRouteTypes {
     | '/ratings'
     | '/recipes'
     | '/reports'
+    | '/snapshot'
     | '/staff'
     | '/store'
     | '/welcome'
@@ -325,6 +335,7 @@ export interface FileRouteTypes {
     | '/ratings'
     | '/recipes'
     | '/reports'
+    | '/snapshot'
     | '/staff'
     | '/store'
     | '/welcome'
@@ -355,6 +366,7 @@ export interface FileRouteTypes {
     | '/ratings'
     | '/recipes'
     | '/reports'
+    | '/snapshot'
     | '/staff'
     | '/store'
     | '/welcome'
@@ -386,6 +398,7 @@ export interface RootRouteChildren {
   RatingsRoute: typeof RatingsRoute
   RecipesRoute: typeof RecipesRoute
   ReportsRoute: typeof ReportsRoute
+  SnapshotRoute: typeof SnapshotRoute
   StaffRoute: typeof StaffRoute
   StoreRoute: typeof StoreRoute
   WelcomeRoute: typeof WelcomeRoute
@@ -550,6 +563,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ReportsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/snapshot': {
+      id: '/snapshot'
+      path: '/snapshot'
+      fullPath: '/snapshot'
+      preLoaderRoute: typeof SnapshotRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/staff': {
       id: '/staff'
       path: '/staff'
@@ -618,6 +638,7 @@ const rootRouteChildren: RootRouteChildren = {
   RatingsRoute: RatingsRoute,
   RecipesRoute: RecipesRoute,
   ReportsRoute: ReportsRoute,
+  SnapshotRoute: SnapshotRoute,
   StaffRoute: StaffRoute,
   StoreRoute: StoreRoute,
   WelcomeRoute: WelcomeRoute,

@@ -4,29 +4,30 @@ import { Avatar, cx, formatINR, Icon, StatusPill } from '@repo/ui';
 import { useQuery } from '@tanstack/react-query';
 import { createFileRoute, Link, redirect, useNavigate } from '@tanstack/react-router';
 import {
-  Warehouse,
   Armchair,
   Bike,
-  ChefHat,
+  BookOpen,
+  BookOpenCheck,
+  Boxes,
   Building2,
   ChartNoAxesColumn,
-  BookOpen,
-  Boxes,
-  FileSpreadsheet,
-  Landmark,
-  BookOpenCheck,
+  ChefHat,
   ChevronRight,
   Contact,
+  FileSpreadsheet,
+  Landmark,
   LogOut,
   MessageSquareText,
   ReceiptText,
   Settings2,
+  Sparkle,
   Stamp,
   Star,
   Table2,
   Tablet,
   Users,
   UtensilsCrossed,
+  Warehouse,
 } from 'lucide-react';
 import { useState } from 'react';
 import { SubscriptionNotice } from '../components/SubscriptionNotice.tsx';
@@ -346,6 +347,21 @@ function Home() {
                 <p className="text-md font-semibold">Inventory</p>
                 <p className="text-sm text-ink-2">
                   Stock, recipes, purchases, wastage and transfers; low-stock list
+                </p>
+              </div>
+              <Icon icon={ChevronRight} className="text-ink-2" />
+            </Link>
+            <Link
+              to="/snapshot"
+              className="flex min-h-20 items-center gap-4 rounded-lg border border-line bg-surface px-4 py-3 active:bg-sunken"
+            >
+              <span className="grid size-11 place-items-center rounded-md bg-sunken text-ink-2">
+                <Icon icon={Sparkle} size={22} />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-md font-semibold">Daily snapshot</p>
+                <p className="text-sm text-ink-2">
+                  Yesterday against past weeks and the other outlets, in a few cards
                 </p>
               </div>
               <Icon icon={ChevronRight} className="text-ink-2" />

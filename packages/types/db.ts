@@ -1824,6 +1824,9 @@ isOneToOne: false
 "customer_lookup":
 { Args: { "p_org": string,"p_phone": string }; Returns: Json
                            },
+"daily_snapshot":
+{ Args: { "p_day": string,"p_org": string }; Returns: Json
+                           },
 "daily_summary":
 { Args: { "p_day": string,"p_org": string }; Returns: Json
                            },

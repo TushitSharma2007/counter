@@ -55,3 +55,32 @@ export function watchBills(db: Db, orgId: string, onChange: () => void): () => v
     void db.removeChannel(channel);
   };
 }
+
+/** One outlet on one day, for the daily snapshot. */
+export interface SnapshotDay {
+  day: string;
+  salesPaise: number;
+  bills: number;
+  /** Bills made at the counter (not Zomato or Swiggy): what the capture rate is out of. */
+  counterBills: number;
+  /** Counter bills with the customer's number on them. */
+  withPhone: number;
+}
+
+export interface SnapshotOutlet {
+  id: string;
+  name: string;
+  code: string;
+  /** The day, then the same weekday 1, 2 and 3 weeks before. */
+  days: SnapshotDay[];
+}
+
+/** A business day next to the same weekday in the three weeks before, per outlet. */
+export async function fetchDailySnapshot(
+  db: Db,
+  { orgId, day }: { orgId: string; day: string },
+): Promise<SnapshotOutlet[]> {
+  const { data, error } = await db.rpc('daily_snapshot', { p_org: orgId, p_day: day });
+  if (error) throw error;
+  return data as unknown as SnapshotOutlet[];
+}
