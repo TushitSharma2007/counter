@@ -53,7 +53,7 @@ test('the owner adds staff, pairs a tablet with a code, and revokes it', async (
   const tablet = await tabletContext.newPage();
   await tablet.goto('/login');
   await tablet
-    .getByRole('link', { name: 'Setting up a counter tablet? Use a pairing code' })
+    .getByRole('link', { name: 'Setting up a counter (tablet or PC)? Use a pairing code' })
     .click();
   await tablet.getByLabel('Pairing code').fill(code.toLowerCase());
   await tablet.screenshot({ path: shot('pair-tablet', info.project.name) });

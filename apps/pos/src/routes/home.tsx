@@ -294,7 +294,7 @@ function Home() {
             <div className="min-w-0 flex-1">
               <p className="text-md font-semibold">Bills</p>
               <p className="text-sm text-ink-2">
-                Every tablet’s bills by day: reprint, share, void
+                Every counter’s bills by day: reprint, share, void
               </p>
             </div>
             <Icon icon={ChevronRight} className="text-ink-2" />
@@ -463,8 +463,8 @@ function Home() {
               <p className="text-md font-semibold">Staff &amp; devices</p>
               <p className="text-sm text-ink-2">
                 {me.data?.role === 'owner'
-                  ? 'Add staff and PINs, pair and revoke counter tablets'
-                  : 'Reset cashier PINs, add tablets at your outlets'}
+                  ? 'Add staff and PINs, pair and revoke counters'
+                  : 'Reset cashier PINs, add counters at your outlets'}
               </p>
             </div>
             <Icon icon={ChevronRight} className="text-ink-2" />
@@ -474,9 +474,9 @@ function Home() {
         <section className="flex items-start gap-3 border-t border-line pt-5">
           <Icon icon={Tablet} size={22} className="mt-0.5 shrink-0 text-ink-2" />
           <div>
-            <p className="font-semibold">Setting up a counter tablet?</p>
+            <p className="font-semibold">Setting up a counter (tablet or PC)?</p>
             <p className="text-sm text-ink-2">
-              Do this on the tablet that stays at the outlet. Staff then sign in on it with their
+              Do this on the tablet or PC that stays at the outlet. Staff then sign in on it with their
               PIN, and you are signed out of it.
             </p>
             <Link

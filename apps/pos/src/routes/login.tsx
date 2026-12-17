@@ -47,7 +47,7 @@ function Login() {
           ))}
         </ul>
         <p className="text-sm text-canvas/50">
-          Counter staff sign in with their PIN on the outlet&rsquo;s tablet.
+          Counter staff sign in with their PIN on the outlet&rsquo;s counter.
         </p>
       </aside>
 
@@ -101,11 +101,11 @@ function Login() {
             to="/pair"
             className="flex h-12 items-center justify-center rounded-md border border-line-strong text-base font-medium active:bg-sunken"
           >
-            Setting up a counter tablet? Use a pairing code
+            Setting up a counter (tablet or PC)? Use a pairing code
           </Link>
 
           <p className="border-t border-line pt-4 text-sm text-ink-2 md:hidden">
-            Counter staff sign in with their PIN on the outlet&rsquo;s tablet.
+            Counter staff sign in with their PIN on the outlet&rsquo;s counter.
           </p>
         </div>
       </main>

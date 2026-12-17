@@ -23,7 +23,7 @@ function DeviceSetup() {
     queryFn: () => listManagedOutlets(db, { withStore: true }),
   });
   const [outletId, setOutletId] = useState<string>();
-  const [label, setLabel] = useState('Counter tablet');
+  const [label, setLabel] = useState('Counter 1');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
 
@@ -34,7 +34,7 @@ function DeviceSetup() {
     setBusy(true);
     setError(undefined);
     try {
-      saveDevice(await registerDevice(db, chosen, label.trim() || 'Counter tablet'));
+      saveDevice(await registerDevice(db, chosen, label.trim() || 'Counter 1'));
       forgetPersonal(); // a shared tablet is nobody's personal phone
       // A shared counter device must never stay signed in as the owner.
       await signOut(db);
@@ -56,7 +56,7 @@ function DeviceSetup() {
       <div className="flex flex-col gap-1">
         <h1 className="font-display text-xl font-semibold">Set up this device</h1>
         <p className="text-ink-2">
-          Choose the outlet this tablet works at. Staff will sign in here with their PIN, and you
+          Choose the outlet this counter (tablet or PC) works at. Staff will sign in here with their PIN, and you
           will be signed out.
         </p>
       </div>
@@ -104,7 +104,7 @@ function DeviceSetup() {
 
       <Input
         label="Device name"
-        hint="So you can tell tablets apart, e.g. Counter tablet or Counter 2."
+        hint="So you can tell counters apart, e.g. Counter PC or Counter 2."
         value={label}
         maxLength={60}
         onChange={(event) => {

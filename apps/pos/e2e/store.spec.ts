@@ -62,7 +62,7 @@ test('the central store has its own tablet: store staff buy with the rate and se
   const tablet = await tabletContext.newPage();
   await tablet.goto('/login');
   await tablet
-    .getByRole('link', { name: 'Setting up a counter tablet? Use a pairing code' })
+    .getByRole('link', { name: 'Setting up a counter (tablet or PC)? Use a pairing code' })
     .click();
   await tablet.getByLabel('Pairing code').fill(code);
   await tablet.getByRole('button', { name: 'Set up tablet' }).click();
