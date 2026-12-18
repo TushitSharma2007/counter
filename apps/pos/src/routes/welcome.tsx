@@ -136,9 +136,9 @@ function ChoosePassword({ email }: { email: string }) {
     try {
       await setOwnPassword(db, password);
       await navigate({ to: '/home' });
-    } catch {
+    } catch (e) {
       setBusy(false);
-      setError('Couldn’t save it. Check your connection and try again.');
+      setError(passwordError(e));
     }
   };
 
@@ -185,4 +185,25 @@ function ChoosePassword({ email }: { email: string }) {
       </form>
     </Shell>
   );
+}
+
+/** Supabase's reason, in plain words; only a real network failure says "check your connection". */
+function passwordError(e: unknown): string {
+  const err = (e ?? {}) as { code?: unknown; message?: unknown };
+  const code = typeof err.code === 'string' ? err.code : '';
+  const message = typeof err.message === 'string' ? err.message : '';
+  if (code === 'same_password' || /different from the old/i.test(message)) {
+    return 'That is already your password. Choose a different one.';
+  }
+  if (code === 'weak_password' || /weak|too short|at least/i.test(message)) {
+    return 'That password is too easy to guess. Use a longer one with letters and numbers.';
+  }
+  if (code === 'session_not_found' || code === 'bad_jwt' || /session|jwt|expired/i.test(message)) {
+    return 'This link has run out. Ask for a new sign-in link.';
+  }
+  if (code === 'reauthentication_needed' || /reauthenticat/i.test(message)) {
+    return 'Sign in again to change your password.';
+  }
+  if (message && !/fetch|network/i.test(message)) return `Couldn’t save it: ${message}`;
+  return 'Couldn’t save it. Check your connection and try again.';
 }
