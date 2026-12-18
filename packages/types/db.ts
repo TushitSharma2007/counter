@@ -211,6 +211,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"day_targets": {
+                  Row: {
+                    "created_at": string,"day": string,"id": string,"org_id": string,"outlet_id": string,"set_by": string | null,"target_paise": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"day": string,"id"?: string,"org_id": string,"outlet_id": string,"set_by"?: string | null,"target_paise": number,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"day"?: string,"id"?: string,"org_id"?: string,"outlet_id"?: string,"set_by"?: string | null,"target_paise"?: number,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "day_targets_outlet_id_org_id_fkey"
+      columns: ["outlet_id","org_id"]
+isOneToOne: false
+      referencedRelation: "outlets"
+      referencedColumns: ["id","org_id"]
+    },{
+      foreignKeyName: "day_targets_outlet_id_org_id_fkey"
+      columns: ["outlet_id","org_id"]
+isOneToOne: false
+      referencedRelation: "stock_levels"
+      referencedColumns: ["outlet_id","org_id"]
+    }
+                  ]
                 },"device_pairings": {
                   Row: {
                     "code_hash": string,"created_at": string,"created_by": string | null,"device_id": string | null,"expires_at": string,"id": string,"label": string,"org_id": string,"outlet_id": string,"used_at": string | null

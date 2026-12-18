@@ -8,7 +8,7 @@ import { useState } from 'react';
 import { HourChart } from '../dashboard/HourChart.tsx';
 import { useLiveSummary, useTargets } from '../dashboard/live.ts';
 import { Ranked } from '../dashboard/Ranked.tsx';
-import { TargetSection, TargetSheet } from '../dashboard/Target.tsx';
+import { DayTargetSheet, TargetSection, TargetSheet } from '../dashboard/Target.tsx';
 import { Ticker } from '../dashboard/Ticker.tsx';
 import { db } from '../lib/db.ts';
 import { loadDevice } from '../lib/device.ts';
@@ -64,6 +64,7 @@ function Dashboard() {
   const subscription = useSubscription();
   const canSetTarget = me.data?.role === 'owner' && subscription.data?.state !== 'locked';
   const [targetOpen, setTargetOpen] = useState(false);
+  const [dayTargetOpen, setDayTargetOpen] = useState(false);
 
   const change =
     s && s.lastWeekSalesPaise > 0
@@ -177,6 +178,9 @@ function Dashboard() {
                 onSet={() => {
                   setTargetOpen(true);
                 }}
+                onSetDay={() => {
+                  setDayTargetOpen(true);
+                }}
               />
             ) : null}
 
@@ -234,6 +238,16 @@ function Dashboard() {
           targets={targets.data ?? []}
           onClose={() => {
             setTargetOpen(false);
+          }}
+        />
+      ) : null}
+      {first ? (
+        <DayTargetSheet
+          open={dayTargetOpen}
+          orgId={first.orgId}
+          day={day}
+          onClose={() => {
+            setDayTargetOpen(false);
           }}
         />
       ) : null}

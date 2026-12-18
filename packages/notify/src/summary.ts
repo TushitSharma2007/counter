@@ -42,12 +42,12 @@ export const DailySummary = z.object({
   ),
   /** Free loyalty rewards given on bills. */
   rewards: z.number().int().default(0),
-  /** Outlets with a weekly sales target: the day and the week so far against it. */
+  /** Outlets with a sales target: the day against its target, and the week so far if set. */
   targets: z
     .array(
       z.object({
         outletName: z.string(),
-        weekTargetPaise: paise,
+        weekTargetPaise: paise.nullable().default(null),
         dayTargetPaise: paise,
         salesPaise: paise,
         weekSalesPaise: paise,
@@ -248,7 +248,10 @@ export function layoutSummary(s: DailySummary): SummaryLayout {
         const day = pct(t.salesPaise, t.dayTargetPaise);
         return {
           label: t.outletName,
-          value: `${String(day)}% of ${inr(t.dayTargetPaise)} · week ${String(pct(t.weekSalesPaise, t.weekTargetPaise))}% of ${inr(t.weekTargetPaise)}`,
+          value:
+            t.weekTargetPaise === null
+              ? `${String(day)}% of ${inr(t.dayTargetPaise)}`
+              : `${String(day)}% of ${inr(t.dayTargetPaise)} · week ${String(pct(t.weekSalesPaise, t.weekTargetPaise))}% of ${inr(t.weekTargetPaise)}`,
           tone: day >= 100 ? 'good' : 'bad',
         };
       }),

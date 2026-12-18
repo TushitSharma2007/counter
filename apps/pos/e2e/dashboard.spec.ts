@@ -20,13 +20,13 @@ test('the owner watches a bill land on the dashboard without refreshing', async 
   await ownerSignIn(phone);
   await phone.getByRole('link', { name: /^All outlets/ }).click();
   await expect(phone).toHaveURL(/\/dashboard$/);
-  const sales = phone.getByRole('region', { name: 'Sales' });
+  const sales = phone.getByRole('region', { name: 'Sales', exact: true });
   await expect(sales).toContainText(/Sales today/);
   const before = rupees(await sales.locator('p').nth(1).textContent());
 
   // The week's target: ₹70,000 at Arera Colony, so ₹10,000 a day.
-  const target = phone.getByRole('region', { name: 'Weekly target' });
-  await target.getByRole('button', { name: /^(Set|Change) target$/ }).click();
+  const target = phone.getByRole('region', { name: 'Sales target' });
+  await target.getByRole('button', { name: /^(Set week|Week) target$/ }).click();
   const setTarget = phone.getByRole('dialog', { name: 'Weekly target' });
   await setTarget.getByLabel('Arera Colony').fill('70000');
   await expect(setTarget).toContainText('₹10,000 a day');
@@ -36,6 +36,21 @@ test('the owner watches a bill land on the dashboard without refreshing', async 
   await expect(target).toContainText('₹70,000');
   await expect(target.getByRole('meter', { name: 'Today' })).toBeVisible();
   await expect(target).toContainText(/of ₹10,000/);
+
+  // A busy day: today's own target, ₹15,000, instead of a seventh of the week.
+  await target.getByRole('button', { name: 'Day target' }).click();
+  const setDay = phone.getByRole('dialog', { name: 'Day target' });
+  await setDay.getByLabel('Arera Colony').fill('15000');
+  await setDay.getByRole('button', { name: 'Save' }).click();
+  await expect(setDay).toBeHidden();
+  await expect(target).toContainText(/of ₹15,000 · set for the day/);
+  // Blank again: back to a seventh of the week.
+  await target.getByRole('button', { name: 'Day target' }).click();
+  await expect(setDay.getByLabel('Arera Colony')).toHaveValue('15000');
+  await setDay.getByLabel('Arera Colony').fill('');
+  await setDay.getByRole('button', { name: 'Save' }).click();
+  await expect(setDay).toBeHidden();
+  await expect(target).toContainText(/of ₹10,000 · a seventh of the week/);
   await phone.getByLabel('Outlet', { exact: true }).selectOption({ label: 'All outlets' });
 
   // At the counter: a Masala Chai (₹49), cash.
