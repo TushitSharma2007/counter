@@ -20,6 +20,7 @@ import { Route as ExpensesRouteImport } from './routes/expenses'
 import { Route as HomeRouteImport } from './routes/home'
 import { Route as InventoryRouteImport } from './routes/inventory'
 import { Route as KitchenRouteImport } from './routes/kitchen'
+import { Route as LiveOutletsRouteImport } from './routes/live-outlets'
 import { Route as LogbookRouteImport } from './routes/logbook'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as LoyaltyRouteImport } from './routes/loyalty'
@@ -92,6 +93,11 @@ const InventoryRoute = InventoryRouteImport.update({
 const KitchenRoute = KitchenRouteImport.update({
   id: '/kitchen',
   path: '/kitchen',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LiveOutletsRoute = LiveOutletsRouteImport.update({
+  id: '/live-outlets',
+  path: '/live-outlets',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LogbookRoute = LogbookRouteImport.update({
@@ -197,6 +203,7 @@ export interface FileRoutesByFullPath {
   '/home': typeof HomeRoute
   '/inventory': typeof InventoryRoute
   '/kitchen': typeof KitchenRoute
+  '/live-outlets': typeof LiveOutletsRoute
   '/logbook': typeof LogbookRoute
   '/login': typeof LoginRoute
   '/loyalty': typeof LoyaltyRoute
@@ -228,6 +235,7 @@ export interface FileRoutesByTo {
   '/home': typeof HomeRoute
   '/inventory': typeof InventoryRoute
   '/kitchen': typeof KitchenRoute
+  '/live-outlets': typeof LiveOutletsRoute
   '/logbook': typeof LogbookRoute
   '/login': typeof LoginRoute
   '/loyalty': typeof LoyaltyRoute
@@ -260,6 +268,7 @@ export interface FileRoutesById {
   '/home': typeof HomeRoute
   '/inventory': typeof InventoryRoute
   '/kitchen': typeof KitchenRoute
+  '/live-outlets': typeof LiveOutletsRoute
   '/logbook': typeof LogbookRoute
   '/login': typeof LoginRoute
   '/loyalty': typeof LoyaltyRoute
@@ -293,6 +302,7 @@ export interface FileRouteTypes {
     | '/home'
     | '/inventory'
     | '/kitchen'
+    | '/live-outlets'
     | '/logbook'
     | '/login'
     | '/loyalty'
@@ -324,6 +334,7 @@ export interface FileRouteTypes {
     | '/home'
     | '/inventory'
     | '/kitchen'
+    | '/live-outlets'
     | '/logbook'
     | '/login'
     | '/loyalty'
@@ -355,6 +366,7 @@ export interface FileRouteTypes {
     | '/home'
     | '/inventory'
     | '/kitchen'
+    | '/live-outlets'
     | '/logbook'
     | '/login'
     | '/loyalty'
@@ -387,6 +399,7 @@ export interface RootRouteChildren {
   HomeRoute: typeof HomeRoute
   InventoryRoute: typeof InventoryRoute
   KitchenRoute: typeof KitchenRoute
+  LiveOutletsRoute: typeof LiveOutletsRoute
   LogbookRoute: typeof LogbookRoute
   LoginRoute: typeof LoginRoute
   LoyaltyRoute: typeof LoyaltyRoute
@@ -484,6 +497,13 @@ declare module '@tanstack/react-router' {
       path: '/kitchen'
       fullPath: '/kitchen'
       preLoaderRoute: typeof KitchenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/live-outlets': {
+      id: '/live-outlets'
+      path: '/live-outlets'
+      fullPath: '/live-outlets'
+      preLoaderRoute: typeof LiveOutletsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/logbook': {
@@ -627,6 +647,7 @@ const rootRouteChildren: RootRouteChildren = {
   HomeRoute: HomeRoute,
   InventoryRoute: InventoryRoute,
   KitchenRoute: KitchenRoute,
+  LiveOutletsRoute: LiveOutletsRoute,
   LogbookRoute: LogbookRoute,
   LoginRoute: LoginRoute,
   LoyaltyRoute: LoyaltyRoute,

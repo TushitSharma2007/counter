@@ -37,6 +37,10 @@ const CounterStockSchema = z.object({
     }),
   ),
   runningLow: z.array(RunningLowSchema),
+  /** Set when the owner has locked this outlet: no billing until it is unlocked. */
+  lock: z
+    .object({ at: z.string(), by: z.string().nullable(), note: z.string().nullable() })
+    .nullish(),
 });
 export type CounterStock = z.infer<typeof CounterStockSchema>;
 export type Dispatch = CounterStock['incoming'][number];

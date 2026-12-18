@@ -98,6 +98,7 @@ export {
   type DiscountPreset,
 } from './floor.ts';
 export {
+  approveStockOrder,
   cancelStockOrder,
   createStore,
   fetchStockNeeds,
@@ -315,3 +316,19 @@ export {
   type EntryState,
   type FixedAsset,
 } from './accounts.ts';
+export {
+  fetchActivity,
+  fetchClosingTracker,
+  fetchLiveOrders,
+  fetchOutletStatus,
+  listAwaitingApproval,
+  listSoldOut,
+  setOutletLock,
+  type Activity,
+  type AwaitingOrder,
+  type ClosingDay,
+  type LiveOrders,
+  type OutletNow,
+  type OutletStatus,
+  type SoldOut,
+} from './outlet-ops.ts';

@@ -435,8 +435,8 @@ export function InventoryPage({
           </div>
 
           <Tabs
-            key={atStore ? 'store' : 'outlet'}
-            defaultValue={atStore ? 'prep' : 'stock'}
+            key={central || storeTablet ? 'store' : 'outlet'}
+            defaultValue={central || storeTablet ? 'prep' : 'stock'}
             className="flex flex-col gap-4"
           >
             <div className="overflow-x-auto">

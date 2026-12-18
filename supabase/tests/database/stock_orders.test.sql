@@ -61,6 +61,10 @@ select set_config('request.jwt.claims', '{"sub":"a0000000-0000-0000-0000-0000000
 select is((select count(*) from public.stock_orders), 0::bigint, 'another outlet''s manager doesn''t see it');
 select is((select count(*) from public.stock_order_lines), 0::bigint, 'or its lines');
 
+-- The owner approves it (orders placed by anyone else wait for the owner).
+select set_config('request.jwt.claims', '{"sub":"a0000000-0000-0000-0000-00000000000a"}', true);
+select public.approve_stock_order((select (r ->> 'id')::uuid from o1), true);
+
 -- The storekeeper sends 4 kg of the 5, and no milk.
 select set_config('request.jwt.claims', '{"sub":"a0000000-0000-0000-0000-0000000000a3"}', true);
 select is((select count(*) from public.stock_orders), 1::bigint, 'the storekeeper sees it');
@@ -96,6 +100,9 @@ select throws_ok($$select public.store_running_low('a1000000-0000-0000-0000-0000
 -- A vendor order for the outlet, received as a purchase.
 create temp table o2 as select public.place_stock_order('{"outletId":"a1000000-0000-0000-0000-0000000000a1","vendorId":"a4000000-0000-0000-0000-000000000001","lines":[{"materialId":"a3000000-0000-0000-0000-000000000002","qty":10000}]}') as r;
 select is((select (r ->> 'number')::int from o2), 2, 'the next order is number 2');
+select set_config('request.jwt.claims', '{"sub":"a0000000-0000-0000-0000-00000000000a"}', true);
+select public.approve_stock_order((select (r ->> 'id')::uuid from o2), true);
+select set_config('request.jwt.claims', '{"sub":"a0000000-0000-0000-0000-0000000000a1"}', true);
 select lives_ok(format($$select public.receive_stock_order('{"orderId":"%s","purchase":{"outletId":"a1000000-0000-0000-0000-0000000000a2","vendorId":"a4000000-0000-0000-0000-000000000001","purchasedOn":"2026-12-10","lines":[{"materialId":"a3000000-0000-0000-0000-000000000002","qty":9000,"totalPaise":54000}]}}')$$, (select r ->> 'id' from o2)), 'the vendor delivers');
 select is((select qty::int from public.stock_levels where name = 'Milk' and outlet_name = 'A One'), 9000, 'into the outlet that ordered, whatever the form said');
 select throws_ok($$select public.place_stock_order('{"outletId":"a1000000-0000-0000-0000-0000000000a1","vendorId":"b4000000-0000-0000-0000-000000000001","lines":[{"materialId":"a3000000-0000-0000-0000-000000000002","qty":1}]}')$$, '23503', null, 'another business''s vendor is refused');

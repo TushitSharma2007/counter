@@ -1135,14 +1135,14 @@ isOneToOne: false
                   ]
                 },"outlets": {
                   Row: {
-                    "address": string | null,"city": string | null,"closes_at": string | null,"code": string,"created_at": string,"feedback_enabled": boolean,"id": string,"is_active": boolean,"is_store": boolean,"kots_enabled": boolean,"name": string,"opens_at": string | null,"org_id": string,"upi_vpa": string | null
+                    "address": string | null,"city": string | null,"closes_at": string | null,"code": string,"created_at": string,"feedback_enabled": boolean,"id": string,"is_active": boolean,"is_store": boolean,"kots_enabled": boolean,"lock_note": string | null,"locked_at": string | null,"locked_by_name": string | null,"name": string,"opens_at": string | null,"org_id": string,"upi_vpa": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "address"?: string | null,"city"?: string | null,"closes_at"?: string | null,"code": string,"created_at"?: string,"feedback_enabled"?: boolean,"id"?: string,"is_active"?: boolean,"is_store"?: boolean,"kots_enabled"?: boolean,"name": string,"opens_at"?: string | null,"org_id": string,"upi_vpa"?: string | null
+                    "address"?: string | null,"city"?: string | null,"closes_at"?: string | null,"code": string,"created_at"?: string,"feedback_enabled"?: boolean,"id"?: string,"is_active"?: boolean,"is_store"?: boolean,"kots_enabled"?: boolean,"lock_note"?: string | null,"locked_at"?: string | null,"locked_by_name"?: string | null,"name": string,"opens_at"?: string | null,"org_id": string,"upi_vpa"?: string | null
                   }
                   Update: {
-                    "address"?: string | null,"city"?: string | null,"closes_at"?: string | null,"code"?: string,"created_at"?: string,"feedback_enabled"?: boolean,"id"?: string,"is_active"?: boolean,"is_store"?: boolean,"kots_enabled"?: boolean,"name"?: string,"opens_at"?: string | null,"org_id"?: string,"upi_vpa"?: string | null
+                    "address"?: string | null,"city"?: string | null,"closes_at"?: string | null,"code"?: string,"created_at"?: string,"feedback_enabled"?: boolean,"id"?: string,"is_active"?: boolean,"is_store"?: boolean,"kots_enabled"?: boolean,"lock_note"?: string | null,"locked_at"?: string | null,"locked_by_name"?: string | null,"name"?: string,"opens_at"?: string | null,"org_id"?: string,"upi_vpa"?: string | null
                   }
                   Relationships: [
                     {
@@ -1553,14 +1553,14 @@ isOneToOne: false
                   ]
                 },"stock_orders": {
                   Row: {
-                    "accepted_by_name": string | null,"closed_at": string | null,"created_at": string,"from_outlet_id": string | null,"id": string,"note": string | null,"number": number,"org_id": string,"outlet_id": string,"placed_by": string | null,"placed_by_name": string,"purchase_id": string | null,"sent_at": string | null,"status": string,"transfer_id": string | null,"vendor_id": string | null
+                    "accepted_by_name": string | null,"approved_at": string | null,"approved_by_name": string | null,"closed_at": string | null,"created_at": string,"from_outlet_id": string | null,"id": string,"note": string | null,"number": number,"org_id": string,"outlet_id": string,"placed_by": string | null,"placed_by_name": string,"purchase_id": string | null,"sent_at": string | null,"status": string,"transfer_id": string | null,"vendor_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "accepted_by_name"?: string | null,"closed_at"?: string | null,"created_at"?: string,"from_outlet_id"?: string | null,"id"?: string,"note"?: string | null,"number": number,"org_id": string,"outlet_id": string,"placed_by"?: string | null,"placed_by_name": string,"purchase_id"?: string | null,"sent_at"?: string | null,"status"?: string,"transfer_id"?: string | null,"vendor_id"?: string | null
+                    "accepted_by_name"?: string | null,"approved_at"?: string | null,"approved_by_name"?: string | null,"closed_at"?: string | null,"created_at"?: string,"from_outlet_id"?: string | null,"id"?: string,"note"?: string | null,"number": number,"org_id": string,"outlet_id": string,"placed_by"?: string | null,"placed_by_name": string,"purchase_id"?: string | null,"sent_at"?: string | null,"status"?: string,"transfer_id"?: string | null,"vendor_id"?: string | null
                   }
                   Update: {
-                    "accepted_by_name"?: string | null,"closed_at"?: string | null,"created_at"?: string,"from_outlet_id"?: string | null,"id"?: string,"note"?: string | null,"number"?: number,"org_id"?: string,"outlet_id"?: string,"placed_by"?: string | null,"placed_by_name"?: string,"purchase_id"?: string | null,"sent_at"?: string | null,"status"?: string,"transfer_id"?: string | null,"vendor_id"?: string | null
+                    "accepted_by_name"?: string | null,"approved_at"?: string | null,"approved_by_name"?: string | null,"closed_at"?: string | null,"created_at"?: string,"from_outlet_id"?: string | null,"id"?: string,"note"?: string | null,"number"?: number,"org_id"?: string,"outlet_id"?: string,"placed_by"?: string | null,"placed_by_name"?: string,"purchase_id"?: string | null,"sent_at"?: string | null,"status"?: string,"transfer_id"?: string | null,"vendor_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -1788,8 +1788,14 @@ isOneToOne: false
             "accept_stock_order":
 { Args: { "p": Json,"p_device"?: string,"p_secret"?: string }; Returns: undefined
                            },
+"activity_log":
+{ Args: { "p_before"?: string,"p_limit"?: number,"p_org": string }; Returns: Json
+                           },
 "add_staff":
 { Args: { "p": Json }; Returns: string
+                           },
+"approve_stock_order":
+{ Args: { "p_approve": boolean,"p_order": string,"p_reason"?: string }; Returns: undefined
                            },
 "cancel_stock_order":
 { Args: { "p_order": string }; Returns: undefined
@@ -1799,6 +1805,9 @@ isOneToOne: false
                            },
 "claim_telegram_link":
 { Args: { "p_chat": string,"p_code": string,"p_label": string }; Returns: string
+                           },
+"closing_tracker":
+{ Args: { "p_days"?: number,"p_org": string }; Returns: Json
                            },
 "count_cups":
 { Args: { "p": Json,"p_device"?: string,"p_secret"?: string }; Returns: number
@@ -1914,6 +1923,9 @@ isOneToOne: false
 "list_staff":
 { Args: { "p_org_id": string }; Returns: Json
                            },
+"live_orders":
+{ Args: { "p_org": string }; Returns: Json
+                           },
 "loyalty_activity":
 { Args: { "p_days": number,"p_org": string }; Returns: Json
                            },
@@ -2007,6 +2019,9 @@ isOneToOne: false
 "outlet_sops":
 { Args: { "p_device"?: string,"p_outlet": string,"p_secret"?: string }; Returns: Json
                            },
+"outlet_status":
+{ Args: { "p_org": string }; Returns: Json
+                           },
 "outlet_timings":
 { Args: { "p_from": string,"p_outlet": string,"p_to": string }; Returns: Json
                            },
@@ -2075,6 +2090,9 @@ isOneToOne: false
                            },
 "set_kot_status":
 { Args: { "p": Json,"p_secret"?: string }; Returns: Json
+                           },
+"set_outlet_lock":
+{ Args: { "p_locked": boolean,"p_note"?: string,"p_outlet": string }; Returns: undefined
                            },
 "set_staff_pin":
 { Args: { "p_membership_id": string,"p_pin": string }; Returns: undefined

@@ -42,6 +42,9 @@ export interface StockOrder {
   note: string | null;
   placedBy: string;
   acceptedBy: string | null;
+  /** Null: waiting for the owner's approval (orders placed by anyone but the owner). */
+  approvedAt: string | null;
+  approvedBy: string | null;
   createdAt: string;
   lines: StockOrderLine[];
 }
@@ -99,7 +102,7 @@ export async function listStockOrders(
   const { data, error } = await db
     .from('stock_orders')
     .select(
-      'id, number, outlet_id, from_outlet_id, status, note, placed_by_name, accepted_by_name, created_at, vendors (id, name, phone), stock_order_lines (raw_material_id, qty, sent_qty, got_qty, raw_materials (name, unit))',
+      'id, number, outlet_id, from_outlet_id, status, note, placed_by_name, accepted_by_name, approved_at, approved_by_name, created_at, vendors (id, name, phone), stock_order_lines (raw_material_id, qty, sent_qty, got_qty, raw_materials (name, unit))',
     )
     .eq('org_id', orgId)
     .or(`outlet_id.eq.${id},from_outlet_id.eq.${id}`)
@@ -116,6 +119,8 @@ export async function listStockOrders(
     note: o.note,
     placedBy: o.placed_by_name,
     acceptedBy: o.accepted_by_name,
+    approvedAt: o.approved_at,
+    approvedBy: o.approved_by_name,
     createdAt: o.created_at,
     lines: o.stock_order_lines
       .map((l) => ({
@@ -148,6 +153,21 @@ export async function receiveStockOrder(
 ): Promise<void> {
   const p = { orderId, purchase: PurchaseInput.parse(purchase) };
   const { error } = await db.rpc('receive_stock_order', { p: p as unknown as Json });
+  if (error) throw error;
+}
+
+/** The owner approves an order, or turns it down (it is cancelled, with the reason). */
+export async function approveStockOrder(
+  db: Db,
+  orderId: string,
+  approve: boolean,
+  reason?: string,
+): Promise<void> {
+  const { error } = await db.rpc('approve_stock_order', {
+    p_order: z.uuid().parse(orderId),
+    p_approve: approve,
+    ...(reason ? { p_reason: reason } : {}),
+  });
   if (error) throw error;
 }
 

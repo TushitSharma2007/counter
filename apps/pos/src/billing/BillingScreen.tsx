@@ -1,4 +1,6 @@
-import { Button, formatINR, Sheet, SheetContent, toast } from '@repo/ui';
+import { Button, formatINR, Icon, Sheet, SheetContent, toast } from '@repo/ui';
+import { Lock } from 'lucide-react';
+import { ago } from '../lib/time.ts';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { TopBar, type TopBarProps } from '../components/TopBar.tsx';
 import type { Menu, MenuItem } from '@repo/db';
@@ -963,6 +965,34 @@ function Billing({
         />
         {portal}
       </>
+    );
+  }
+  const lock = counterStock.data?.lock;
+  if (lock) {
+    return (
+      <div className="grid min-h-dvh place-items-center bg-canvas px-6">
+        <section
+          aria-label="Outlet locked"
+          className="flex max-w-md flex-col items-center gap-4 text-center"
+        >
+          <span className="grid size-16 place-items-center rounded-full bg-danger-soft text-danger">
+            <Icon icon={Lock} size={30} />
+          </span>
+          <h1 className="font-display text-2xl font-semibold">Billing is locked at {outletName}</h1>
+          <p className="text-ink-2">
+            {lock.by ?? 'The owner'} locked this outlet {ago(lock.at)}. Bills can&rsquo;t be made
+            here until the owner unlocks it.
+          </p>
+          {lock.note ? <p className="rounded-md bg-sunken px-4 py-3">{lock.note}</p> : null}
+          <Button
+            size="lg"
+            busy={counterStock.isFetching}
+            onClick={() => void counterStock.refetch()}
+          >
+            Check again
+          </Button>
+        </section>
+      </div>
     );
   }
   if (drawer.status === 'loading') {

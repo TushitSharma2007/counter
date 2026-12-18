@@ -56,8 +56,8 @@ function DeviceSetup() {
       <div className="flex flex-col gap-1">
         <h1 className="font-display text-xl font-semibold">Set up this device</h1>
         <p className="text-ink-2">
-          Choose the outlet this counter (tablet or PC) works at. Staff will sign in here with their PIN, and you
-          will be signed out.
+          Choose the outlet this counter (tablet or PC) works at. Staff will sign in here with their
+          PIN, and you will be signed out.
         </p>
       </div>
 

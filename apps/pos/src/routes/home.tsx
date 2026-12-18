@@ -18,6 +18,7 @@ import {
   Landmark,
   LogOut,
   MessageSquareText,
+  Radio,
   ReceiptText,
   Settings2,
   Sparkle,
@@ -347,6 +348,22 @@ function Home() {
                 <p className="text-md font-semibold">Inventory</p>
                 <p className="text-sm text-ink-2">
                   Stock, recipes, purchases, wastage and transfers; low-stock list
+                </p>
+              </div>
+              <Icon icon={ChevronRight} className="text-ink-2" />
+            </Link>
+            <Link
+              to="/live-outlets"
+              className="flex min-h-20 items-center gap-4 rounded-lg border border-line bg-surface px-4 py-3 active:bg-sunken"
+            >
+              <span className="grid size-11 place-items-center rounded-md bg-sunken text-ink-2">
+                <Icon icon={Radio} size={22} />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-md font-semibold">Live outlets</p>
+                <p className="text-sm text-ink-2">
+                  Open or closed, live orders, sold out, closing checks, approvals, activity; lock
+                  an outlet
                 </p>
               </div>
               <Icon icon={ChevronRight} className="text-ink-2" />

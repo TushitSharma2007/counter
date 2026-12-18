@@ -161,7 +161,9 @@ test('an outlet orders from the central store and from a vendor, and the stock a
   await page.getByRole('link', { name: 'My outlets' }).click();
   await expect(page.getByRole('link', { name: /Arera Colony.*Bill here/s })).toBeVisible();
   await expect(page.getByRole('link', { name: /Central store.*Bill here/s })).toHaveCount(0);
-  await expect(page.getByRole('link', { name: /Central store.*sending to outlets/s })).toBeVisible();
+  await expect(
+    page.getByRole('link', { name: /Central store.*sending to outlets/s }),
+  ).toBeVisible();
   await page.getByRole('link', { name: /Staff & devices/ }).click();
   await page.getByRole('button', { name: 'Add staff' }).click();
   const staff = page.getByRole('dialog', { name: 'Add staff' });

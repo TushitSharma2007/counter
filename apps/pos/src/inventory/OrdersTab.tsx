@@ -13,6 +13,8 @@ import { useQuery } from '@tanstack/react-query';
 import { MessageCircle, TriangleAlert, Warehouse } from 'lucide-react';
 import { useState } from 'react';
 import { AcceptDispatchBody } from './AcceptDispatch.tsx';
+import { ApprovalButtons, AwaitingPill } from './Approval.tsx';
+import { awaitingApproval } from './approval-state.ts';
 import { db } from '../lib/db.ts';
 import { ago } from '../lib/time.ts';
 import { bigUnit, formatQty, fromBig, toBig } from '../lib/units.ts';
@@ -98,6 +100,7 @@ export function OrdersTab({
               {incoming ? 'Sent' : 'Received'}
             </StatusPill>
           ) : null}
+          {awaitingApproval(o) ? <AwaitingPill /> : null}
           {o.status === 'cancelled' ? (
             <StatusPill tone="neutral" className="!h-6">
               Cancelled
@@ -144,7 +147,10 @@ export function OrdersTab({
         ) : null}
         {o.status === 'open' ? (
           <div className="mt-3 flex flex-wrap gap-2">
-            {incoming ? (
+            {awaitingApproval(o) ? (
+              <ApprovalButtons order={o} isOwner={isOwner} onDone={onChanged} />
+            ) : null}
+            {awaitingApproval(o) ? null : incoming ? (
               <Button
                 variant="accent"
                 onClick={() => {
@@ -154,7 +160,7 @@ export function OrdersTab({
                 Send
               </Button>
             ) : null}
-            {o.vendor ? (
+            {o.vendor && !awaitingApproval(o) ? (
               <>
                 <Button
                   variant="accent"
@@ -172,7 +178,7 @@ export function OrdersTab({
                 </Button>
               </>
             ) : null}
-            {!incoming && !o.vendor ? (
+            {!incoming && !o.vendor && !awaitingApproval(o) ? (
               <p className="self-center text-sm text-ink-2">
                 Waiting for {store?.name ?? 'the store'} to send it
               </p>
