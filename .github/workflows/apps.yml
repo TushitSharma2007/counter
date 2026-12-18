@@ -24,8 +24,15 @@ concurrency:
 jobs:
   windows:
     runs-on: windows-latest
+    outputs:
+      shell_id: ${{ steps.shell.outputs.id }}
     steps:
       - uses: actions/checkout@v5
+      # The Windows app's own code (apps/desktop): installed copies update themselves only when it
+      # changes (updater.cjs), so an ordinary push costs the counters no download.
+      - id: shell
+        shell: bash
+        run: echo "id=$(git rev-parse HEAD:apps/desktop)" >> "$GITHUB_OUTPUT"
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v5
         with:
@@ -34,7 +41,7 @@ jobs:
       - run: pnpm install --frozen-lockfile --filter @repo/desktop...
       - name: Build Counter portable exe
         working-directory: apps/desktop
-        run: pnpm exec electron-builder --win portable --x64 --publish never --config.extraMetadata.version=1.0.${{ github.run_number }}
+        run: pnpm exec electron-builder --win portable --x64 --publish never --config.extraMetadata.version=1.0.${{ github.run_number }} --config.extraMetadata.shellId=${{ steps.shell.outputs.id }}
       - uses: actions/upload-artifact@v4
         with:
           name: windows
@@ -85,6 +92,13 @@ jobs:
         run: |
           mv out/windows/*.exe out/Counter-portable.exe
           mv out/android/Counter.apk out/Counter.apk
+      - name: Update manifest for installed Counter.exe copies
+        env:
+          SHELL_ID: ${{ needs.windows.outputs.shell_id }}
+        run: |
+          sum=$(sha256sum out/Counter-portable.exe | cut -d' ' -f1)
+          printf '{"shellId":"%s","sha256":"%s","build":%s}\n' "$SHELL_ID" "$sum" "${{ github.run_number }}" > out/counter-desktop.json
+          cat out/counter-desktop.json
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: apps-latest
@@ -93,8 +107,9 @@ jobs:
             The latest Counter apps, rebuilt on every push (build ${{ github.run_number }}, ${{ github.sha }}).
             - **Counter-portable.exe**: Windows. No install: double-click to run. Windows may say "Windows protected your PC": choose More info → Run anyway.
             - **Counter.apk**: Android. Open it on the phone or tablet and allow installing from this source.
-            Both open the live Counter app, so updates arrive by themselves.
+            Both open the live Counter app, so updates arrive by themselves. The Windows app also replaces itself when the app around the page changes (on the next close).
           files: |
             out/Counter-portable.exe
             out/Counter.apk
+            out/counter-desktop.json
           make_latest: true

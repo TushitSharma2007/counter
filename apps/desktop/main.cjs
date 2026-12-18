@@ -3,6 +3,7 @@
 // billing works offline after the first launch, through the app's service worker.
 const { app, BrowserWindow, screen, shell, Menu, ipcMain } = require('electron');
 const path = require('node:path');
+const { startUpdater } = require('./updater.cjs');
 
 const APP_URL = process.env.COUNTER_URL || 'https://counter-pos.acceleron-ai-worker.workers.dev';
 const APP_ORIGIN = new URL(APP_URL).origin;
@@ -111,5 +112,8 @@ ipcMain.handle('counter:print', (event) => {
   });
 });
 
-app.whenReady().then(createWindow);
+app.whenReady().then(() => {
+  createWindow();
+  startUpdater();
+});
 app.on('window-all-closed', () => app.quit());
