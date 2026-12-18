@@ -80,6 +80,7 @@ export function staffTab(sales: OutletExport['staff'], days: HazriDay[], linked:
   const rows = staffRows(sales, days);
   for (const r of rows) {
     const hours = Math.round((r.minutes / 60) * 100) / 100;
+    const n = String(values.length + 1);
     if (r.lateDays > 0) formats.push({ row: values.length, col: 4, red: true });
     values.push([
       monthLabel.format(new Date(`${r.month}-01T00:00:00Z`)),
@@ -89,8 +90,8 @@ export function staffTab(sales: OutletExport['staff'], days: HazriDay[], linked:
       linked ? r.lateDays : '',
       r.bills,
       rupees(r.salesPaise),
-      r.bills > 0 ? rupees(r.salesPaise / r.bills) : '',
-      linked && r.minutes > 0 && r.salesPaise > 0 ? rupees(r.salesPaise / (r.minutes / 60)) : '',
+      `=IF(N(F${n})>0,ROUND(G${n}/F${n},2),"")`,
+      linked ? `=IF(N(D${n})>0,ROUND(G${n}/D${n},2),"")` : '',
     ]);
   }
   if (rows.length === 0) values.push(['No bills or attendance yet.']);

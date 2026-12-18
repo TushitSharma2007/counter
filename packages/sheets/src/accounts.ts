@@ -5,7 +5,8 @@
 // from the bills (not a fixed 0), and closing stock is next month's opening by construction.
 import { z } from 'zod';
 import type { CellFormat, SheetValue, Tab } from './client.ts';
-import { asText } from './layout.ts';
+import { colName, type DayTable } from './keep.ts';
+import { asText, type SheetPart, wholeTab } from './layout.ts';
 
 const Paise = z.number();
 const MaybePaise = z.number().nullable();
@@ -280,13 +281,39 @@ const maybe = (paise: number | null): SheetValue => (paise === null ? '' : rupee
 
 const TYPED = 'Typed in by the owner in Counter';
 
-/** Profit and loss: a column per month, and a total after each financial year's months. */
+type Rule = 'sum' | 'first' | 'last' | 'formula' | 'none';
+interface Line {
+  label: string;
+  key?: string;
+  style?: 'bold' | 'red' | 'head' | 'diff';
+  /** A figure from Counter, or a formula on this column (column letter, row of a key). */
+  value?: (r: MonthResult) => SheetValue;
+  formula?: (L: string, at: (key: string) => string) => string;
+  /** In a year's total column: added up, the first or last month, or the same formula. */
+  total?: Rule;
+}
+
+/** Row numbers (from 1) of each keyed line, with the header on row 1. */
+const rowsOf = (lines: { key?: string }[]) => {
+  const map = new Map<string, string>();
+  lines.forEach((l, i) => {
+    if (l.key) map.set(l.key, String(i + 2));
+  });
+  return (key: string) => map.get(key) ?? '1';
+};
+
+/**
+ * Profit and loss: a column per month, and a total after each financial year's months. Every
+ * worked-out line is a formula on the figures above it, so a figure typed in changes the rest.
+ */
 export function profitTab(data: AccountsExport): Tab {
   const shown = data.months.filter((m) => m.month >= data.shownFrom);
-  const columns: { label: string; r: MonthResult }[] = [];
+  const columns: { label: string; r: MonthResult; months?: [number, number] }[] = [];
   let group: MonthResult[] = [];
+  let groupStart = 0;
   shown.forEach((m, i) => {
     const r = profitAndLoss(m);
+    if (group.length === 0) groupStart = columns.length;
     columns.push({
       label:
         m.month.slice(0, 7) === data.today.slice(0, 7)
@@ -297,48 +324,140 @@ export function profitTab(data: AccountsExport): Tab {
     group.push(r);
     const next = shown[i + 1];
     if (!next || financialYear(next.month) !== financialYear(m.month)) {
-      columns.push({ label: `${financialYear(m.month)} total`, r: combine(group) });
+      columns.push({
+        label: `${financialYear(m.month)} total`,
+        r: combine(group),
+        months: [groupStart, columns.length - 1],
+      });
       group = [];
     }
   });
   const categories = [...new Set(shown.flatMap((m) => m.expenses.map((e) => e.category)))].sort();
 
-  const rows: [string, (r: MonthResult) => SheetValue, ('bold' | 'red')?][] = [
-    ['Sales before discounts', (r) => rupees(r.grossSales)],
-    ['Less: discounts given', (r) => rupees(r.discounts)],
-    ['Bills total (what customers paid)', (r) => rupees(r.bills)],
-    ['Less: GST collected', (r) => rupees(r.gst)],
-    ['Net sales', (r) => rupees(r.netSales), 'bold'],
-    ['', () => ''],
-    ['Opening stock', (r) => rupees(r.openingStock)],
-    ['Add: purchases', (r) => rupees(r.purchases)],
-    ['Add: received from the store', (r) => rupees(r.fromStore)],
-    ['Less: sent to other outlets', (r) => rupees(r.sentOut)],
-    ['Less: closing stock', (r) => rupees(r.closingStock)],
-    ['Cost of goods used', (r) => rupees(r.costOfGoods), 'bold'],
-    ['', () => ''],
-    ['Gross profit', (r) => rupees(r.grossProfit), 'bold'],
-    [
-      'Gross margin %',
-      (r) => (r.netSales > 0 ? Math.round((r.grossProfit / r.netSales) * 1000) / 10 : ''),
-    ],
-    ['', () => ''],
-    ...categories.map((c): [string, (r: MonthResult) => SheetValue] => [
-      `Expense: ${c}`,
-      (r) => rupees(r.expenses.get(c) ?? 0),
-    ]),
-    ['Zomato and Swiggy commission', (r) => rupees(r.platformFees)],
-    ['Total expenses', (r) => rupees(r.totalExpenses), 'bold'],
-    ['', () => ''],
-    ['Net profit (loss)', (r) => rupees(r.netProfit), 'red'],
+  const lines: Line[] = [
+    {
+      label: 'Sales before discounts',
+      key: 'gross',
+      formula: (L, at) => `=${L}${at('bills')}+${L}${at('disc')}`,
+      total: 'formula',
+    },
+    {
+      label: 'Less: discounts given',
+      key: 'disc',
+      value: (r) => rupees(r.discounts),
+      total: 'sum',
+    },
+    {
+      label: 'Bills total (what customers paid)',
+      key: 'bills',
+      value: (r) => rupees(r.bills),
+      total: 'sum',
+    },
+    { label: 'Less: GST collected', key: 'gst', value: (r) => rupees(r.gst), total: 'sum' },
+    {
+      label: 'Net sales',
+      key: 'net',
+      style: 'bold',
+      formula: (L, at) => `=${L}${at('bills')}-${L}${at('gst')}`,
+      total: 'formula',
+    },
+    { label: '' },
+    { label: 'Opening stock', key: 'open', value: (r) => rupees(r.openingStock), total: 'first' },
+    { label: 'Add: purchases', key: 'buy', value: (r) => rupees(r.purchases), total: 'sum' },
+    {
+      label: 'Add: received from the store',
+      key: 'store',
+      value: (r) => rupees(r.fromStore),
+      total: 'sum',
+    },
+    {
+      label: 'Less: sent to other outlets',
+      key: 'sent',
+      value: (r) => rupees(r.sentOut),
+      total: 'sum',
+    },
+    {
+      label: 'Less: closing stock',
+      key: 'close',
+      value: (r) => rupees(r.closingStock),
+      total: 'last',
+    },
+    {
+      label: 'Cost of goods used',
+      key: 'cogs',
+      style: 'bold',
+      formula: (L, at) =>
+        `=${L}${at('open')}+${L}${at('buy')}+${L}${at('store')}-${L}${at('sent')}-${L}${at('close')}`,
+      // A year's cost of goods is its months' added up.
+      total: 'sum',
+    },
+    { label: '' },
+    {
+      label: 'Gross profit',
+      key: 'gp',
+      style: 'bold',
+      formula: (L, at) => `=${L}${at('net')}-${L}${at('cogs')}`,
+      total: 'formula',
+    },
+    {
+      label: 'Gross margin %',
+      formula: (L, at) =>
+        `=IF(${L}${at('net')}>0,ROUND(${L}${at('gp')}/${L}${at('net')}*100,1),"")`,
+      total: 'formula',
+    },
+    { label: '' },
+    ...categories.map((c, i): Line => ({
+      label: `Expense: ${c}`,
+      ...(i === 0 ? { key: 'exp1' } : {}),
+      value: (r) => rupees(r.expenses.get(c) ?? 0),
+      total: 'sum',
+    })),
+    {
+      label: 'Zomato and Swiggy commission',
+      key: 'fees',
+      value: (r) => rupees(r.platformFees),
+      total: 'sum',
+    },
+    {
+      label: 'Total expenses',
+      key: 'exp',
+      style: 'bold',
+      formula: (L, at) =>
+        `=SUM(${L}${categories.length > 0 ? at('exp1') : at('fees')}:${L}${at('fees')})`,
+      total: 'formula',
+    },
+    { label: '' },
+    {
+      label: 'Net profit (loss)',
+      style: 'red',
+      formula: (L, at) => `=${L}${at('gp')}-${L}${at('exp')}`,
+      total: 'formula',
+    },
   ];
+  const at = rowsOf(lines);
   const formats: CellFormat[] = [{ row: 0, col: 0, cols: columns.length + 1, bold: true }];
   const values: SheetValue[][] = [['Profit and loss', ...columns.map((c) => c.label)]];
-  rows.forEach(([label, f, style], i) => {
-    values.push([asText(label), ...columns.map((c) => (label === '' ? '' : f(c.r)))]);
-    if (style === 'bold')
+  lines.forEach((line, i) => {
+    const n = String(i + 2);
+    values.push([
+      asText(line.label),
+      ...columns.map((c, j): SheetValue => {
+        if (line.label === '') return '';
+        const L = colName(j + 1);
+        if (c.months && line.total !== 'formula') {
+          const [a, b] = c.months;
+          const [first, last] = [colName(a + 1), colName(b + 1)];
+          if (line.total === 'sum') return `=SUM(${first}${n}:${last}${n})`;
+          if (line.total === 'first') return `=${first}${n}`;
+          if (line.total === 'last') return `=${last}${n}`;
+        }
+        if (line.formula) return line.formula(L, at);
+        return line.value ? line.value(c.r) : '';
+      }),
+    ]);
+    if (line.style === 'bold')
       formats.push({ row: i + 1, col: 0, cols: columns.length + 1, bold: true });
-    if (style === 'red') {
+    if (line.style === 'red') {
       formats.push({ row: i + 1, col: 0, bold: true });
       columns.forEach((c, j) => {
         formats.push({
@@ -351,13 +470,12 @@ export function profitTab(data: AccountsExport): Tab {
     }
   });
   columns.forEach((c, j) => {
-    if (c.label.endsWith('total'))
-      formats.push({ row: 0, col: j + 1, rows: values.length, bold: true });
+    if (c.months) formats.push({ row: 0, col: j + 1, rows: values.length, bold: true });
   });
   return { title: 'Profit and loss', table: false, values, formats };
 }
 
-/** The balance sheet at each month's end. */
+/** The balance sheet at each month's end; totals and the check line are formulas. */
 export function balanceTab(data: AccountsExport): Tab {
   const all = balanceSheets(data.months);
   const shown = data.months
@@ -366,31 +484,58 @@ export function balanceTab(data: AccountsExport): Tab {
       (x): x is { m: AccountsMonth; b: BalanceSheet } =>
         x.b !== undefined && x.m.month >= data.shownFrom,
     );
-  const rows: [string, (b: BalanceSheet) => SheetValue, ('bold' | 'head' | 'diff')?][] = [
-    ['What the outlet has', () => '', 'head'],
-    ['Cash in the drawers (last day close)', (b) => rupees(b.cash)],
-    ['Bank balance *', (b) => maybe(b.bank)],
-    ['Customers owe (dues)', (b) => rupees(b.customerDues)],
-    ['Stock at cost', (b) => rupees(b.stock)],
-    ['Fixed assets at cost *', (b) => rupees(b.fixedAssets)],
-    ['Other assets *', (b) => maybe(b.otherAssets)],
-    ['Total it has', (b) => rupees(b.totalAssets), 'bold'],
-    ['', () => ''],
-    ['What the outlet owes', () => '', 'head'],
-    ['Suppliers not paid yet *', (b) => maybe(b.supplierDues)],
-    ['Customer advances held', (b) => rupees(b.advancesHeld)],
-    ['Loans *', (b) => maybe(b.loans)],
-    ['Other money owed *', (b) => maybe(b.otherLiabilities)],
-    ['Total it owes', (b) => rupees(b.totalLiabilities), 'bold'],
-    ['', () => ''],
-    ['Owner’s capital', () => '', 'head'],
-    ['Capital put in *', (b) => maybe(b.capital)],
-    ['Add: profit to date', (b) => rupees(b.profitToDate)],
-    ['Less: owner drawings to date', (b) => rupees(b.drawingsToDate)],
-    ['Total capital', (b) => rupees(b.totalCapital), 'bold'],
-    ['', () => ''],
-    ['Has, less owes, less capital (₹0 when complete)', (b) => rupees(b.difference), 'diff'],
+  interface BLine {
+    label: string;
+    key?: string;
+    style?: 'bold' | 'head' | 'diff';
+    value?: (b: BalanceSheet) => SheetValue;
+    formula?: (L: string, at: (key: string) => string) => string;
+  }
+  const lines: BLine[] = [
+    { label: 'What the outlet has', style: 'head' },
+    { label: 'Cash in the drawers (last day close)', key: 'a1', value: (b) => rupees(b.cash) },
+    { label: 'Bank balance *', value: (b) => maybe(b.bank) },
+    { label: 'Customers owe (dues)', value: (b) => rupees(b.customerDues) },
+    { label: 'Stock at cost', value: (b) => rupees(b.stock) },
+    { label: 'Fixed assets at cost *', value: (b) => rupees(b.fixedAssets) },
+    { label: 'Other assets *', key: 'a6', value: (b) => maybe(b.otherAssets) },
+    {
+      label: 'Total it has',
+      key: 'has',
+      style: 'bold',
+      formula: (L, at) => `=SUM(${L}${at('a1')}:${L}${at('a6')})`,
+    },
+    { label: '' },
+    { label: 'What the outlet owes', style: 'head' },
+    { label: 'Suppliers not paid yet *', key: 'l1', value: (b) => maybe(b.supplierDues) },
+    { label: 'Customer advances held', value: (b) => rupees(b.advancesHeld) },
+    { label: 'Loans *', value: (b) => maybe(b.loans) },
+    { label: 'Other money owed *', key: 'l4', value: (b) => maybe(b.otherLiabilities) },
+    {
+      label: 'Total it owes',
+      key: 'owes',
+      style: 'bold',
+      formula: (L, at) => `=SUM(${L}${at('l1')}:${L}${at('l4')})`,
+    },
+    { label: '' },
+    { label: 'Owner’s capital', style: 'head' },
+    { label: 'Capital put in *', key: 'cap', value: (b) => maybe(b.capital) },
+    { label: 'Add: profit to date', key: 'profit', value: (b) => rupees(b.profitToDate) },
+    { label: 'Less: owner drawings to date', key: 'draw', value: (b) => rupees(b.drawingsToDate) },
+    {
+      label: 'Total capital',
+      key: 'capital',
+      style: 'bold',
+      formula: (L, at) => `=N(${L}${at('cap')})+${L}${at('profit')}-${L}${at('draw')}`,
+    },
+    { label: '' },
+    {
+      label: 'Has, less owes, less capital (₹0 when complete)',
+      style: 'diff',
+      formula: (L, at) => `=${L}${at('has')}-${L}${at('owes')}-${L}${at('capital')}`,
+    },
   ];
+  const at = rowsOf(lines);
   const formats: CellFormat[] = [{ row: 0, col: 0, cols: shown.length + 1, bold: true }];
   const values: SheetValue[][] = [
     [
@@ -400,12 +545,19 @@ export function balanceTab(data: AccountsExport): Tab {
       ),
     ],
   ];
-  rows.forEach(([label, f, style], i) => {
-    values.push([asText(label), ...shown.map((x) => (style === 'head' ? '' : f(x.b)))]);
-    if (style === 'bold' || style === 'head') {
+  lines.forEach((line, i) => {
+    values.push([
+      asText(line.label),
+      ...shown.map((x, j): SheetValue => {
+        if (line.style === 'head' || line.label === '') return '';
+        if (line.formula) return line.formula(colName(j + 1), at);
+        return line.value ? line.value(x.b) : '';
+      }),
+    ]);
+    if (line.style === 'bold' || line.style === 'head') {
       formats.push({ row: i + 1, col: 0, cols: shown.length + 1, bold: true });
     }
-    if (style === 'diff') {
+    if (line.style === 'diff') {
       formats.push({ row: i + 1, col: 0, bold: true });
       shown.forEach((x, j) => {
         if (x.b.difference !== 0) formats.push({ row: i + 1, col: j + 1, red: true });
@@ -419,7 +571,8 @@ export function balanceTab(data: AccountsExport): Tab {
   return { title: 'Balance sheet', table: false, values, formats };
 }
 
-export function accountsTabs(data: AccountsExport, now: Date): Tab[] {
+/** The CA workbook's tabs, in order. Daily sales, Purchases and Expenses keep the café's changes. */
+export function accountsSheet(data: AccountsExport, now: Date): SheetPart[] {
   const shown = data.months.filter((m) => m.month >= data.shownFrom);
   const updated = new Intl.DateTimeFormat('en-IN', {
     day: 'numeric',
@@ -430,8 +583,75 @@ export function accountsTabs(data: AccountsExport, now: Date): Tab[] {
     timeZone: 'Asia/Kolkata',
   }).format(now);
   const fromMonth = shown[0]?.month ?? data.shownFrom;
+  const daily: DayTable = {
+    title: 'Daily sales',
+    header: [
+      'Day',
+      'Bills',
+      'Bills total',
+      'Cash',
+      'UPI',
+      'Card',
+      'Zomato and Swiggy',
+      'On due',
+      'From advances',
+      'Discounts',
+      'GST',
+      'Net sales',
+    ],
+    sums: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+    rows: data.days.map((d) => ({
+      day: d.day,
+      cells: (n) => [
+        d.day,
+        d.bills,
+        rupees(d.billsPaise),
+        rupees(d.cashPaise),
+        rupees(d.upiPaise),
+        rupees(d.cardPaise),
+        rupees(d.onlinePaise),
+        rupees(d.duePaise),
+        rupees(d.advancePaise),
+        rupees(d.discountPaise),
+        rupees(d.gstPaise),
+        `=C${String(n)}-K${String(n)}`,
+      ],
+    })),
+  };
+  const purchases: DayTable = {
+    title: 'Purchases',
+    header: ['Day', 'Supplier', 'Invoice', 'Amount', 'Note'],
+    sums: [3],
+    rows: data.purchases.map((p) => ({
+      day: p.day,
+      cells: () => [
+        p.day,
+        asText(p.vendor),
+        asText(p.invoice),
+        rupees(p.amountPaise),
+        asText(p.note),
+      ],
+    })),
+  };
+  const expenses: DayTable = {
+    title: 'Expenses',
+    header: ['Day', 'Category', 'Amount', 'Paid by', 'Paid to', 'Note'],
+    sums: [2],
+    rows: data.expenses.map((e) => ({
+      day: e.day,
+      cells: () => [
+        e.day,
+        asText(e.category),
+        rupees(e.amountPaise),
+        e.paidVia === 'upi' ? 'UPI' : e.paidVia.charAt(0).toUpperCase() + e.paidVia.slice(1),
+        asText(e.vendor),
+        asText(e.note),
+      ],
+    })),
+  };
+  const whole = (tab: Tab): SheetPart => ({ kind: 'whole', tab });
   return [
-    {
+    whole({
       title: 'Read me',
       table: false,
       values: [
@@ -454,16 +674,19 @@ export function accountsTabs(data: AccountsExport, now: Date): Tab[] {
           'GST collected is shown separately and is not in net sales. Fixed assets are at cost; depreciation, interest and tax are left to the CA.',
         ],
         [
-          'Counter rewrites its tabs every hour, so changes made in them are lost. Add your own tabs for notes; Counter leaves them alone.',
+          'Totals, net sales, cost of goods, profit and the balance sheet totals are formulas. Daily sales, Purchases and Expenses keep what you type for days before yesterday; Counter rewrites only today and yesterday there and adds missing days.',
+        ],
+        [
+          'Profit and loss, Balance sheet, Stock, Fixed assets and Owner entries are rewritten every hour from Counter. Add your own tabs for notes; Counter leaves them alone.',
         ],
         [''],
         ['A bookkeeping record, not an audited balance sheet.'],
       ],
       formats: [{ row: 0, col: 0, bold: true }],
-    },
-    profitTab(data),
-    balanceTab(data),
-    {
+    }),
+    whole(profitTab(data)),
+    whole(balanceTab(data)),
+    whole({
       title: 'Stock',
       table: true,
       values: [
@@ -476,8 +699,9 @@ export function accountsTabs(data: AccountsExport, now: Date): Tab[] {
           'Closing stock',
           'Used (cost of goods)',
         ],
-        ...shown.map((m) => {
+        ...shown.map((m, i) => {
           const r = profitAndLoss(m);
+          const n = String(i + 2);
           return [
             monthLabel(m.month),
             rupees(r.openingStock),
@@ -485,75 +709,15 @@ export function accountsTabs(data: AccountsExport, now: Date): Tab[] {
             rupees(r.fromStore),
             rupees(r.sentOut),
             rupees(r.closingStock),
-            rupees(r.costOfGoods),
+            `=B${n}+C${n}+D${n}-E${n}-F${n}`,
           ];
         }),
       ],
-    },
-    {
-      title: 'Daily sales',
-      table: true,
-      values: [
-        [
-          'Day',
-          'Bills',
-          'Bills total',
-          'Cash',
-          'UPI',
-          'Card',
-          'Zomato and Swiggy',
-          'On due',
-          'From advances',
-          'Discounts',
-          'GST',
-          'Net sales',
-        ],
-        ...data.days.map((d) => [
-          d.day,
-          d.bills,
-          rupees(d.billsPaise),
-          rupees(d.cashPaise),
-          rupees(d.upiPaise),
-          rupees(d.cardPaise),
-          rupees(d.onlinePaise),
-          rupees(d.duePaise),
-          rupees(d.advancePaise),
-          rupees(d.discountPaise),
-          rupees(d.gstPaise),
-          rupees(d.billsPaise - d.gstPaise),
-        ]),
-      ],
-    },
-    {
-      title: 'Purchases',
-      table: true,
-      values: [
-        ['Day', 'Supplier', 'Invoice', 'Amount', 'Note'],
-        ...data.purchases.map((p) => [
-          p.day,
-          asText(p.vendor),
-          asText(p.invoice),
-          rupees(p.amountPaise),
-          asText(p.note),
-        ]),
-      ],
-    },
-    {
-      title: 'Expenses',
-      table: true,
-      values: [
-        ['Day', 'Category', 'Amount', 'Paid by', 'Paid to', 'Note'],
-        ...data.expenses.map((e) => [
-          e.day,
-          asText(e.category),
-          rupees(e.amountPaise),
-          e.paidVia === 'upi' ? 'UPI' : e.paidVia.charAt(0).toUpperCase() + e.paidVia.slice(1),
-          asText(e.vendor),
-          asText(e.note),
-        ]),
-      ],
-    },
-    {
+    }),
+    { kind: 'kept', table: daily },
+    { kind: 'kept', table: purchases },
+    { kind: 'kept', table: expenses },
+    whole({
       title: 'Fixed assets',
       table: true,
       values: [
@@ -565,8 +729,8 @@ export function accountsTabs(data: AccountsExport, now: Date): Tab[] {
           f.soldOn ?? '',
         ]),
       ],
-    },
-    {
+    }),
+    whole({
       title: 'Owner entries',
       table: true,
       values: [
@@ -593,6 +757,10 @@ export function accountsTabs(data: AccountsExport, now: Date): Tab[] {
           asText(e.note),
         ]),
       ],
-    },
+    }),
   ];
+}
+
+export function accountsTabs(data: AccountsExport, now: Date): Tab[] {
+  return accountsSheet(data, now).map(wholeTab);
 }

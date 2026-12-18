@@ -1,6 +1,8 @@
 // The Google Drive and Sheets calls Counter needs: make folders and sheets, share them, list
 // tabs, add tabs, format cells and replace values.
 import { z } from 'zod';
+import type { Patch } from './keep.ts';
+import { colName } from './keep.ts';
 import { GoogleError, RECONNECT } from './oauth.ts';
 
 const SHEETS = 'https://sheets.googleapis.com/v4/spreadsheets';
@@ -27,6 +29,8 @@ export interface Tab {
   /** Tables freeze and bold their header row; the cash layout doesn't. */
   table: boolean;
   formats?: CellFormat[];
+  /** Rows kept in view at the top, when not just the table's header. */
+  frozen?: number;
 }
 
 export interface TabInfo {
@@ -255,6 +259,7 @@ export function googleClient(token: string, fetchFn: typeof fetch = fetch) {
             },
           });
         }
+        if (tab.frozen !== undefined) requests.push(frozenRequest(sheet.sheetId, tab.frozen));
         requests.push({
           repeatCell: {
             range: { sheetId: sheet.sheetId },
@@ -279,6 +284,126 @@ export function googleClient(token: string, fetchFn: typeof fetch = fetch) {
           data: tabs.map((t) => ({ range: `${tabRange(t.title)}!A1`, values: t.values })),
         },
       });
+    },
+
+    /**
+     * What is in these ranges now (e.g. "'Daily sales'!A1:A"), one list of rows per range.
+     * Unformatted: numbers as numbers and dates as day counts; formatted: as the sheet shows them.
+     */
+    async read(id: string, ranges: string[], formatted = false): Promise<unknown[][][]> {
+      if (ranges.length === 0) return [];
+      const q = new URLSearchParams({
+        valueRenderOption: formatted ? 'FORMATTED_VALUE' : 'UNFORMATTED_VALUE',
+        dateTimeRenderOption: 'SERIAL_NUMBER',
+      });
+      for (const r of ranges) q.append('ranges', r);
+      const body = z
+        .object({
+          valueRanges: z
+            .array(z.object({ values: z.array(z.array(z.unknown())).optional() }))
+            .default([]),
+        })
+        .parse(await call(`${SHEETS}/${id}/values:batchGet?${q.toString()}`));
+      return ranges.map((_, i) => body.valueRanges[i]?.values ?? []);
+    },
+
+    /**
+     * Changes only parts of tabs: adds or removes rows (Google moves everything under them,
+     * formulas included), clears and sets formats, then writes the values given.
+     */
+    async patch(id: string, patches: Patch[], info: TabInfo[]): Promise<void> {
+      const requests: unknown[] = [];
+      const data: { range: string; values: SheetValue[][] }[] = [];
+      for (const p of patches) {
+        const sheet = info.find((t) => t.title === p.title);
+        if (!sheet) continue;
+        const sheetId = sheet.sheetId;
+        // Room for every row written or added, before rows are added in the middle.
+        let need = 0;
+        for (const w of p.writes) need = Math.max(need, w.row + w.values.length);
+        let added = 0;
+        for (const c of p.rows) if ('insert' in c) added += c.insert.count;
+        const rowsNeeded = need + added + 1;
+        if (rowsNeeded > sheet.rows) {
+          requests.push({
+            appendDimension: { sheetId, dimension: 'ROWS', length: rowsNeeded - sheet.rows + 50 },
+          });
+        }
+        let colsNeeded = 0;
+        for (const w of p.writes) {
+          for (const r of w.values) colsNeeded = Math.max(colsNeeded, w.col + r.length);
+        }
+        if (colsNeeded > sheet.cols) {
+          requests.push({
+            appendDimension: { sheetId, dimension: 'COLUMNS', length: colsNeeded - sheet.cols + 8 },
+          });
+        }
+        for (const c of p.rows) {
+          if ('insert' in c) {
+            requests.push({
+              insertDimension: {
+                range: {
+                  sheetId,
+                  dimension: 'ROWS',
+                  startIndex: c.insert.at,
+                  endIndex: c.insert.at + c.insert.count,
+                },
+                inheritFromBefore: false,
+              },
+            });
+          } else {
+            requests.push({
+              deleteDimension: {
+                range: {
+                  sheetId,
+                  dimension: 'ROWS',
+                  startIndex: c.delete.at,
+                  endIndex: c.delete.at + c.delete.count,
+                },
+              },
+            });
+          }
+        }
+        if (p.frozen !== undefined) requests.push(frozenRequest(sheetId, p.frozen));
+        for (const r of p.resets) {
+          requests.push({
+            repeatCell: {
+              range: {
+                sheetId,
+                startRowIndex: r.row,
+                endRowIndex: r.row + r.rows,
+                startColumnIndex: r.col,
+                endColumnIndex: r.col + r.cols,
+              },
+              cell: { userEnteredFormat: {} },
+              fields: 'userEnteredFormat(textFormat,backgroundColor)',
+            },
+          });
+        }
+        for (const f of p.formats) requests.push(formatRequest(sheetId, f));
+        for (const w of p.writes) {
+          data.push({
+            range: `${tabRange(p.title)}!${colName(w.col)}${String(w.row + 1)}`,
+            values: w.values,
+          });
+        }
+      }
+      if (requests.length > 0) await batchUpdate(id, requests);
+      if (data.length > 0) {
+        await call(`${SHEETS}/${id}/values:batchUpdate`, {
+          method: 'POST',
+          body: { valueInputOption: 'USER_ENTERED', data },
+        });
+      }
+    },
+  };
+}
+
+function frozenRequest(sheetId: number, rows: number): unknown {
+  return {
+    updateSheetProperties: {
+      properties: { sheetId, gridProperties: { frozenRowCount: rows } },
+      fields: 'gridProperties.frozenRowCount',
     },
   };
 }

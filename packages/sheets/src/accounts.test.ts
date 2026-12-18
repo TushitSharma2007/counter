@@ -7,6 +7,7 @@ import {
   type AccountsExport,
   type AccountsMonth,
 } from './accounts.ts';
+import type { SheetValue } from './client.ts';
 
 const month = (over: Partial<AccountsMonth> = {}): AccountsMonth => ({
   month: '2026-12-01',
@@ -41,6 +42,39 @@ const month = (over: Partial<AccountsMonth> = {}): AccountsMonth => ({
   },
   ...over,
 });
+
+/** Works out a cell of a tab: numbers, blanks, + and - of cells, SUM, N() and plain references. */
+function evaluate(values: SheetValue[][], col: number, row: number): number {
+  const cell = (ref: string): number => {
+    const m = /^([A-Z]+)(\d+)$/.exec(ref);
+    if (!m) throw new Error(`bad ref ${ref}`);
+    const c = (m[1] ?? 'A').charCodeAt(0) - 65;
+    return evaluate(values, c, Number(m[2]) - 1);
+  };
+  const v = values[row]?.[col];
+  if (v === undefined || v === '') return 0;
+  if (typeof v === 'number') return v;
+  if (!v.startsWith('=')) return 0;
+  const term = (t: string): number => {
+    const sum = /^SUM\(([A-Z]+)(\d+):([A-Z]+)(\d+)\)$/.exec(t);
+    if (sum) {
+      let total = 0;
+      for (let c = (sum[1] ?? 'A').charCodeAt(0); c <= (sum[3] ?? 'A').charCodeAt(0); c++) {
+        for (let r = Number(sum[2]); r <= Number(sum[4]); r++) {
+          total += cell(`${String.fromCharCode(c)}${String(r)}`);
+        }
+      }
+      return total;
+    }
+    const n = /^N\(([A-Z]+\d+)\)$/.exec(t);
+    return cell(n ? (n[1] ?? '') : t);
+  };
+  let total = 0;
+  for (const m of v.slice(1).matchAll(/([+-]?)([^+-]+)/g)) {
+    total += (m[1] === '-' ? -1 : 1) * term(m[2] ?? '');
+  }
+  return Math.round(total * 100) / 100;
+}
 
 describe('monthly accounts', () => {
   it('works out the profit and loss, discounts from the bills and GST kept apart', () => {
@@ -122,12 +156,28 @@ describe('monthly accounts', () => {
     ]);
     const pl = tabs[1]?.values ?? [];
     expect(pl[0]).toEqual(['Profit and loss', 'Nov 2026', 'Dec 2026 (so far)', 'FY 2026-27 total']);
+    // Worked-out lines are formulas; working them out gives the same figures as before.
     const net = pl.find((r) => r[0] === 'Net profit (loss)');
-    expect(net).toEqual(['Net profit (loss)', 1830, 1830, 3660]);
+    expect(String(net?.[1])).toMatch(/^=B\d+-B\d+$/);
+    expect([1, 2, 3].map((c) => evaluate(pl, c, pl.indexOf(net ?? [])))).toEqual([
+      1830, 1830, 3660,
+    ]);
     const opening = pl.find((r) => r[0] === 'Opening stock');
-    expect(opening).toEqual(['Opening stock', 6000, 6000, 6000]);
+    expect(opening).toEqual([
+      'Opening stock',
+      6000,
+      6000,
+      `=B${String(pl.indexOf(opening ?? []) + 1)}`,
+    ]);
     const bs = tabs[2]?.values ?? [];
     expect(bs[0]).toEqual(['Balance sheet at month end', '30 Nov 2026', '14 Dec 2026 (today)']);
     expect(bs.find((r) => r[0] === 'Bank balance *')).toEqual(['Bank balance *', '', '']);
+    const check = bs.findIndex((r) => String(r[0]).startsWith('Has, less owes'));
+    const sheets = balanceSheets(data.months);
+    expect([1, 2].map((c) => evaluate(bs, c, check))).toEqual(
+      sheets.map((b) => b.difference / 100),
+    );
+    // Daily sales keep the café's changes: Total row and header on top.
+    expect(tabs[4]?.values[0]?.[0]).toBe('Total');
   });
 });

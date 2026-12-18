@@ -19,7 +19,7 @@ test('the owner reads reports by day, item and GST, and downloads a CSV', async 
 
   // The one-page summary opens first.
   const summary = page.getByRole('region', { name: 'Summary' });
-  await expect(summary.getByRole('region', { name: 'Sales' })).toContainText('Average bill');
+  await expect(summary.getByRole('region', { name: 'Sales', exact: true })).toContainText('Average bill');
   await expect(summary.getByRole('region', { name: 'How bills were paid' })).toContainText('Cash');
   await expect(summary.getByRole('region', { name: 'Expenses' })).toBeVisible();
   await page.screenshot({ path: shot('reports-summary', info.project.name), fullPage: true });

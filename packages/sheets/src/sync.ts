@@ -1,12 +1,13 @@
 // One outlet's sheet: make the café's folder and the outlet's sheet if they don't exist yet, share
 // the folder with the café's owners, then rewrite Counter's tabs.
 import { z } from 'zod';
-import type { GoogleClient, Tab, TabInfo } from './client.ts';
-import { type AccountsExport, accountsTabs } from './accounts.ts';
+import { type GoogleClient, type Tab, type TabInfo, tabRange } from './client.ts';
+import { type AccountsExport, accountsSheet } from './accounts.ts';
 import { dashboardTabs, type DashboardOutlet } from './dashboard.ts';
 import { attendanceTab, type HazriDay, type ShopTimes } from './hazri.ts';
 import { staffTab } from './staff.ts';
-import { type OutletExport, outletTabs } from './layout.ts';
+import { isKeptLayout, liveFrom, type Patch, planDayTable, readDay } from './keep.ts';
+import { type OutletExport, outletSheet, planCash, type SheetPart, wholeTab } from './layout.ts';
 import { GoogleError } from './oauth.ts';
 
 export const SheetJob = z.object({
@@ -69,6 +70,59 @@ async function ensureTabs(
   return [...have.filter((t) => !remove.includes(t.sheetId)), ...added];
 }
 
+/**
+ * Writes a sheet's tabs. A new sheet, and tabs still in the old layout, get everything; otherwise
+ * kept tables and Cash months change only from `from` on (and days the sheet is missing), so the
+ * café's own changes to older days stay.
+ */
+export async function writeParts(
+  google: GoogleClient,
+  id: string,
+  parts: SheetPart[],
+  fresh: boolean,
+  from: string,
+): Promise<void> {
+  const info = await ensureTabs(google, id, parts.map(wholeTab), fresh);
+  const whole: Tab[] = [];
+  const patches: Patch[] = [];
+  const kept = fresh ? [] : parts.filter((p) => p.kind === 'kept');
+  const cash = fresh ? [] : parts.filter((p) => p.kind === 'cash');
+  const columns = await google.read(
+    id,
+    kept.map((p) => `${tabRange(p.table.title)}!A1:A`),
+  );
+  const heads = await google.read(
+    id,
+    cash.flatMap((p) => [`${tabRange(p.tab.title)}!1:2`, `${tabRange(p.tab.title)}!A22`]),
+    true,
+  );
+  for (const part of parts) {
+    if (fresh || part.kind === 'whole') {
+      whole.push(wholeTab(part));
+    } else if (part.kind === 'kept') {
+      const column = (columns[kept.indexOf(part)] ?? []).map((row) => row[0]);
+      if (isKeptLayout(part.table, column)) {
+        patches.push(planDayTable(part.table, column.slice(2).map(readDay), from));
+      } else {
+        whole.push(wholeTab(part));
+      }
+    } else {
+      const i = cash.indexOf(part);
+      const plan = planCash(
+        part.month,
+        part.closes,
+        heads[i * 2] ?? [],
+        heads[i * 2 + 1]?.[0]?.[0],
+        from,
+      );
+      if (plan) patches.push(plan);
+      else whole.push(part.tab);
+    }
+  }
+  if (whole.length > 0) await google.write(id, whole, info);
+  if (patches.length > 0) await google.patch(id, patches, info);
+}
+
 export async function syncOutlet(
   google: GoogleClient,
   job: SheetJob,
@@ -115,16 +169,21 @@ export async function syncOutlet(
       fresh = true;
     }
     stage = 'sheet';
-    const tabs = outletTabs(data, now);
-    tabs.push(staffTab(data.staff, attendance?.days ?? [], attendance !== undefined));
+    const parts = outletSheet(data, now);
+    parts.push({
+      kind: 'whole',
+      tab: staffTab(data.staff, attendance?.days ?? [], attendance !== undefined),
+    });
     if (attendance) {
       const shop: ShopTimes = new Map(
         data.timings.map((t) => [t.day, { openedAt: t.openedAt, closedAt: t.closedAt }]),
       );
-      tabs.push(attendanceTab(attendance.days, attendance.shopName, shop));
+      parts.push({
+        kind: 'kept',
+        table: attendanceTab(attendance.days, shop),
+      });
     }
-    const info = await ensureTabs(google, result.spreadsheetId, tabs, fresh);
-    await google.write(result.spreadsheetId, tabs, info);
+    await writeParts(google, result.spreadsheetId, parts, fresh, liveFrom(data.to));
 
     if (accounts) {
       stage = result.accountsSpreadsheetId ? 'accounts' : 'folder';
@@ -134,9 +193,13 @@ export async function syncOutlet(
         made = true;
       }
       stage = 'accounts';
-      const accountTabs = accountsTabs(accounts, now);
-      const accountInfo = await ensureTabs(google, result.accountsSpreadsheetId, accountTabs, made);
-      await google.write(result.accountsSpreadsheetId, accountTabs, accountInfo);
+      await writeParts(
+        google,
+        result.accountsSpreadsheetId,
+        accountsSheet(accounts, now),
+        made,
+        liveFrom(accounts.today),
+      );
     }
   } catch (e) {
     if (e instanceof GoogleError) {

@@ -2,7 +2,7 @@
 // Attendance tab with IN, OUT and minutes worked (MENUT) per person per day, read with the café's
 // Hazri key from Hazri's `integration` function. Hazri decides attendance; Counter only copies it.
 import { z } from 'zod';
-import type { SheetValue, Tab } from './client.ts';
+import type { DayTable } from './keep.ts';
 import { asText } from './layout.ts';
 
 /** Hazri's live integration function (a public address; the key is what protects it). */
@@ -94,13 +94,10 @@ const clockOf = (at: string | null | undefined) => (at ? time.format(new Date(at
  * The outlet's Attendance tab: a row per person per day, newest first, with their shift and
  * when the shop opened and closed that day (from the counter).
  */
-export function attendanceTab(
-  days: HazriDay[],
-  shopName: string,
-  shop: ShopTimes = new Map(),
-): Tab {
-  const values: SheetValue[][] = [
-    [
+export function attendanceTab(days: HazriDay[], shop: ShopTimes = new Map()): DayTable {
+  return {
+    title: 'Attendance',
+    header: [
       'Day',
       'Staff',
       'Shift',
@@ -113,34 +110,36 @@ export function attendanceTab(
       'Shop opened (counter)',
       'Shop closed (counter)',
     ],
-  ];
-  const formats: Tab['formats'] = [];
-  const rows = [...days].sort((a, b) => b.day.localeCompare(a.day) || a.name.localeCompare(b.name));
-  for (const d of rows) {
-    const row = values.length;
-    const status = `${STATUS[d.status ?? ''] ?? (d.inAt ? 'Present' : '')}${d.halfDay ? ', half day' : ''}`;
-    if (d.late || d.status === 'absent') formats.push({ row, col: 7, red: true });
-    const times = shop.get(d.day);
-    values.push([
-      d.day,
-      asText(d.name),
-      d.shiftStart ? `${d.shiftStart}${d.shiftEnd ? ` – ${d.shiftEnd}` : ''}` : 'Shop hours',
-      d.inAt ? time.format(new Date(d.inAt)) : '',
-      d.outAt ? time.format(new Date(d.outAt)) : d.inAt ? 'Still in' : '',
-      d.minutes ?? '',
-      d.minutes === null ? '' : Math.round((d.minutes / 60) * 100) / 100,
-      status,
-      d.outKind === 'self'
-        ? 'Themselves'
-        : d.outKind === 'auto'
-          ? 'At closing'
-          : d.outKind === 'admin'
-            ? 'Owner'
-            : '',
-      clockOf(times?.openedAt),
-      times ? (times.closedAt ? clockOf(times.closedAt) : 'Still open') : '',
-    ]);
-  }
-  if (rows.length === 0) values.push([`No attendance from Hazri for ${shopName} yet.`]);
-  return { title: 'Attendance', table: rows.length > 0, values, formats };
+    sums: [5, 6],
+    rows: [...days]
+      .sort((a, b) => b.day.localeCompare(a.day) || a.name.localeCompare(b.name))
+      .map((d) => {
+        const status = `${STATUS[d.status ?? ''] ?? (d.inAt ? 'Present' : '')}${d.halfDay ? ', half day' : ''}`;
+        const times = shop.get(d.day);
+        return {
+          day: d.day,
+          red: d.late || d.status === 'absent' ? [7] : [],
+          cells: (row: number) => [
+            d.day,
+            asText(d.name),
+            d.shiftStart ? `${d.shiftStart}${d.shiftEnd ? ` – ${d.shiftEnd}` : ''}` : 'Shop hours',
+            d.inAt ? time.format(new Date(d.inAt)) : '',
+            d.outAt ? time.format(new Date(d.outAt)) : d.inAt ? 'Still in' : '',
+            d.minutes ?? '',
+            // Hours follow the minutes, so minutes typed in later give the hours too.
+            `=IF(F${String(row)}="","",ROUND(F${String(row)}/60,2))`,
+            status,
+            d.outKind === 'self'
+              ? 'Themselves'
+              : d.outKind === 'auto'
+                ? 'At closing'
+                : d.outKind === 'admin'
+                  ? 'Owner'
+                  : '',
+            clockOf(times?.openedAt),
+            times ? (times.closedAt ? clockOf(times.closedAt) : 'Still open') : '',
+          ],
+        };
+      }),
+  };
 }

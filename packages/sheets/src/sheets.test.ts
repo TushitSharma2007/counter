@@ -6,8 +6,11 @@ import {
   authUrl,
   base64url,
   cashTab,
+  CASH_NOTE,
+  planCash,
   cupRefill,
   cupsTab,
+  dayTableTab,
   targetTab,
   timingsTab,
   exchangeCode,
@@ -168,28 +171,58 @@ describe('layout', () => {
     expect(monthsCovered('2026-12-01', '2027-01-03')).toEqual(['2027-01', '2026-12']);
   });
 
-  it('lays the cash out like the café’s Excel, a block per close', () => {
+  it('lays the cash out like the café’s Excel, a block per close, with formulas', () => {
     const tab = cashTab('2026-12', data.closes);
     expect(tab.title).toBe('Cash Dec 2026');
     const v = tab.values;
-    // Two closes the same day: each says which counter.
-    expect(v[0]?.[0]).toBe('02-12-2026 · T1');
-    expect(v[0]?.[8]).toBe('02-12-2026 · T2');
+    // Two closes the same day: each says which counter, kept as text.
+    expect(v[0]?.[0]).toBe("'02-12-2026 · T1");
+    expect(v[0]?.[8]).toBe("'02-12-2026 · T2");
     expect(v[2]?.slice(0, 7)).toEqual(['CASH', 'COUNT', 'VALUE', '', 'CASH', 'COUNT', 'VALUE']);
-    expect(v[3]?.slice(0, 7)).toEqual([500, 6, 3000, '', 500, 7, 3500]);
-    expect(v[12]?.[2]).toBe(3670);
-    expect(v[12]?.[6]).toBe(4090);
-    // PET (POS) against ATC (actual): cash taken = expected or counted, less the opening.
-    expect(v[15]?.slice(0, 4)).toEqual(['CASH', 330, 420, 90]);
-    expect(v[16]?.slice(0, 4)).toEqual(['UPI', 3522, 3524, 2]);
+    // Each value is the note times the count; the second block's columns start at I.
+    expect(v[3]?.slice(0, 7)).toEqual([500, 6, '=A4*B4', '', 500, 7, '=E4*F4']);
+    expect(v[3]?.slice(8, 11)).toEqual([500, 6, '=I4*J4']);
+    expect(v[12]?.[2]).toBe('=SUM(C4:C12)');
+    expect(v[12]?.[6]).toBe('=SUM(G4:G12)');
+    // PET (POS) against ATC (actual): cash taken = the closing total less the opening total.
+    expect(v[15]?.slice(0, 4)).toEqual(['CASH', 330, '=G13-C13', '=C16-B16']);
+    expect(v[16]?.slice(0, 4)).toEqual(['UPI', 3522, 3524, '=C17-B17']);
     expect(v[17]?.slice(0, 4)).toEqual(['CARD', 0, '', '']);
-    expect(v[19]?.slice(0, 4)).toEqual(['FINAL', 3852, 3944, 92]);
+    expect(v[19]?.slice(0, 4)).toEqual([
+      'FINAL',
+      '=SUM(B16:B18)',
+      '=SUM(C16:C18)',
+      '=SUM(D16:D18)',
+    ]);
     expect(tab.formats).toContainEqual({ row: 19, col: 3, highlight: true, red: true });
     expect(tab.formats).toContainEqual({ row: 15, col: 3, red: true });
     // The open drawer: no closing count, no actuals.
     expect(v[1]?.[12]).toBe('CLOSING (still open)');
-    expect(v[19]?.slice(8)).toEqual(['FINAL', 3852]);
+    expect(v[19]?.slice(8, 10)).toEqual(['FINAL', '=SUM(J16:J18)']);
+    expect(v[19]?.[10]).toBe('');
+    expect(v[21]).toEqual([CASH_NOTE]);
     expect(cashTab('2026-11', data.closes).values).toEqual([['No day closes this month yet.']]);
+  });
+
+  it('keeps older cash blocks as the café left them and rewrites the last two days', () => {
+    const tab = cashTab('2026-12', data.closes);
+    const head = [
+      tab.values[0]?.map((x) => (typeof x === 'string' ? x.replace(/^'/, '') : x)) ?? [],
+      tab.values[1] ?? [],
+    ];
+    // Both closes are on 2 Dec; from 8 Dec on is live, so the closed T1 block stays as it is
+    // and the still-open T2 block is written again.
+    const plan = planCash('2026-12', data.closes, head, CASH_NOTE, '2026-12-07');
+    expect(plan?.writes.map((w) => w.col)).toEqual([8]);
+    // A tab without the note is still in the old layout: written whole.
+    expect(planCash('2026-12', data.closes, head, undefined, '2026-12-07')).toBeNull();
+    // A close the sheet doesn't have yet goes on the right.
+    const later = { ...data.closes[0]!, day: '2026-12-09', counter: 'T1' };
+    const more = planCash('2026-12', [...data.closes, later], head, CASH_NOTE, '2026-12-08');
+    expect(more?.writes.map((w) => [w.col, w.values[0]?.[0]])).toEqual([
+      [8, "'02-12-2026 · T2"],
+      [16, "'09-12-2026"],
+    ]);
   });
 
   it('orders the tabs and writes rupees and big units', () => {
@@ -209,22 +242,29 @@ describe('layout', () => {
     ]);
     const by = (title: string) => tabs.find((t) => t.title === title)?.values ?? [];
     expect(by('About')[0]?.[0]).toBe('Coffee Century · MP Nagar');
-    expect(by('Daily sales')[1]?.slice(0, 4)).toEqual(['2026-12-08', 42, 12500, 5000]);
-    expect(by('Items')[1]?.slice(1, 3)).toEqual(['\'=HYPERLINK("x")', '']);
-    expect(by('Categories')[1]).toEqual(['2026-12-08', 'Cold Coffee', 9, 12, 2148]);
+    // Day-by-day tabs: a Total row of formulas, the header, then the days.
+    expect(by('Daily sales')[0]?.slice(0, 3)).toEqual(['Total', '=SUM(B2:B)', '=SUM(C2:C)']);
+    expect(by('Daily sales')[1]?.[0]).toBe('Business day');
+    expect(by('Daily sales')[2]?.slice(0, 4)).toEqual(['2026-12-08', 42, 12500, 5000]);
+    expect(by('Items')[2]?.slice(1, 3)).toEqual(['\'=HYPERLINK("x")', '']);
+    expect(by('Categories')[2]).toEqual(['2026-12-08', 'Cold Coffee', 9, 12, 2148]);
     expect(by('Stock')[1]).toEqual(['Milk', 'L', 12.5, 5, 750, '']);
     expect(by('Stock')[2]).toEqual(['Cups', 'pcs', 20, 50, 0, 'Yes']);
-    expect(by('Expenses')[1]).toEqual(['2026-12-08', 'Rent', 300, 'UPI', '', "'-advance"]);
-    expect(by('Cups')).toEqual([expect.any(Array)]);
+    expect(by('Stock')[4]).toEqual(['Total', '', '', '', '=SUM(E2:E3)']);
+    expect(by('Expenses')[0]?.slice(0, 3)).toEqual(['Total', '', '=SUM(C2:C)']);
+    expect(by('Expenses')[2]).toEqual(['2026-12-08', 'Rent', 300, 'UPI', '', "'-advance"]);
+    expect(by('Cups')).toHaveLength(2);
+    expect(tabs.find((t) => t.title === 'Cups')?.frozen).toBe(2);
   });
 
-  it('measures each day against its share of the weekly target, short in red', () => {
-    const tab = targetTab([
+  it('measures each day against its own target or a seventh of the week, short in red', () => {
+    const table = targetTab([
       {
         day: '2026-12-05',
         weekStart: '2026-11-29',
         weekTargetPaise: null,
         dayTargetPaise: null,
+        dayTargetSet: false,
         salesPaise: 900000,
         weekSalesPaise: 900000,
       },
@@ -233,6 +273,7 @@ describe('layout', () => {
         weekStart: '2026-12-06',
         weekTargetPaise: 7000000,
         dayTargetPaise: 1000000,
+        dayTargetSet: false,
         salesPaise: 1200000,
         weekSalesPaise: 1200000,
       },
@@ -240,54 +281,68 @@ describe('layout', () => {
         day: '2026-12-07',
         weekStart: '2026-12-06',
         weekTargetPaise: 7000000,
-        dayTargetPaise: 1000000,
+        dayTargetPaise: 1500000,
+        dayTargetSet: true,
         salesPaise: 850000,
         weekSalesPaise: 2050000,
       },
     ]);
+    const tab = dayTableTab(table);
     expect(tab.title).toBe('Target');
-    expect(tab.values).toHaveLength(3);
-    expect(tab.values[1]).toEqual([
-      '2026-12-06',
+    // Total, header, and two days (a day with no target at all is left out); newest first.
+    expect(tab.values).toHaveLength(4);
+    expect(tab.values[0]?.slice(3, 7)).toEqual(['=SUM(D2:D)', '', '=SUM(F2:F)', '=SUM(G2:G)']);
+    expect(tab.values[2]).toEqual([
+      '2026-12-07',
       '2026-12-06',
       70000,
-      10000,
-      12000,
-      120,
-      12000,
-      17,
+      15000,
+      'Set for the day',
+      8500,
+      '=IF(D3="","",F3-D3)',
+      '=IF(N(D3)>0,FLOOR(F3/D3*100),"")',
+      20500,
+      20000,
+      '=IF(J3="","",I3-J3)',
+      '=IF(N(C3)>0,FLOOR(I3/C3*100),"")',
     ]);
-    expect(tab.values[2]).toEqual(['2026-12-07', '2026-12-06', 70000, 10000, 8500, 85, 20500, 29]);
-    expect(tab.formats).toEqual([{ row: 2, col: 5, red: true }]);
+    // Sunday: a seventh of the week's target, and the week should be at a seventh too.
+    expect(tab.values[3]?.slice(3, 6)).toEqual([10000, 'Week ÷ 7', 12000]);
+    expect(tab.values[3]?.[9]).toBe(10000);
+    expect(tab.formats).toContainEqual({ row: 2, col: 6, red: true });
+    expect(tab.formats).toContainEqual({ row: 2, col: 7, red: true });
+    expect(tab.formats).not.toContainEqual({ row: 3, col: 6, red: true });
   });
 
   it('shows when each day opened and closed, late opening and early closing in red', () => {
-    const tab = timingsTab([
-      {
-        day: '2026-12-01',
-        shouldOpenAt: '2026-12-01T03:30:00+00:00',
-        openedAt: '2026-12-01T03:42:40+00:00',
-        openedBy: 'Ravi',
-        lateMinutes: 12,
-        shouldCloseAt: '2026-12-01T17:30:00+00:00',
-        closedAt: '2026-12-01T17:20:00+00:00',
-        closedBy: 'Asha',
-        closeMinutes: -10,
-      },
-      {
-        day: '2026-12-02',
-        shouldOpenAt: null,
-        openedAt: '2026-12-02T03:20:00+00:00',
-        openedBy: 'Ravi',
-        lateMinutes: null,
-        shouldCloseAt: null,
-        closedAt: null,
-        closedBy: null,
-        closeMinutes: null,
-      },
-    ]);
+    const tab = dayTableTab(
+      timingsTab([
+        {
+          day: '2026-12-01',
+          shouldOpenAt: '2026-12-01T03:30:00+00:00',
+          openedAt: '2026-12-01T03:42:40+00:00',
+          openedBy: 'Ravi',
+          lateMinutes: 12,
+          shouldCloseAt: '2026-12-01T17:30:00+00:00',
+          closedAt: '2026-12-01T17:20:00+00:00',
+          closedBy: 'Asha',
+          closeMinutes: -10,
+        },
+        {
+          day: '2026-12-02',
+          shouldOpenAt: null,
+          openedAt: '2026-12-02T03:20:00+00:00',
+          openedBy: 'Ravi',
+          lateMinutes: null,
+          shouldCloseAt: null,
+          closedAt: null,
+          closedBy: null,
+          closeMinutes: null,
+        },
+      ]),
+    );
     expect(tab.title).toBe('Timings');
-    expect(tab.values[1]).toEqual([
+    expect(tab.values[3]).toEqual([
       '2026-12-01',
       '9:00 am',
       '9:12 am',
@@ -309,82 +364,81 @@ describe('layout', () => {
       '',
       '',
     ]);
-    expect(tab.formats).toEqual([
-      { row: 1, col: 4, red: true },
-      { row: 1, col: 8, red: true },
-    ]);
+    expect(tab.formats).toContainEqual({ row: 3, col: 4, red: true });
+    expect(tab.formats).toContainEqual({ row: 3, col: 8, red: true });
   });
 
   it('lays out cup closing like the café’s sheet, a cup short in red', () => {
-    const tab = cupsTab([
-      {
-        day: '2026-12-14',
-        cup: 'Cup 350 ml',
-        lastNight: 50,
-        fromStore: 20,
-        openingExpected: 70,
-        openingCounted: 69,
-        sold: 2,
-        wasted: 2,
-        closingExpected: 65,
-        closingCounted: 60,
-      },
-      {
-        day: '2026-12-14',
-        cup: 'Cup 240 ml',
-        lastNight: 10,
-        fromStore: 0,
-        openingExpected: null,
-        openingCounted: null,
-        sold: 3,
-        wasted: 0,
-        closingExpected: 7,
-        closingCounted: 8,
-      },
-    ]);
+    const tab = dayTableTab(
+      cupsTab([
+        {
+          day: '2026-12-14',
+          cup: 'Cup 350 ml',
+          lastNight: 50,
+          fromStore: 20,
+          openingExpected: 70,
+          openingCounted: 69,
+          sold: 2,
+          wasted: 2,
+          closingExpected: 65,
+          closingCounted: 60,
+        },
+        {
+          day: '2026-12-14',
+          cup: 'Cup 240 ml',
+          lastNight: 10,
+          fromStore: 0,
+          openingExpected: null,
+          openingCounted: null,
+          sold: 3,
+          wasted: 0,
+          closingExpected: 7,
+          closingCounted: 8,
+        },
+      ]),
+    );
     expect(tab.title).toBe('Cups');
-    expect(tab.values[1]).toEqual([
+    expect(tab.values[2]).toEqual([
       '2026-12-14',
       'Cup 350 ml',
       50,
       20,
       70,
       69,
-      -1,
+      '=IF(OR(F3="",E3=""),"",F3-E3)',
       2,
       2,
       65,
       60,
-      -5,
+      '=IF(OR(K3="",J3=""),"",K3-J3)',
       20,
       40,
-      '=IF(N2<=24,MIN(50-N2,M2),0)',
-      '=N2+O2',
-      '=M2-O2',
+      '=IF(N3<=24,MIN(50-N3,M3),0)',
+      '=N3+O3',
+      '=M3-O3',
     ]);
-    expect(tab.values[2]).toEqual([
+    expect(tab.values[3]).toEqual([
       '2026-12-14',
       'Cup 240 ml',
       10,
       0,
       '',
       '',
-      '',
+      '=IF(OR(F4="",E4=""),"",F4-E4)',
       3,
       0,
       7,
       8,
-      1,
+      '=IF(OR(K4="",J4=""),"",K4-J4)',
       0,
       8,
-      '=IF(N3<=24,MIN(50-N3,M3),0)',
-      '=N3+O3',
-      '=M3-O3',
+      '=IF(N4<=24,MIN(50-N4,M4),0)',
+      '=N4+O4',
+      '=M4-O4',
     ]);
-    expect(tab.formats).toEqual([
-      { row: 1, col: 6, red: true },
-      { row: 1, col: 11, red: true },
-    ]);
+    expect(tab.formats).toContainEqual({ row: 2, col: 6, red: true });
+    expect(tab.formats).toContainEqual({ row: 2, col: 11, red: true });
+    expect(tab.formats).not.toContainEqual({ row: 3, col: 11, red: true });
   });
 
   it('opens sealed cups (SRC) when the counter (TOC) is down to 24, to bring it to 50', () => {
@@ -443,8 +497,9 @@ describe('layout', () => {
         },
       ],
     );
-    expect(tab.values).toHaveLength(2);
-    expect(tab.values[1]?.slice(12, 14)).toEqual([70, 30]);
+    const whole = dayTableTab(tab);
+    expect(whole.values).toHaveLength(3);
+    expect(whole.values[2]?.slice(12, 14)).toEqual([70, 30]);
   });
 });
 
@@ -573,6 +628,80 @@ describe('sync', () => {
     expect(names).toEqual(['Coffee Century · MP Nagar · Accounts']);
     expect(result.accountsSpreadsheetId).toBe('accounts1234567890abcdefgh');
     expect(result.error).toBeNull();
+  });
+
+  it('changes only the live days of a sheet that already has formulas', async () => {
+    const titles = outletTabs(data, new Date()).map((t) => t.title);
+    let structure: unknown[] = [];
+    let writes: { range: string }[] = [];
+    let cleared: string[] = [];
+    const fake = fakeFetch((url, body, method) => {
+      const path = decodeURIComponent(url.replace(/^https:\/\/[^/]+/, ''));
+      if (path.includes('?fields=sheets')) {
+        return json({
+          sheets: titles.map((title, i) => ({
+            properties: { sheetId: i, title, gridProperties: { rowCount: 1000, columnCount: 26 } },
+          })),
+        });
+      }
+      if (path.includes('values:batchGet')) {
+        const ranges = [...new URL(url).searchParams.getAll('ranges')];
+        return json({
+          valueRanges: ranges.map((r) =>
+            r.startsWith("'Daily sales'")
+              ? // The sheet has 6 Dec (kept, with the café's own edits) and nothing newer.
+                { values: [['Total'], ['Business day'], [46362]] }
+              : { values: [] },
+          ),
+        });
+      }
+      if (path.includes('values:batchClear')) {
+        cleared = (JSON.parse(body ?? '{}') as { ranges: string[] }).ranges;
+        return json({});
+      }
+      if (path.includes('values:batchUpdate')) {
+        writes = (JSON.parse(body ?? '{}') as { data: { range: string }[] }).data;
+        return json({});
+      }
+      if (method === 'POST' && path.includes(':batchUpdate')) {
+        const requests = (JSON.parse(body ?? '{}') as { requests: unknown[] }).requests;
+        if (requests.some((r) => typeof r === 'object' && r !== null && 'insertDimension' in r))
+          structure = requests;
+        return json({ replies: [] });
+      }
+      return json({});
+    });
+    const result = await syncOutlet(
+      googleClient('tok', fake),
+      {
+        ...job,
+        spreadsheet_id: SHEET,
+        folder_id: 'folder1234567',
+        shared_with: ['owner@example.com'],
+      },
+      data,
+      'root1234567890',
+      new Date('2026-12-08T12:00:00Z'),
+    );
+    expect(result.error).toBeNull();
+    // Daily sales is not cleared: 8 Dec goes in as a new row on top, 6 Dec is left alone.
+    expect(cleared).not.toContain("'Daily sales'");
+    expect(cleared).toContain("'Items'");
+    expect(structure).toContainEqual({
+      insertDimension: {
+        range: {
+          sheetId: titles.indexOf('Daily sales'),
+          dimension: 'ROWS',
+          startIndex: 2,
+          endIndex: 3,
+        },
+        inheritFromBefore: false,
+      },
+    });
+    expect(
+      structure.some((r) => typeof r === 'object' && r !== null && 'deleteDimension' in r),
+    ).toBe(false);
+    expect(writes.map((w) => w.range)).toContain("'Daily sales'!A3");
   });
 
   it('takes the folder away from an owner who was removed, never from the seller', async () => {
