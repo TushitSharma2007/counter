@@ -18,7 +18,7 @@
     "appId": "app.counter.pos",
     "productName": "Counter",
     "artifactName": "Counter-${version}-portable.exe",
-    "files": ["main.cjs", "offline.html", "build/icon.png"],
+    "files": ["main.cjs", "preload.cjs", "offline.html", "build/icon.png"],
     "directories": { "output": "dist" },
     "win": { "target": "portable", "icon": "build/icon.png" },
     "portable": { "unicode": false }

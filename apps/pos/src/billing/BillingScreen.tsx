@@ -574,6 +574,22 @@ function Billing({
     dispatch(action);
   };
 
+  /**
+   * The X on an item card: every line of that item comes off the bill. What the kitchen already
+   * has a ticket for stays, because that comes off only through the ticket, with a reason.
+   */
+  const removeAll = (item: MenuItem) => {
+    const lines = cart.lines.filter((l) => l.itemId === item.id);
+    for (const l of lines) cartDispatch({ type: 'remove', key: l.key });
+    const kept = lines.reduce((sum, l) => sum + (cart.sent?.[l.key] ?? 0), 0);
+    if (kept > 0) {
+      toast({
+        title: `${String(kept)} ${item.name} already sent to the kitchen`,
+        description: 'Take those off from the bill with the minus button, with a reason.',
+      });
+    }
+  };
+
   const addWithOptions = (item: MenuItem, choice: OptionsChoice) => {
     const base = choice.variant?.pricePaise ?? item.pricePaise;
     dispatch({
@@ -1152,6 +1168,7 @@ function Billing({
             cart={cart}
             onAdd={addPlain}
             onOptions={setOptionsFor}
+            onRemoveAll={removeAll}
           />
         </div>
         {panel('hidden w-[380px] shrink-0 border-l border-line md:flex lg:w-[400px]')}

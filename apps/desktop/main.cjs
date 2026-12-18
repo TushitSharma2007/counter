@@ -1,7 +1,7 @@
 // Counter for Windows: the live Counter app in its own window. Every push that deploys the site
 // shows up here on the next start (the app's own update banner covers a running window), and
 // billing works offline after the first launch, through the app's service worker.
-const { app, BrowserWindow, screen, shell, Menu } = require('electron');
+const { app, BrowserWindow, screen, shell, Menu, ipcMain } = require('electron');
 const path = require('node:path');
 
 const APP_URL = process.env.COUNTER_URL || 'https://counter-pos.acceleron-ai-worker.workers.dev';
@@ -29,6 +29,7 @@ function createWindow() {
       nodeIntegration: false,
       sandbox: true,
       spellcheck: false,
+      preload: path.join(__dirname, 'preload.cjs'),
     },
   });
   Menu.setApplicationMenu(null);
@@ -96,6 +97,18 @@ app.on('second-instance', () => {
     if (win.isMinimized()) win.restore();
     win.focus();
   }
+});
+
+// Bills and KOTs print to the Windows default printer with no dialog: set the receipt printer as
+// the default printer in Windows. If that fails (no printer, offline), the page shows the dialog.
+ipcMain.handle('counter:print', (event) => {
+  if (new URL(event.senderFrame.url).origin !== APP_ORIGIN) return { ok: false, reason: 'not Counter' };
+  return new Promise((resolve) => {
+    event.sender.print(
+      { silent: true, printBackground: true, margins: { marginType: 'none' } },
+      (ok, reason) => resolve({ ok, reason: reason || '' }),
+    );
+  });
 });
 
 app.whenReady().then(createWindow);

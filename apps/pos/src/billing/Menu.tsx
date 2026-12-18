@@ -1,6 +1,6 @@
 import type { Cart } from '@repo/pos-core';
 import { cx, FoodMark, formatINR, Icon, PriceTag } from '@repo/ui';
-import { Plus, SlidersHorizontal } from 'lucide-react';
+import { Plus, SlidersHorizontal, X } from 'lucide-react';
 import type { MenuCategory, MenuItem } from '@repo/db';
 import { useLongPress } from '../lib/long-press.ts';
 import { fromPrice, hasOptions } from './menu-data.ts';
@@ -99,9 +99,11 @@ interface ItemProps {
   qty: number;
   onAdd: (item: MenuItem) => void;
   onOptions: (item: MenuItem) => void;
+  /** Takes every unit of this item off the bill (what the kitchen has a ticket for stays). */
+  onRemoveAll: (item: MenuItem) => void;
 }
 
-function ItemTile({ item, qty, onAdd, onOptions }: ItemProps) {
+function ItemTile({ item, qty, onAdd, onOptions, onRemoveAll }: ItemProps) {
   const press = useLongPress(
     () => {
       onAdd(item);
@@ -113,13 +115,14 @@ function ItemTile({ item, qty, onAdd, onOptions }: ItemProps) {
       : undefined,
   );
   return (
+    <div className="relative">
     <button
       type="button"
       {...press}
       disabled={!item.available}
       aria-label={`${item.name}, ${item.available ? formatINR(fromPrice(item)) : 'sold out'}${qty ? `, ${qty} in bill` : ''}`}
       className={cx(
-        'relative flex h-[96px] flex-col justify-between rounded-md border bg-surface p-3 text-left select-none',
+        'relative flex h-[96px] w-full flex-col justify-between rounded-md border bg-surface p-3 text-left select-none',
         'transition-[transform,border-color] duration-100 active:scale-[0.98]',
         'disabled:cursor-not-allowed disabled:border-dashed disabled:bg-sunken disabled:opacity-60 disabled:active:scale-100',
         qty > 0 ? 'border-accent ring-1 ring-accent' : 'border-line hover:border-line-strong',
@@ -150,10 +153,28 @@ function ItemTile({ item, qty, onAdd, onOptions }: ItemProps) {
         </span>
       ) : null}
     </button>
+    {qty > 0 ? (
+      // Opposite corner to the count: takes the whole item off the bill. A 48px target around a
+      // small mark, so it never steals a tap meant for the tile.
+      <button
+        type="button"
+        aria-label={`Remove all ${item.name} from the bill`}
+        title="Remove all from the bill"
+        onClick={() => {
+          onRemoveAll(item);
+        }}
+        className="group absolute -top-4 -left-4 grid size-12 place-items-center"
+      >
+        <span className="grid size-6 place-items-center rounded-full border border-line-strong bg-surface text-ink-2 shadow-sm group-hover:text-danger group-active:bg-sunken">
+          <Icon icon={X} size={14} />
+        </span>
+      </button>
+    ) : null}
+    </div>
   );
 }
 
-function ItemRow({ item, qty, onAdd, onOptions }: ItemProps) {
+function ItemRow({ item, qty, onAdd, onOptions, onRemoveAll }: ItemProps) {
   return (
     <li className="flex items-center gap-3 border-b border-line py-2 pr-1 pl-3">
       <FoodMark type={item.food} size={13} />
@@ -178,6 +199,18 @@ function ItemRow({ item, qty, onAdd, onOptions }: ItemProps) {
           className="grid size-11 place-items-center rounded-md text-ink-2 active:bg-sunken"
         >
           <Icon icon={SlidersHorizontal} size={18} />
+        </button>
+      ) : null}
+      {qty > 0 ? (
+        <button
+          type="button"
+          aria-label={`Remove all ${item.name} from the bill`}
+          onClick={() => {
+            onRemoveAll(item);
+          }}
+          className="grid size-11 place-items-center rounded-md text-ink-2 active:bg-sunken"
+        >
+          <Icon icon={X} size={18} />
         </button>
       ) : null}
       <button
@@ -207,9 +240,10 @@ export interface ItemGridProps {
   cart: Cart;
   onAdd: (item: MenuItem) => void;
   onOptions: (item: MenuItem) => void;
+  onRemoveAll: (item: MenuItem) => void;
 }
 
-export function ItemGrid({ items, heading, cart, onAdd, onOptions }: ItemGridProps) {
+export function ItemGrid({ items, heading, cart, onAdd, onOptions, onRemoveAll }: ItemGridProps) {
   return (
     <section aria-label={heading} className="min-h-0 flex-1 overflow-y-auto">
       <div className="flex items-baseline justify-between px-3 pt-3 pb-2 md:px-4">
@@ -221,7 +255,7 @@ export function ItemGrid({ items, heading, cart, onAdd, onOptions }: ItemGridPro
       {items.length === 0 ? (
         <p className="px-4 py-10 text-ink-2">No items match. Try the item code, like CC or HZL.</p>
       ) : null}
-      <div className="hidden grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-2.5 px-4 pt-1 pb-4 md:grid">
+      <div className="hidden grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-2.5 px-4 pt-3 pb-4 md:grid">
         {items.map((item) => (
           <ItemTile
             key={item.id}
@@ -229,6 +263,7 @@ export function ItemGrid({ items, heading, cart, onAdd, onOptions }: ItemGridPro
             qty={qtyInCart(cart, item.id)}
             onAdd={onAdd}
             onOptions={onOptions}
+            onRemoveAll={onRemoveAll}
           />
         ))}
       </div>
@@ -240,6 +275,7 @@ export function ItemGrid({ items, heading, cart, onAdd, onOptions }: ItemGridPro
             qty={qtyInCart(cart, item.id)}
             onAdd={onAdd}
             onOptions={onOptions}
+            onRemoveAll={onRemoveAll}
           />
         ))}
       </ul>

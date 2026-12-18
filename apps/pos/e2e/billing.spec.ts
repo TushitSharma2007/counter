@@ -90,3 +90,24 @@ test('Pay and every other bill button fit inside the bill at any screen width', 
     await page.screenshot({ path: shot(`bill-buttons-${String(width)}`, info.project.name) });
   }
 });
+
+test('the X on an item card takes every one of that item off the bill', async ({ page }, info) => {
+  const project = info.project.name;
+  await registerTablet(page);
+  await pinIn(page, 'Priya Sharma', '1357');
+  await startDay(page);
+
+  await add(page, project, 'Veg Puff');
+  await add(page, project, 'Veg Puff');
+  await add(page, project, 'Veg Puff');
+  await add(page, project, 'Masala Chai');
+  await page.screenshot({ path: shot('billing-remove-all-before', project) });
+
+  await page.getByRole('button', { name: 'Remove all Veg Puff from the bill' }).click();
+  await expect(page.getByRole('button', { name: 'Remove all Veg Puff from the bill' })).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Remove all Masala Chai from the bill' })).toBeVisible();
+
+  if (isPhone(project)) await page.getByRole('button', { name: /View bill/ }).click();
+  const bill = page.getByRole('complementary', { name: 'Bill' }).last();
+  await expect(bill.getByRole('button', { name: 'Pay ₹49' })).toBeVisible();
+});

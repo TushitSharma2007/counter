@@ -19,6 +19,16 @@ export function savePaperWidth(width: PaperWidth): void {
   localStorage.setItem(PAPER_KEY, String(width));
 }
 
+interface CounterShell {
+  print?: () => Promise<{ ok: boolean; reason: string }>;
+}
+
+/** Counter for Windows prints straight to the default printer (apps/desktop/preload.cjs). */
+function shellPrint(): Promise<{ ok: boolean; reason: string }> | null {
+  const shell = (window as { counterShell?: CounterShell }).counterShell;
+  return shell?.print ? shell.print() : null;
+}
+
 /**
  * Prints one receipt and nothing else: it renders into #print-root (the only thing visible when
  * printing, see styles.css), calls the browser's print, then cleans up.
@@ -33,7 +43,22 @@ export function usePrint() {
     };
     window.addEventListener('afterprint', done, { once: true });
     const id = window.setTimeout(() => {
-      window.print();
+      const direct = shellPrint();
+      if (!direct) {
+        window.print();
+        return;
+      }
+      // The Windows app prints to the default printer with no dialog; if it can't (no printer
+      // set up), the usual dialog opens so the slip is never lost.
+      void direct.then(
+        (result) => {
+          if (result.ok) done();
+          else window.print();
+        },
+        () => {
+          window.print();
+        },
+      );
     }, 50);
     return () => {
       window.clearTimeout(id);
