@@ -27,6 +27,9 @@ export const HazriAttendance = z.object({
       shopId: z.string(),
       employeeId: z.string(),
       name: z.string(),
+      /** The person's shift (HH:MM) when they have one; late is measured from its start. */
+      shiftStart: z.string().nullish(),
+      shiftEnd: z.string().nullish(),
       status: z.string().nullable(),
       halfDay: z.boolean(),
       inAt: z.string().nullable(),
@@ -82,20 +85,46 @@ const STATUS: Record<string, string> = {
   paid_leave: 'Paid leave',
 };
 
-/** The outlet's Attendance tab: a row per person per day, newest first. */
-export function attendanceTab(days: HazriDay[], shopName: string): Tab {
+/** When the shop opened and closed each day, from the counter's drawers. */
+export type ShopTimes = Map<string, { openedAt: string | null; closedAt: string | null }>;
+
+const clockOf = (at: string | null | undefined) => (at ? time.format(new Date(at)) : '');
+
+/**
+ * The outlet's Attendance tab: a row per person per day, newest first, with their shift and
+ * when the shop opened and closed that day (from the counter).
+ */
+export function attendanceTab(
+  days: HazriDay[],
+  shopName: string,
+  shop: ShopTimes = new Map(),
+): Tab {
   const values: SheetValue[][] = [
-    ['Day', 'Staff', 'IN', 'OUT', 'MENUT (minutes worked)', 'Hours', 'Status', 'Checked out by'],
+    [
+      'Day',
+      'Staff',
+      'Shift',
+      'IN',
+      'OUT',
+      'MENUT (minutes worked)',
+      'Hours',
+      'Status',
+      'Checked out by',
+      'Shop opened (counter)',
+      'Shop closed (counter)',
+    ],
   ];
   const formats: Tab['formats'] = [];
   const rows = [...days].sort((a, b) => b.day.localeCompare(a.day) || a.name.localeCompare(b.name));
   for (const d of rows) {
     const row = values.length;
     const status = `${STATUS[d.status ?? ''] ?? (d.inAt ? 'Present' : '')}${d.halfDay ? ', half day' : ''}`;
-    if (d.late || d.status === 'absent') formats.push({ row, col: 6, red: true });
+    if (d.late || d.status === 'absent') formats.push({ row, col: 7, red: true });
+    const times = shop.get(d.day);
     values.push([
       d.day,
       asText(d.name),
+      d.shiftStart ? `${d.shiftStart}${d.shiftEnd ? ` – ${d.shiftEnd}` : ''}` : 'Shop hours',
       d.inAt ? time.format(new Date(d.inAt)) : '',
       d.outAt ? time.format(new Date(d.outAt)) : d.inAt ? 'Still in' : '',
       d.minutes ?? '',
@@ -108,6 +137,8 @@ export function attendanceTab(days: HazriDay[], shopName: string): Tab {
           : d.outKind === 'admin'
             ? 'Owner'
             : '',
+      clockOf(times?.openedAt),
+      times ? (times.closedAt ? clockOf(times.closedAt) : 'Still open') : '',
     ]);
   }
   if (rows.length === 0) values.push([`No attendance from Hazri for ${shopName} yet.`]);

@@ -520,7 +520,7 @@ describe('sync', () => {
       `POST /v4/spreadsheets/${SHEET}/values:batchClear`,
       `POST /v4/spreadsheets/${SHEET}/values:batchUpdate`,
     ]);
-    expect(added.map((t) => t.title)).toHaveLength(11);
+    expect(added.map((t) => t.title)).toHaveLength(12);
     expect(removed).toEqual([0]);
   });
 

@@ -137,6 +137,17 @@ export const OutletExport = z.object({
       }),
     )
     .default([]),
+  /** Bills and sales per staff member per day (who billed them). */
+  staff: z
+    .array(
+      z.object({
+        day: z.string(),
+        name: z.string(),
+        bills: z.number(),
+        salesPaise: z.coerce.number(),
+      }),
+    )
+    .default([]),
   /** Weekly sales target: one row per business day. */
   targets: z
     .array(
@@ -525,7 +536,7 @@ export function outletTabs(data: OutletExport, now: Date): Tab[] {
         [`Updated by Counter on ${time.format(now)}`],
         [`Business days ${ddmmyyyy(data.from)} to ${ddmmyyyy(data.to)}. Stock is as it is now.`],
         [
-          'Counter rewrites its tabs (About, Cash, Daily sales, Items, Categories, Stock, Cups, Timings, Target, Expenses) every hour, so changes made in them are lost. Add your own tabs for notes and formulas; Counter leaves them alone. Cash tabs of months gone by stay as they were.',
+          'Counter rewrites its tabs (About, Cash, Daily sales, Items, Categories, Stock, Cups, Timings, Target, Expenses, Staff, Attendance) every hour, so changes made in them are lost. Add your own tabs for notes and formulas; Counter leaves them alone. Cash tabs of months gone by stay as they were.',
         ],
       ],
       formats: [{ row: 0, col: 0, bold: true }],

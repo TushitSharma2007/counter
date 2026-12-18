@@ -4,7 +4,8 @@ import { z } from 'zod';
 import type { GoogleClient, Tab, TabInfo } from './client.ts';
 import { type AccountsExport, accountsTabs } from './accounts.ts';
 import { dashboardTabs, type DashboardOutlet } from './dashboard.ts';
-import { attendanceTab, type HazriDay } from './hazri.ts';
+import { attendanceTab, type HazriDay, type ShopTimes } from './hazri.ts';
+import { staffTab } from './staff.ts';
 import { type OutletExport, outletTabs } from './layout.ts';
 import { GoogleError } from './oauth.ts';
 
@@ -115,7 +116,13 @@ export async function syncOutlet(
     }
     stage = 'sheet';
     const tabs = outletTabs(data, now);
-    if (attendance) tabs.push(attendanceTab(attendance.days, attendance.shopName));
+    tabs.push(staffTab(data.staff, attendance?.days ?? [], attendance !== undefined));
+    if (attendance) {
+      const shop: ShopTimes = new Map(
+        data.timings.map((t) => [t.day, { openedAt: t.openedAt, closedAt: t.closedAt }]),
+      );
+      tabs.push(attendanceTab(attendance.days, attendance.shopName, shop));
+    }
     const info = await ensureTabs(google, result.spreadsheetId, tabs, fresh);
     await google.write(result.spreadsheetId, tabs, info);
 

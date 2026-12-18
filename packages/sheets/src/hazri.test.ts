@@ -35,12 +35,12 @@ describe('Hazri attendance', () => {
     );
     expect(tab.title).toBe('Attendance');
     expect(tab.values[1]?.slice(0, 2)).toEqual(['2026-12-15', 'Ravi']);
-    expect(tab.values[1]?.[3]).toBe('Still in');
-    expect(tab.values[2]?.[2]).toMatch(/9:02/);
-    expect(tab.values[2]?.[4]).toBe(510);
-    expect(tab.values[2]?.[5]).toBe(8.5);
-    expect(tab.values[2]?.[7]).toBe('Themselves');
-    expect(tab.formats).toContainEqual({ row: 1, col: 6, red: true });
+    expect(tab.values[1]?.[4]).toBe('Still in');
+    expect(tab.values[2]?.[3]).toMatch(/9:02/);
+    expect(tab.values[2]?.[5]).toBe(510);
+    expect(tab.values[2]?.[6]).toBe(8.5);
+    expect(tab.values[2]?.[8]).toBe('Themselves');
+    expect(tab.formats).toContainEqual({ row: 1, col: 7, red: true });
   });
 
   it('says so when there is nothing yet', () => {
