@@ -47,7 +47,8 @@ const PART_MODES: { value: Exclude<PaidBy, 'advance' | 'online'>; label: string 
 /** Note amounts a customer is likely to hand over for this total. */
 function quickAmounts(totalPaise: number): number[] {
   const rupees = totalPaise / 100;
-  const ups = [100, 500, 2000].map((step) => Math.ceil(rupees / step) * step);
+  // ₹405 → Exact, ₹450, ₹500, ₹1,000; ₹149 → Exact, ₹150, ₹200, ₹500.
+  const ups = [50, 100, 500, 1000, 2000].map((step) => Math.ceil(rupees / step) * step);
   return [...new Set([rupees, ...ups])].filter((r) => r >= rupees).slice(0, 4);
 }
 

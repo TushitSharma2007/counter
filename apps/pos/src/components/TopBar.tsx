@@ -57,6 +57,14 @@ export interface TopBarProps {
   endAction: { label: string; icon: LucideIcon; onClick: () => void };
 }
 
+/**
+ * The bar's buttons: a small label under the icon, so a new cashier can tell Held from Dues from
+ * Close day at a glance; on a wide PC the label sits beside the icon. Phones show only the icon.
+ */
+const barButton =
+  'relative flex h-12 min-w-11 shrink-0 flex-col items-center justify-center gap-1 rounded-md px-1.5 text-canvas/90 active:bg-canvas/10 2xl:h-11 2xl:flex-row 2xl:gap-2 2xl:px-2.5';
+const barLabel = 'text-[11px] leading-none font-medium whitespace-nowrap max-sm:hidden 2xl:text-sm';
+
 /** The dark bar across the top of every POS screen: where am I, find an item, who is signed in. */
 export function TopBar({
   outletName,
@@ -87,14 +95,14 @@ export function TopBar({
 }: TopBarProps) {
   return (
     <header className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 bg-ink px-3 py-2 text-canvas xl:h-16 xl:flex-nowrap xl:py-0">
-      <div className="flex min-w-0 items-baseline gap-2 pr-1">
+      <div className="flex min-w-0 shrink-0 items-baseline gap-2 pr-1">
         <span className="shrink-0 font-display text-lg font-semibold">{brand.pos.name}</span>
-        <span className="truncate text-sm text-canvas/70">
+        <span className="max-w-[11rem] truncate text-sm text-canvas/70 2xl:max-w-[16rem]">
           {outletName} · {deviceCode}
         </span>
       </div>
 
-      <label className="order-last flex h-11 w-full items-center gap-2 rounded-md bg-canvas/10 px-3 focus-within:bg-canvas/15 xl:order-none xl:ml-2 xl:max-w-md xl:flex-1">
+      <label className="order-last flex h-11 w-full items-center gap-2 rounded-md bg-canvas/10 px-3 focus-within:bg-canvas/15 xl:order-none xl:ml-1 xl:max-w-md xl:min-w-36 xl:flex-1">
         <Icon icon={Search} size={18} className="shrink-0 text-canvas/70" />
         <span className="sr-only">Search items by name or code</span>
         <input
@@ -148,19 +156,19 @@ export function TopBar({
             type="button"
             onClick={onOpenBills}
             aria-label="Bills"
-            className="relative flex h-11 items-center gap-2 rounded-md px-2.5 text-sm font-medium text-canvas/90 active:bg-canvas/10"
+            className={barButton}
           >
             <Icon icon={ReceiptText} size={18} />
-            <span className="hidden lg:inline">Bills</span>
+            <span className={barLabel}>Bills</span>
             {sync.failed > 0 ? (
               <span
                 aria-label={`${sync.failed} need attention`}
-                className="num grid h-5 min-w-5 place-items-center rounded-full bg-danger px-1 text-xs font-semibold text-canvas"
+                className="num absolute -top-1 right-0 grid h-5 min-w-5 place-items-center rounded-full 2xl:static bg-danger px-1 text-xs font-semibold text-canvas"
               >
                 {sync.failed}
               </span>
             ) : sync.queued > 0 ? (
-              <span className="num grid h-5 min-w-5 place-items-center rounded-full bg-warning px-1 text-xs font-semibold text-ink sm:hidden">
+              <span className="num absolute -top-1 right-0 grid h-5 min-w-5 place-items-center rounded-full 2xl:static bg-warning px-1 text-xs font-semibold text-ink sm:hidden">
                 {sync.queued}
               </span>
             ) : null}
@@ -171,10 +179,10 @@ export function TopBar({
             type="button"
             onClick={onOpenTables}
             aria-label="Tables"
-            className="flex h-11 items-center gap-2 rounded-md px-2.5 text-sm font-medium text-canvas/90 active:bg-canvas/10"
+            className={barButton}
           >
             <Icon icon={Armchair} size={18} />
-            <span className="hidden xl:inline">Tables</span>
+            <span className={barLabel}>Tables</span>
           </button>
         ) : null}
         {onOpenCups ? (
@@ -182,10 +190,10 @@ export function TopBar({
             type="button"
             onClick={onOpenCups}
             aria-label="Cups"
-            className="flex h-11 items-center gap-2 rounded-md px-2.5 text-sm font-medium text-canvas/90 active:bg-canvas/10"
+            className={barButton}
           >
             <Icon icon={CupSoda} size={18} />
-            <span className="hidden xl:inline">Cups</span>
+            <span className={barLabel}>Cups</span>
           </button>
         ) : null}
         {onOpenStockIn ? (
@@ -197,16 +205,16 @@ export function TopBar({
                 ? `Stock in, ${String(stockInCount)} on the way`
                 : 'Stock in, running low'
             }
-            className="flex h-11 items-center gap-2 rounded-md px-2.5 text-sm font-medium text-canvas/90 active:bg-canvas/10"
+            className={barButton}
           >
             <Icon icon={Truck} size={18} />
-            <span className="hidden xl:inline">Stock in</span>
+            <span className={barLabel}>Stock in</span>
             {stockInCount > 0 ? (
-              <span className="num grid h-5 min-w-5 place-items-center rounded-full bg-canvas px-1 text-xs font-semibold text-ink">
+              <span className="num absolute -top-1 right-0 grid h-5 min-w-5 place-items-center rounded-full 2xl:static bg-canvas px-1 text-xs font-semibold text-ink">
                 {stockInCount}
               </span>
             ) : stockRunningLow ? (
-              <span aria-hidden className="size-2.5 rounded-full bg-warning" />
+              <span aria-hidden className="absolute top-1 right-1 size-2.5 rounded-full bg-warning 2xl:static" />
             ) : null}
           </button>
         ) : null}
@@ -215,12 +223,12 @@ export function TopBar({
             type="button"
             onClick={onOpenRunning}
             aria-label="Kitchen"
-            className="flex h-11 items-center gap-2 rounded-md px-2.5 text-sm font-medium text-canvas/90 active:bg-canvas/10"
+            className={barButton}
           >
             <Icon icon={ChefHat} size={18} />
-            <span className="hidden lg:inline">Kitchen</span>
+            <span className={barLabel}>Kitchen</span>
             {runningCount > 0 ? (
-              <span className="num grid h-5 min-w-5 place-items-center rounded-full bg-canvas px-1 text-xs font-semibold text-ink">
+              <span className="num absolute -top-1 right-0 grid h-5 min-w-5 place-items-center rounded-full 2xl:static bg-canvas px-1 text-xs font-semibold text-ink">
                 {runningCount}
               </span>
             ) : null}
@@ -230,12 +238,12 @@ export function TopBar({
           type="button"
           onClick={onOpenHeld}
           aria-label="Held"
-          className="flex h-11 items-center gap-2 rounded-md px-2.5 text-sm font-medium text-canvas/90 active:bg-canvas/10"
+          className={barButton}
         >
           <Icon icon={PauseCircle} size={18} />
-          <span className="hidden 2xl:inline">Held</span>
+          <span className={barLabel}>Held</span>
           {heldCount > 0 ? (
-            <span className="num grid h-5 min-w-5 place-items-center rounded-full bg-canvas px-1 text-xs font-semibold text-ink">
+            <span className="num absolute -top-1 right-0 grid h-5 min-w-5 place-items-center rounded-full 2xl:static bg-canvas px-1 text-xs font-semibold text-ink">
               {heldCount}
             </span>
           ) : null}
@@ -250,15 +258,15 @@ export function TopBar({
                 : 'Loyalty stamps'
             }
             className={cx(
-              'flex h-11 items-center gap-2 rounded-md px-2.5 text-sm font-medium text-canvas/90 active:bg-canvas/10',
+              barButton,
               // Phones have no room to spare: there it shows only when someone is waiting.
               stampsWaiting === 0 && 'max-sm:hidden',
             )}
           >
             <Icon icon={Stamp} size={18} />
-            <span className="hidden 2xl:inline">Stamps</span>
+            <span className={barLabel}>Stamps</span>
             {stampsWaiting > 0 ? (
-              <span className="num grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1 text-xs font-semibold text-on-accent">
+              <span className="num absolute -top-1 right-0 grid h-5 min-w-5 place-items-center rounded-full 2xl:static bg-accent px-1 text-xs font-semibold text-on-accent">
                 {stampsWaiting}
               </span>
             ) : null}
@@ -269,10 +277,10 @@ export function TopBar({
             type="button"
             onClick={onOpenDues}
             aria-label="Customer dues"
-            className="flex h-11 items-center gap-2 rounded-md px-2.5 text-sm font-medium text-canvas/90 active:bg-canvas/10"
+            className={barButton}
           >
             <Icon icon={HandCoins} size={18} />
-            <span className="hidden 2xl:inline">Dues</span>
+            <span className={barLabel}>Dues</span>
           </button>
         ) : null}
         {onOpenDrawer ? (
@@ -280,10 +288,10 @@ export function TopBar({
             type="button"
             onClick={onOpenDrawer}
             aria-label="Cash drawer"
-            className="flex h-11 items-center gap-2 rounded-md px-2.5 text-sm font-medium text-canvas/90 active:bg-canvas/10"
+            className={barButton}
           >
             <Icon icon={Wallet} size={18} />
-            <span className="hidden 2xl:inline">Drawer</span>
+            <span className={barLabel}>Drawer</span>
           </button>
         ) : null}
         {onCloseDay ? (
@@ -291,10 +299,10 @@ export function TopBar({
             type="button"
             onClick={onCloseDay}
             aria-label="Close the day"
-            className="flex h-11 items-center gap-2 rounded-md px-2.5 text-sm font-medium text-canvas/90 active:bg-canvas/10"
+            className={barButton}
           >
             <Icon icon={MoonStar} size={18} />
-            <span className="hidden 2xl:inline">Close day</span>
+            <span className={barLabel}>Close day</span>
           </button>
         ) : null}
         <div className="flex items-center gap-2 border-l border-canvas/15 pl-1 sm:pl-3">
@@ -307,8 +315,8 @@ export function TopBar({
           >
             <Avatar name={staff.name} id={staff.id} size={32} />
             <span className="hidden leading-tight lg:block">
-              <span className="block text-sm font-medium">{staff.name}</span>
-              <span className="block text-xs text-canvas/60 capitalize">{staff.role}</span>
+              <span className="block max-w-[8.5rem] truncate text-sm font-medium whitespace-nowrap">{staff.name}</span>
+              <span className="block text-xs whitespace-nowrap text-canvas/60 capitalize">{staff.role}</span>
             </span>
           </button>
           <button
