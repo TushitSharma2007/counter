@@ -111,3 +111,34 @@ test('the X on an item card takes every one of that item off the bill', async ({
   const bill = page.getByRole('complementary', { name: 'Bill' }).last();
   await expect(bill.getByRole('button', { name: 'Pay ₹49' })).toBeVisible();
 });
+
+test('with no change to hand back, Bill paid closes by itself; a tap on it keeps it open', async ({
+  page,
+}, info) => {
+  const project = info.project.name;
+  await registerTablet(page);
+  await pinIn(page, 'Priya Sharma', '1357');
+  await startDay(page);
+
+  // Exact cash: nothing to hand back, so the next customer needs no tap here.
+  await add(page, project, 'Masala Chai');
+  if (isPhone(project)) await page.getByRole('button', { name: /View bill/ }).click();
+  const bill = page.getByRole('complementary', { name: 'Bill' }).last();
+  await bill.getByRole('button', { name: 'Pay ₹49' }).click();
+  await page.getByRole('dialog', { name: 'Take payment' }).getByRole('button', { name: 'Bill paid' }).click();
+  const paid = page.getByRole('dialog', { name: 'Bill paid' });
+  await expect(paid.getByRole('button', { name: 'New bill' })).toContainText(/\(\d\)/);
+  await expect(paid.getByRole('switch', { name: 'Print every bill when paid' })).toBeVisible();
+  await expect(paid).toBeHidden({ timeout: 10_000 });
+
+  // A tap on the screen (here the paper width) keeps it open until New bill.
+  await add(page, project, 'Masala Chai');
+  if (isPhone(project)) await page.getByRole('button', { name: /View bill/ }).click();
+  await bill.getByRole('button', { name: 'Pay ₹49' }).click();
+  await page.getByRole('dialog', { name: 'Take payment' }).getByRole('button', { name: 'Bill paid' }).click();
+  await paid.getByRole('radio', { name: '58 mm' }).click();
+  await page.waitForTimeout(7_500);
+  await expect(paid).toBeVisible();
+  await paid.getByRole('button', { name: 'New bill' }).click();
+  await expect(paid).toBeHidden();
+});

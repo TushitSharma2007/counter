@@ -19,6 +19,25 @@ export function savePaperWidth(width: PaperWidth): void {
   localStorage.setItem(PAPER_KEY, String(width));
 }
 
+const PRINT_ON_PAID_KEY = 'counter.print-on-paid';
+
+/** This device prints every bill as soon as it is paid (a switch on the Bill paid screen). */
+export function printOnPaid(): boolean {
+  try {
+    return localStorage.getItem(PRINT_ON_PAID_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function savePrintOnPaid(on: boolean): void {
+  try {
+    localStorage.setItem(PRINT_ON_PAID_KEY, on ? '1' : '0');
+  } catch {
+    // Private mode: the switch lasts until the page reloads.
+  }
+}
+
 interface CounterShell {
   print?: () => Promise<{ ok: boolean; reason: string }>;
 }

@@ -86,7 +86,12 @@ function OptionsBody({
         </p>
         {item.variants.length > 0 ? (
           <fieldset>
-            <legend className="mb-2 text-sm font-semibold">Size</legend>
+            <legend className="mb-2 text-sm font-semibold">
+              Size
+              {groups.length === 0 ? (
+                <span className="font-normal text-ink-2"> · tap one to add it</span>
+              ) : null}
+            </legend>
             <div className="grid grid-cols-2 gap-2">
               {item.variants.map((v) => {
                 const on = v.id === variant?.id;
@@ -98,7 +103,9 @@ function OptionsBody({
                     aria-checked={on}
                     disabled={!v.available}
                     onClick={() => {
-                      setVariant(v);
+                      // No add-ons to choose: the size is the only choice, so the tap adds it.
+                      if (groups.length === 0) onConfirm(item, { variant: v, modifiers: [] });
+                      else setVariant(v);
                     }}
                     className={cx(
                       'flex h-14 items-center justify-between rounded-md border px-4 text-base font-medium',
