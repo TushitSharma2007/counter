@@ -1,4 +1,4 @@
-import { fetchBillingContext, fetchFeedback, listManagedOutlets } from '@repo/db';
+import { fetchBillingContext, fetchFeedback, isSignedIn, listManagedOutlets } from '@repo/db';
 import { businessDate } from '@repo/pos-core';
 import { cx, formatINR, Icon, Segmented, Select } from '@repo/ui';
 import { useQuery } from '@tanstack/react-query';
@@ -14,8 +14,7 @@ import { requireBackOffice } from '../lib/subscription.ts';
 export const Route = createFileRoute('/ratings')({
   beforeLoad: async () => {
     if (loadDevice()) throw redirect({ to: '/' });
-    const { data } = await db.auth.getSession();
-    if (!data.session) throw redirect({ to: '/login' });
+    if (!(await isSignedIn(db))) throw redirect({ to: '/login' });
     await requireBackOffice();
   },
   component: RatingsPage,

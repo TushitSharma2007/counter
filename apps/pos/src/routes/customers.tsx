@@ -1,11 +1,4 @@
-import {
-  customerBills,
-  listCustomers,
-  listManagedOutlets,
-  saveCustomer,
-  type Customer,
-  type Segment,
-} from '@repo/db';
+import { type Customer, customerBills, isSignedIn, listCustomers, listManagedOutlets, saveCustomer, type Segment } from '@repo/db';
 import {
   Button,
   formatINR,
@@ -38,8 +31,7 @@ import { requireBackOffice } from '../lib/subscription.ts';
 export const Route = createFileRoute('/customers')({
   beforeLoad: async () => {
     if (loadDevice()) throw redirect({ to: '/' });
-    const { data } = await db.auth.getSession();
-    if (!data.session) throw redirect({ to: '/login' });
+    if (!(await isSignedIn(db))) throw redirect({ to: '/login' });
     await requireBackOffice();
   },
   component: CustomersPage,

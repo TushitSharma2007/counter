@@ -1,23 +1,4 @@
-import {
-  fetchBillingContext,
-  fetchMenu,
-  fetchStock,
-  fetchStoreDestinations,
-  getMe,
-  listManagedOutlets,
-  listMaterials,
-  listMovements,
-  listPurchases,
-  listRecipeLines,
-  listSops,
-  listStockOrders,
-  listVendors,
-  setMaterialActive,
-  type Material,
-  type MovementKind,
-  type StockOrder,
-  type Vendor,
-} from '@repo/db';
+import { fetchBillingContext, fetchMenu, fetchStock, fetchStoreDestinations, getMe, isSignedIn, listManagedOutlets, listMaterials, listMovements, listPurchases, listRecipeLines, listSops, listStockOrders, listVendors, type Material, type MovementKind, setMaterialActive, type StockOrder, type Vendor } from '@repo/db';
 import { businessDate } from '@repo/pos-core';
 import {
   Button,
@@ -78,8 +59,7 @@ export const Route = createFileRoute('/inventory')({
     typeof search.outlet === 'string' ? { outlet: search.outlet } : {},
   beforeLoad: async () => {
     if (loadDevice()) throw redirect({ to: '/' });
-    const { data } = await db.auth.getSession();
-    if (!data.session) throw redirect({ to: '/login' });
+    if (!(await isSignedIn(db))) throw redirect({ to: '/login' });
     await requireBackOffice();
   },
   component: () => <InventoryPage />,

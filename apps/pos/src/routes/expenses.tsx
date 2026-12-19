@@ -1,13 +1,4 @@
-import {
-  fetchBillingContext,
-  fetchProfitAndLoss,
-  getMe,
-  listExpenses,
-  listManagedOutlets,
-  removeExpense,
-  saveExpense,
-  type Expense,
-} from '@repo/db';
+import { type Expense, fetchBillingContext, fetchProfitAndLoss, getMe, isSignedIn, listExpenses, listManagedOutlets, removeExpense, saveExpense } from '@repo/db';
 import { businessDate } from '@repo/pos-core';
 import {
   Button,
@@ -38,8 +29,7 @@ import { requireBackOffice } from '../lib/subscription.ts';
 export const Route = createFileRoute('/expenses')({
   beforeLoad: async () => {
     if (loadDevice()) throw redirect({ to: '/' });
-    const { data } = await db.auth.getSession();
-    if (!data.session) throw redirect({ to: '/login' });
+    if (!(await isSignedIn(db))) throw redirect({ to: '/login' });
     await requireBackOffice();
   },
   component: ExpensesPage,

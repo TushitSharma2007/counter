@@ -1,19 +1,4 @@
-import {
-  fetchActivity,
-  fetchClosingTracker,
-  fetchLiveOrders,
-  fetchOutletStatus,
-  getMe,
-  listAwaitingApproval,
-  listManagedOutlets,
-  listSoldOut,
-  setOutletLock,
-  setOutletOverride,
-  watchBills,
-  type Activity,
-  type ClosingDay,
-  type OutletNow,
-} from '@repo/db';
+import { type Activity, type ClosingDay, fetchActivity, fetchClosingTracker, fetchLiveOrders, fetchOutletStatus, getMe, isSignedIn, listAwaitingApproval, listManagedOutlets, listSoldOut, type OutletNow, setOutletLock, setOutletOverride, watchBills } from '@repo/db';
 import {
   Button,
   cx,
@@ -55,8 +40,7 @@ export const Route = createFileRoute('/live-outlets')({
     TABS.includes(search.tab as Tab) ? { tab: search.tab as Tab } : {},
   beforeLoad: async () => {
     if (loadDevice()) throw redirect({ to: '/' });
-    const { data } = await db.auth.getSession();
-    if (!data.session) throw redirect({ to: '/login' });
+    if (!(await isSignedIn(db))) throw redirect({ to: '/login' });
   },
   component: LiveOutlets,
 });

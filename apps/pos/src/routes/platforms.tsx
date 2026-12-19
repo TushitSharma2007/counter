@@ -1,11 +1,4 @@
-import {
-  fetchBillingContext,
-  fetchPlatformReport,
-  getMe,
-  listManagedOutlets,
-  removePlatformPayout,
-  type PlatformPayout,
-} from '@repo/db';
+import { fetchBillingContext, fetchPlatformReport, getMe, isSignedIn, listManagedOutlets, type PlatformPayout, removePlatformPayout } from '@repo/db';
 import { businessDate, CHANNEL_LABEL } from '@repo/pos-core';
 import {
   Button,
@@ -34,8 +27,7 @@ import { PlatformSheet } from '../platforms/PlatformSheet.tsx';
 export const Route = createFileRoute('/platforms')({
   beforeLoad: async () => {
     if (loadDevice()) throw redirect({ to: '/' });
-    const { data } = await db.auth.getSession();
-    if (!data.session) throw redirect({ to: '/login' });
+    if (!(await isSignedIn(db))) throw redirect({ to: '/login' });
     await requireBackOffice();
   },
   component: PlatformsPage,

@@ -1,4 +1,4 @@
-import { signOut } from '@repo/db';
+import { isSignedIn, signOut } from '@repo/db';
 import { StatusPill } from '@repo/ui';
 import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router';
 import { Lock, ReceiptText } from 'lucide-react';
@@ -17,8 +17,7 @@ export const Route = createFileRoute('/kitchen')({
     const actor = getActor();
     if (!actor) throw redirect({ to: '/pin' });
     if (actor.mode === 'online') {
-      const { data } = await db.auth.getSession();
-      if (!data.session) {
+      if (!(await isSignedIn(db))) {
         setActor(undefined);
         throw redirect({ to: '/pin' });
       }

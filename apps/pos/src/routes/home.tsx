@@ -1,5 +1,5 @@
 import { brand } from '@repo/config/brand';
-import { getMe, listManagedOutlets, signOut } from '@repo/db';
+import { getMe, isSignedIn, listManagedOutlets, signOut } from '@repo/db';
 import { Avatar, cx, formatINR, Icon, StatusPill } from '@repo/ui';
 import { useQuery } from '@tanstack/react-query';
 import { createFileRoute, Link, redirect, useNavigate } from '@tanstack/react-router';
@@ -49,8 +49,7 @@ import { forgetPersonal, lastOutlet } from '../lib/personal.ts';
 export const Route = createFileRoute('/home')({
   beforeLoad: async () => {
     if (loadDevice()) throw redirect({ to: '/device/setup' });
-    const { data } = await db.auth.getSession();
-    if (!data.session) throw redirect({ to: '/login' });
+    if (!(await isSignedIn(db))) throw redirect({ to: '/login' });
   },
   component: Home,
 });

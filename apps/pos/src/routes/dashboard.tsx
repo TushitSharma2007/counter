@@ -1,4 +1,4 @@
-import { fetchBillingContext, getMe, listManagedOutlets } from '@repo/db';
+import { fetchBillingContext, getMe, isSignedIn, listManagedOutlets } from '@repo/db';
 import { businessDate } from '@repo/pos-core';
 import { cx, formatINR, Icon, Segmented, Select, StatusPill } from '@repo/ui';
 import { useQuery } from '@tanstack/react-query';
@@ -20,8 +20,7 @@ import { ago } from '../lib/time.ts';
 export const Route = createFileRoute('/dashboard')({
   beforeLoad: async () => {
     if (loadDevice()) throw redirect({ to: '/' });
-    const { data } = await db.auth.getSession();
-    if (!data.session) throw redirect({ to: '/login' });
+    if (!(await isSignedIn(db))) throw redirect({ to: '/login' });
   },
   component: Dashboard,
 });

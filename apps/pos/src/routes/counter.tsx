@@ -1,4 +1,4 @@
-import { signOut } from '@repo/db';
+import { isSignedIn, signOut } from '@repo/db';
 import { StatusPill } from '@repo/ui';
 import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router';
 import { Lock } from 'lucide-react';
@@ -20,8 +20,7 @@ export const Route = createFileRoute('/counter')({
       throw redirect({ to: '/store' });
     // An online sign-in whose session has gone (expired, signed out elsewhere) must PIN in again.
     if (actor.mode === 'online') {
-      const { data } = await db.auth.getSession();
-      if (!data.session) {
+      if (!(await isSignedIn(db))) {
         setActor(undefined);
         throw redirect({ to: '/pin' });
       }

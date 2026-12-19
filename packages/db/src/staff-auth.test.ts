@@ -1,7 +1,7 @@
-import { FunctionsFetchError } from '@supabase/supabase-js';
+import { AuthApiError, AuthRetryableFetchError, FunctionsFetchError } from '@supabase/supabase-js';
 import { describe, expect, it, vi } from 'vitest';
 import type { Db } from './client.ts';
-import { checkPinOffline, pinLogin, type DeviceCredentials } from './staff-auth.ts';
+import { checkPinOffline, isSignedIn, pinLogin, type DeviceCredentials } from './staff-auth.ts';
 
 // Produced by pgcrypto: crypt('1357', gen_salt('bf', 8)), exactly as set_staff_pin stores it.
 const PGCRYPTO_HASH_1357 = '$2a$08$m7x7ce5EiEIQZlVrgpZxA.N69QudHzb3JxWUNOJIkTUWHlc8GmDum';
@@ -63,5 +63,27 @@ describe('pinLogin', () => {
       ok: false,
       reason: 'offline',
     });
+  });
+});
+
+describe('isSignedIn', () => {
+  const withSession = (result: { data: { session: unknown }; error: unknown }) =>
+    ({ auth: { getSession: vi.fn().mockResolvedValue(result) } }) as unknown as Db;
+
+  it('is signed in with a session', async () => {
+    expect(await isSignedIn(withSession({ data: { session: { user: { id: 'u' } } }, error: null }))).toBe(true);
+  });
+
+  it('stays signed in when renewing the hour-old token fails for lack of internet', async () => {
+    const offline = new AuthRetryableFetchError('Failed to fetch', 0);
+    expect(await isSignedIn(withSession({ data: { session: null }, error: offline }))).toBe(true);
+    const down = new AuthApiError('Bad gateway', 502, undefined);
+    expect(await isSignedIn(withSession({ data: { session: null }, error: down }))).toBe(true);
+  });
+
+  it('is signed out with no session, or a refresh the server refused', async () => {
+    expect(await isSignedIn(withSession({ data: { session: null }, error: null }))).toBe(false);
+    const refused = new AuthApiError('Invalid Refresh Token', 400, 'refresh_token_not_found');
+    expect(await isSignedIn(withSession({ data: { session: null }, error: refused }))).toBe(false);
   });
 });

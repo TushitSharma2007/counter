@@ -1,4 +1,4 @@
-import { ensurePersonalDevice, getMe, listManagedOutlets } from '@repo/db';
+import { ensurePersonalDevice, getMe, isSignedIn, listManagedOutlets } from '@repo/db';
 import { Button } from '@repo/ui';
 import { useQuery } from '@tanstack/react-query';
 import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router';
@@ -22,8 +22,7 @@ import {
 export const Route = createFileRoute('/bill/$outletId')({
   beforeLoad: async () => {
     if (loadDevice()) throw redirect({ to: '/' });
-    const { data } = await db.auth.getSession();
-    if (!data.session) throw redirect({ to: '/login' });
+    if (!(await isSignedIn(db))) throw redirect({ to: '/login' });
   },
   component: PersonalBilling,
 });

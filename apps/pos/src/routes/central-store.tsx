@@ -1,3 +1,4 @@
+import { isSignedIn } from '@repo/db';
 import { createFileRoute, redirect } from '@tanstack/react-router';
 import { db } from '../lib/db.ts';
 import { loadDevice } from '../lib/device.ts';
@@ -9,8 +10,7 @@ import { InventoryPage } from './inventory.tsx';
 export const Route = createFileRoute('/central-store')({
   beforeLoad: async () => {
     if (loadDevice()) throw redirect({ to: '/' });
-    const { data } = await db.auth.getSession();
-    if (!data.session) throw redirect({ to: '/login' });
+    if (!(await isSignedIn(db))) throw redirect({ to: '/login' });
     await requireBackOffice();
   },
   component: () => <InventoryPage central />,

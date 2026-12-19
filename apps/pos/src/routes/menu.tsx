@@ -1,11 +1,4 @@
-import {
-  fetchMenu,
-  getMe,
-  listManagedOutlets,
-  setOutletOverride,
-  type Menu,
-  type MenuItem,
-} from '@repo/db';
+import { fetchMenu, getMe, isSignedIn, listManagedOutlets, type Menu, type MenuItem, setOutletOverride } from '@repo/db';
 import {
   Button,
   cx,
@@ -36,8 +29,7 @@ import { loadDevice } from '../lib/device.ts';
 export const Route = createFileRoute('/menu')({
   beforeLoad: async () => {
     if (loadDevice()) throw redirect({ to: '/' });
-    const { data } = await db.auth.getSession();
-    if (!data.session) throw redirect({ to: '/login' });
+    if (!(await isSignedIn(db))) throw redirect({ to: '/login' });
     await requireBackOffice();
   },
   component: MenuPage,

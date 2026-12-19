@@ -1,7 +1,11 @@
 // Staff sign-in: owners and managers with email + password, everyone else with a PIN on a
 // registered counter device (CLAUDE.md §4).
 import bcrypt from 'bcryptjs';
-import { FunctionsFetchError } from '@supabase/supabase-js';
+import {
+  FunctionsFetchError,
+  isAuthApiError,
+  isAuthRetryableFetchError,
+} from '@supabase/supabase-js';
 import { z } from 'zod';
 import type { Db } from './client.ts';
 import { PinLoginResponse, type PinLoginFailure } from './contracts/auth-pin.ts';
@@ -67,6 +71,36 @@ export async function signInWithPassword(
   };
 }
 
+/** A failed session renewal that does not mean signed out: no internet, timeout, server error. */
+function isTemporary(error: unknown): boolean {
+  if (isAuthRetryableFetchError(error)) return true;
+  if (isAuthApiError(error)) return error.status === 0 || error.status === 429 || error.status >= 500;
+  return error instanceof Error && /fetch|network|timeout|load failed/i.test(error.message);
+}
+
+/**
+ * Is someone signed in on this device? The access token lasts an hour, so after a night, a PC
+ * waking from sleep or the internet dropping, the next screen renews it first. If that renewal
+ * fails for lack of internet, the saved sign-in is still on the device and is renewed once the
+ * internet is back: that is still signed in, never a reason to ask for the password or PIN again.
+ */
+export async function isSignedIn(db: Db): Promise<boolean> {
+  const { data, error } = await db.auth.getSession();
+  if (data.session) return true;
+  return error !== null && isTemporary(error);
+}
+
+/**
+ * The signed-in person's id, or undefined when nobody is signed in. Throws (so the screen retries)
+ * when the sign-in couldn't be renewed for lack of internet, rather than acting signed out.
+ */
+async function sessionUserId(db: Db): Promise<string | undefined> {
+  const { data, error } = await db.auth.getSession();
+  if (data.session) return data.session.user.id;
+  if (error && isTemporary(error)) throw new Error('No internet. Check your connection and try again.');
+  return undefined;
+}
+
 /** Signs out on this device only; works offline. */
 export async function signOut(db: Db): Promise<void> {
   await db.auth.signOut({ scope: 'local' });
@@ -89,8 +123,7 @@ export async function listManagedOutlets(
   db: Db,
   { withStore = false } = {},
 ): Promise<ManagedOutlet[]> {
-  const { data: session } = await db.auth.getSession();
-  const userId = session.session?.user.id;
+  const userId = await sessionUserId(db);
   if (!userId) return [];
 
   const { data: memberships, error } = await db
@@ -223,8 +256,7 @@ export async function ensurePersonalDevice(
 
 /** Which of these devices are the signed-in person's own, so this login may sync what they made. */
 export async function myPersonalDevices(db: Db, ids: string[]): Promise<string[]> {
-  const { data: session } = await db.auth.getSession();
-  const userId = session.session?.user.id;
+  const userId = await sessionUserId(db);
   if (!userId || ids.length === 0) return [];
   const { data, error } = await db
     .from('devices')
@@ -248,8 +280,7 @@ export interface Me {
 
 /** The signed-in owner or manager, or undefined for anyone else (or no session). */
 export async function getMe(db: Db): Promise<Me | undefined> {
-  const { data: session } = await db.auth.getSession();
-  const userId = session.session?.user.id;
+  const userId = await sessionUserId(db);
   if (!userId) return undefined;
 
   const [{ data: profile, error }, { data: memberships, error: membershipError }] =

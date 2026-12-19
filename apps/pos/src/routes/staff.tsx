@@ -1,12 +1,4 @@
-import {
-  getMe,
-  listDevices,
-  listManagedOutlets,
-  listStaff,
-  revokeDevice,
-  type DeviceRow,
-  type StaffMember,
-} from '@repo/db';
+import { type DeviceRow, getMe, isSignedIn, listDevices, listManagedOutlets, listStaff, revokeDevice, type StaffMember } from '@repo/db';
 import {
   Avatar,
   Button,
@@ -36,8 +28,7 @@ import { StaffEditor } from '../staff/StaffEditor.tsx';
 export const Route = createFileRoute('/staff')({
   beforeLoad: async () => {
     if (loadDevice()) throw redirect({ to: '/' });
-    const { data } = await db.auth.getSession();
-    if (!data.session) throw redirect({ to: '/login' });
+    if (!(await isSignedIn(db))) throw redirect({ to: '/login' });
     await requireBackOffice();
   },
   component: StaffPage,

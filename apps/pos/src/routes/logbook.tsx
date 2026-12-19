@@ -1,12 +1,4 @@
-import {
-  fetchCashMovements,
-  fetchLogBook,
-  fetchOutletTimings,
-  listManagedOutlets,
-  type DayTimings,
-  type LogBookDay,
-  type LogBookShift,
-} from '@repo/db';
+import { type DayTimings, fetchCashMovements, fetchLogBook, fetchOutletTimings, isSignedIn, listManagedOutlets, type LogBookDay, type LogBookShift } from '@repo/db';
 import { closingText, openingText, reconcile, type CashMovement } from '@repo/pos-core';
 import { Button, cx, formatINR, Icon, Select, StatusPill } from '@repo/ui';
 import { useQuery } from '@tanstack/react-query';
@@ -24,8 +16,7 @@ import { loadDevice } from '../lib/device.ts';
 export const Route = createFileRoute('/logbook')({
   beforeLoad: async () => {
     if (loadDevice()) throw redirect({ to: '/' });
-    const { data } = await db.auth.getSession();
-    if (!data.session) throw redirect({ to: '/login' });
+    if (!(await isSignedIn(db))) throw redirect({ to: '/login' });
     await requireBackOffice();
   },
   component: LogBookPage,

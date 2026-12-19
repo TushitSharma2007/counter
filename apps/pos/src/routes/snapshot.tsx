@@ -1,4 +1,4 @@
-import { fetchBillingContext, fetchDailySnapshot, listManagedOutlets } from '@repo/db';
+import { fetchBillingContext, fetchDailySnapshot, isSignedIn, listManagedOutlets } from '@repo/db';
 import { businessDate } from '@repo/pos-core';
 import { Button, cx, formatINR, Icon, StatusPill, toast } from '@repo/ui';
 import { useQuery } from '@tanstack/react-query';
@@ -19,8 +19,7 @@ import { loadDevice } from '../lib/device.ts';
 export const Route = createFileRoute('/snapshot')({
   beforeLoad: async () => {
     if (loadDevice()) throw redirect({ to: '/' });
-    const { data } = await db.auth.getSession();
-    if (!data.session) throw redirect({ to: '/login' });
+    if (!(await isSignedIn(db))) throw redirect({ to: '/login' });
   },
   component: Snapshot,
 });

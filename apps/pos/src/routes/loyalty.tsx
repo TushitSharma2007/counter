@@ -1,5 +1,5 @@
 import { brand } from '@repo/config/brand';
-import { fetchLoyaltySetup, getMe, listManagedOutlets } from '@repo/db';
+import { fetchLoyaltySetup, getMe, isSignedIn, listManagedOutlets } from '@repo/db';
 import { ConsoleProvider, LoyaltyConsole } from '@repo/loyalty-console';
 import { Icon } from '@repo/ui';
 import { useQuery } from '@tanstack/react-query';
@@ -14,8 +14,7 @@ import { requireBackOffice } from '../lib/subscription.ts';
 export const Route = createFileRoute('/loyalty')({
   beforeLoad: async () => {
     if (loadDevice()) throw redirect({ to: '/' });
-    const { data } = await db.auth.getSession();
-    if (!data.session) throw redirect({ to: '/login' });
+    if (!(await isSignedIn(db))) throw redirect({ to: '/login' });
     await requireBackOffice();
   },
   component: LoyaltyPage,

@@ -1,4 +1,4 @@
-import { listManagedOutlets } from '@repo/db';
+import { isSignedIn, listManagedOutlets } from '@repo/db';
 import { useQuery } from '@tanstack/react-query';
 import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router';
 import { ReceiptText, Store } from 'lucide-react';
@@ -10,8 +10,7 @@ import { loadDevice } from '../lib/device.ts';
 export const Route = createFileRoute('/live/$outletId')({
   beforeLoad: async () => {
     if (loadDevice()) throw redirect({ to: '/kitchen' });
-    const { data } = await db.auth.getSession();
-    if (!data.session) throw redirect({ to: '/login' });
+    if (!(await isSignedIn(db))) throw redirect({ to: '/login' });
   },
   component: OwnerLive,
 });

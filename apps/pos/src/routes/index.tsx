@@ -1,3 +1,4 @@
+import { isSignedIn } from '@repo/db';
 import { createFileRoute, redirect } from '@tanstack/react-router';
 import { getActor } from '../lib/actor.ts';
 import { db } from '../lib/db.ts';
@@ -12,7 +13,6 @@ export const Route = createFileRoute('/')({
       // Each login gets its own screen: kitchen staff the live tickets, everyone else the counter.
       throw redirect({ to: !actor ? '/pin' : actor.role === 'kitchen' ? '/kitchen' : '/counter' });
     }
-    const { data } = await db.auth.getSession();
-    throw redirect({ to: data.session ? '/home' : '/login' });
+    throw redirect({ to: (await isSignedIn(db)) ? '/home' : '/login' });
   },
 });

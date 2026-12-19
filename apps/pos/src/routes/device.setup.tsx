@@ -1,4 +1,4 @@
-import { listManagedOutlets, registerDevice, signOut } from '@repo/db';
+import { isSignedIn, listManagedOutlets, registerDevice, signOut } from '@repo/db';
 import { Button, cx, Input } from '@repo/ui';
 import { useQuery } from '@tanstack/react-query';
 import { createFileRoute, Link, redirect, useNavigate } from '@tanstack/react-router';
@@ -9,8 +9,7 @@ import { forgetPersonal } from '../lib/personal.ts';
 
 export const Route = createFileRoute('/device/setup')({
   beforeLoad: async () => {
-    const { data } = await db.auth.getSession();
-    if (!data.session) throw redirect({ to: '/login' });
+    if (!(await isSignedIn(db))) throw redirect({ to: '/login' });
   },
   component: DeviceSetup,
 });

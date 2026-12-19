@@ -1,11 +1,4 @@
-import {
-  fetchBillingContext,
-  fetchReportExtras,
-  fetchSalesReport,
-  listManagedOutlets,
-  type ReportExtras,
-  type SalesReport,
-} from '@repo/db';
+import { fetchBillingContext, fetchReportExtras, fetchSalesReport, isSignedIn, listManagedOutlets, type ReportExtras, type SalesReport } from '@repo/db';
 import { businessDate } from '@repo/pos-core';
 import {
   Button,
@@ -43,8 +36,7 @@ import { tableSheet, type Column, type TableSpec } from '../reports/sheet.ts';
 export const Route = createFileRoute('/reports')({
   beforeLoad: async () => {
     if (loadDevice()) throw redirect({ to: '/' });
-    const { data } = await db.auth.getSession();
-    if (!data.session) throw redirect({ to: '/login' });
+    if (!(await isSignedIn(db))) throw redirect({ to: '/login' });
     await requireBackOffice();
   },
   component: ReportsPage,

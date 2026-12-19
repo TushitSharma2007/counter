@@ -1,4 +1,4 @@
-import { signOut } from '@repo/db';
+import { isSignedIn, signOut } from '@repo/db';
 import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router';
 import { getActor, setActor, useActor } from '../lib/actor.ts';
 import { db } from '../lib/db.ts';
@@ -13,8 +13,7 @@ export const Route = createFileRoute('/store')({
     const actor = getActor();
     if (!actor) throw redirect({ to: '/pin' });
     // The store works online: an expired session must PIN in again.
-    const { data } = await db.auth.getSession();
-    if (!data.session) {
+    if (!(await isSignedIn(db))) {
       setActor(undefined);
       throw redirect({ to: '/pin' });
     }

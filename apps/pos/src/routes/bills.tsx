@@ -1,11 +1,4 @@
-import {
-  fetchBillingContext,
-  fetchBills,
-  getMe,
-  listManagedOutlets,
-  voidBillFromPhone,
-  type ServerBill,
-} from '@repo/db';
+import { fetchBillingContext, fetchBills, getMe, isSignedIn, listManagedOutlets, type ServerBill, voidBillFromPhone } from '@repo/db';
 import { businessDate, channelLabel } from '@repo/pos-core';
 import {
   Button,
@@ -35,8 +28,7 @@ import { loadDevice } from '../lib/device.ts';
 export const Route = createFileRoute('/bills')({
   beforeLoad: async () => {
     if (loadDevice()) throw redirect({ to: '/' });
-    const { data } = await db.auth.getSession();
-    if (!data.session) throw redirect({ to: '/login' });
+    if (!(await isSignedIn(db))) throw redirect({ to: '/login' });
     await requireBackOffice();
   },
   component: BillsPage,

@@ -19,6 +19,7 @@ export {
   Roster,
   signInWithPassword,
   signOut,
+  isSignedIn,
   type ManagedOutlet,
   type Me,
   type PinLoginResult,
