@@ -27,6 +27,7 @@ export {
 } from './staff-auth.ts';
 export { GST_SLABS_BP, ItemInput, ModifierGroupInput } from './contracts/menu.ts';
 export {
+  bulkUpdateItems,
   fetchBillingContext,
   fetchItemOverrides,
   fetchItemVariants,
@@ -37,6 +38,7 @@ export {
   saveModifierGroup,
   setOutletOverride,
   type BillingContext,
+  type BulkItemChange,
   type FoodType,
   type Menu,
   type MenuCategory,

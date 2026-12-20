@@ -1823,6 +1823,9 @@ isOneToOne: false
 "approve_stock_order":
 { Args: { "p_approve": boolean,"p_order": string,"p_reason"?: string }; Returns: undefined
                            },
+"bulk_update_items":
+{ Args: { "p": Json,"p_ids": (string)[],"p_org": string }; Returns: number
+                           },
 "cancel_stock_order":
 { Args: { "p_order": string }; Returns: undefined
                            },

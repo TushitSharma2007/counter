@@ -1,5 +1,6 @@
 // The menu as billing and the menu editor see it, with each outlet's own prices and availability.
 import type { PlatformPrices, TableSpec } from '@repo/pos-core';
+import type { Json } from '@repo/types';
 import type { Db } from './client.ts';
 import { ItemInput, ModifierGroupInput } from './contracts/menu.ts';
 import { listDiscountPresets, listTables, type DiscountPreset } from './floor.ts';
@@ -232,6 +233,34 @@ export async function fetchOutletOverrides(db: Db, outletId: string): Promise<Ou
 export async function saveItem(db: Db, input: ItemInput): Promise<string> {
   const item = ItemInput.parse(input);
   const { data, error } = await db.rpc('save_item', { p: item });
+  if (error) throw error;
+  return data;
+}
+
+/** What a bulk change does to every picked item; leave out what stays. Prices in paise. */
+export interface BulkItemChange {
+  isActive?: boolean;
+  categoryId?: string;
+  taxRateBp?: number;
+  food?: FoodType;
+  /** Raise (or with a minus, lower) every price by this percentage, to whole rupees. */
+  pricePct?: number;
+  /** Raise (or lower) every price by this many paise. */
+  priceStepPaise?: number;
+}
+
+/** Changes many items at once (owners only); returns how many changed. */
+export async function bulkUpdateItems(
+  db: Db,
+  orgId: string,
+  itemIds: string[],
+  change: BulkItemChange,
+): Promise<number> {
+  const { data, error } = await db.rpc('bulk_update_items', {
+    p_org: orgId,
+    p_ids: itemIds,
+    p: change as unknown as Json,
+  });
   if (error) throw error;
   return data;
 }
