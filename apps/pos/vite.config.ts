@@ -43,7 +43,7 @@ export default defineConfig({
           },
         ],
       },
-      workbox: { navigateFallbackDenylist: [/^\/feedback/, /^\/ebill/] },
+      workbox: { navigateFallbackDenylist: [/^\/feedback/, /^\/ebill/, /^\/privacy/, /^\/terms/] },
       includeAssets: ['icon.svg', 'favicon-32.png', 'apple-touch-icon.png'],
     }),
     {
