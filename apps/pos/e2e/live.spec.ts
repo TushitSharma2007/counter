@@ -29,6 +29,7 @@ test('live outlets: status, lock an outlet (the counter stops), and every tab', 
     // The owner's own device at New Market can't bill.
     await page.goto('/home');
     await page
+      .getByRole('list', { name: 'Outlets' })
       .getByRole('link', { name: /New Market/ })
       .first()
       .click();

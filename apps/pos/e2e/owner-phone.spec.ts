@@ -11,12 +11,17 @@ test('the owner bills from their own phone at whichever outlet they are at', asy
 
   // Owners see every outlet.
   for (const name of ['Arera Colony', 'MP Nagar', 'New Market']) {
-    await expect(page.getByRole('link', { name: new RegExp(name) })).toBeVisible();
+    await expect(
+      page.getByRole('list', { name: 'Outlets' }).getByRole('link', { name: new RegExp(name) }),
+    ).toBeVisible();
   }
   await page.screenshot({ path: shot('owner-outlets', project) });
 
   // At Arera Colony: the same billing screen, as the owner, with this phone's own counter code.
-  await page.getByRole('link', { name: /Arera Colony/ }).click();
+  await page
+    .getByRole('list', { name: 'Outlets' })
+    .getByRole('link', { name: /Arera Colony/ })
+    .click();
   // A phone that only bills now and then keeps no cash drawer.
   await noDrawer(page);
   const banner = page.getByRole('banner');
@@ -33,12 +38,18 @@ test('the owner bills from their own phone at whichever outlet they are at', asy
   // Coming back to the same outlet keeps the same code.
   await page.getByRole('button', { name: 'Outlets' }).click();
   await expect(page.getByText('Last used')).toBeVisible();
-  await page.getByRole('link', { name: /Arera Colony/ }).click();
+  await page
+    .getByRole('list', { name: 'Outlets' })
+    .getByRole('link', { name: /Arera Colony/ })
+    .click();
   await expect(banner).toContainText(areraCode);
 
   // Walk over to MP Nagar: billing there too, with its own code at that outlet.
   await page.getByRole('button', { name: 'Outlets' }).click();
-  await page.getByRole('link', { name: /MP Nagar/ }).click();
+  await page
+    .getByRole('list', { name: 'Outlets' })
+    .getByRole('link', { name: /MP Nagar/ })
+    .click();
   await noDrawer(page);
   await expect(banner).toContainText(/MP Nagar · T\d+/);
 
@@ -52,7 +63,10 @@ test('an owner’s PC used as the counter keeps a cash drawer and closes the day
 }, info) => {
   test.skip(info.project.name !== 'desktop', 'the café’s counter PC');
   await ownerSignIn(page);
-  await page.getByRole('link', { name: /New Market/ }).click();
+  await page
+    .getByRole('list', { name: 'Outlets' })
+    .getByRole('link', { name: /New Market/ })
+    .click();
   const start = page.getByRole('heading', { name: 'Start the day' });
   const outlets = page.getByRole('button', { name: 'Outlets' });
   await expect(start.or(outlets).first()).toBeVisible();

@@ -1,4 +1,20 @@
-import { type Activity, type ClosingDay, fetchActivity, fetchClosingTracker, fetchLiveOrders, fetchOutletStatus, getMe, isSignedIn, listAwaitingApproval, listManagedOutlets, listSoldOut, type OutletNow, setOutletLock, setOutletOverride, watchBills } from '@repo/db';
+import {
+  type Activity,
+  type ClosingDay,
+  fetchActivity,
+  fetchClosingTracker,
+  fetchLiveOrders,
+  fetchOutletStatus,
+  getMe,
+  isSignedIn,
+  listAwaitingApproval,
+  listManagedOutlets,
+  listSoldOut,
+  type OutletNow,
+  setOutletLock,
+  setOutletOverride,
+  watchBills,
+} from '@repo/db';
 import {
   Button,
   cx,
@@ -29,6 +45,8 @@ import { db } from '../lib/db.ts';
 import { loadDevice } from '../lib/device.ts';
 import { ago } from '../lib/time.ts';
 import { formatQty } from '../lib/units.ts';
+import { OutletState } from '../components/OutletState.tsx';
+import { clockLabel } from '../lib/clock.ts';
 
 const TABS = ['status', 'orders', 'soldout', 'closing', 'approvals', 'activity'] as const;
 type Tab = (typeof TABS)[number];
@@ -58,64 +76,8 @@ const dayFmt = new Intl.DateTimeFormat('en-IN', {
 });
 const at = (iso: string) => time.format(new Date(iso));
 
-/** Minutes past midnight in India. */
-function istMinutes(iso: string): number {
-  const [h, m] = new Intl.DateTimeFormat('en-GB', {
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-    timeZone: 'Asia/Kolkata',
-  })
-    .format(new Date(iso))
-    .split(':')
-    .map(Number);
-  return (h ?? 0) * 60 + (m ?? 0);
-}
-const clockMinutes = (hhmm: string) => {
-  const [h, m] = hhmm.split(':').map(Number);
-  return (h ?? 0) * 60 + (m ?? 0);
-};
-const clockLabel = (hhmm: string) => {
-  const mins = clockMinutes(hhmm);
-  const d = new Date(Date.UTC(2000, 0, 1, Math.floor(mins / 60), mins % 60));
-  return new Intl.DateTimeFormat('en-IN', {
-    hour: 'numeric',
-    minute: '2-digit',
-    timeZone: 'UTC',
-  }).format(d);
-};
 const problem = (e: unknown) =>
   e instanceof Error ? e.message : 'Couldn’t save. Check your connection.';
-
-function OutletState({ o }: { o: OutletNow }) {
-  if (o.lockedAt)
-    return (
-      <StatusPill tone="danger" className="!h-7">
-        Locked
-      </StatusPill>
-    );
-  if (o.openDrawers > 0 && o.openedAt) {
-    const late = o.opensAt !== null ? istMinutes(o.openedAt) - clockMinutes(o.opensAt) : 0;
-    return (
-      <StatusPill tone="success" className="!h-7">
-        Open since {at(o.openedAt)}
-        {late > 0 ? `, ${String(late)} min late` : ''}
-      </StatusPill>
-    );
-  }
-  if (o.closedAt)
-    return (
-      <StatusPill tone="neutral" className="!h-7">
-        Closed at {at(o.closedAt)}
-      </StatusPill>
-    );
-  const due = o.opensAt !== null && istMinutes(new Date().toISOString()) > clockMinutes(o.opensAt);
-  return (
-    <StatusPill tone={due ? 'warning' : 'neutral'} className="!h-7">
-      {due && o.opensAt ? `Not open yet (opens ${clockLabel(o.opensAt)})` : 'Not open yet'}
-    </StatusPill>
-  );
-}
 
 function LockDialog({
   outlet,

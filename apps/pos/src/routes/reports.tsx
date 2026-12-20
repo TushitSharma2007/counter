@@ -1,20 +1,18 @@
-import { fetchBillingContext, fetchReportExtras, fetchSalesReport, isSignedIn, listManagedOutlets, type ReportExtras, type SalesReport } from '@repo/db';
-import { businessDate } from '@repo/pos-core';
 import {
-  Button,
-  formatINR,
-  Icon,
-  Input,
-  Segmented,
-  Select,
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from '@repo/ui';
+  fetchBillingContext,
+  fetchReportExtras,
+  fetchSalesReport,
+  isSignedIn,
+  listManagedOutlets,
+  type ReportExtras,
+  type SalesReport,
+} from '@repo/db';
+import { businessDate } from '@repo/pos-core';
+import { Button, formatINR, Icon, Input, Segmented, Select } from '@repo/ui';
 import { useQuery } from '@tanstack/react-query';
-import { createFileRoute, Link, redirect } from '@tanstack/react-router';
-import { ArrowLeft, FileSpreadsheet, Printer } from 'lucide-react';
+import { createFileRoute, Link, redirect, useNavigate } from '@tanstack/react-router';
+import { ArrowLeft, ChevronRight, FileSpreadsheet, Printer } from 'lucide-react';
+import { z } from 'zod';
 import { useState, type ReactNode } from 'react';
 import { usePrint } from '../billing/print.ts';
 import { typeLabel } from '../kitchen/labels.ts';
@@ -27,6 +25,8 @@ import { downloadXlsx } from '../lib/xlsx.ts';
 import { executiveReport, executiveSheet } from '../reports/executive.ts';
 import { ExecutiveSummary } from '../reports/ExecutiveSummary.tsx';
 import { ReportTable } from '../reports/ReportTable.tsx';
+import { ALL_REPORTS, REPORT_KEYS, reportTitle, type ReportKey } from '../reports/catalog.ts';
+import { ReportsHub } from '../reports/Hub.tsx';
 import { tableSheet, type Column, type TableSpec } from '../reports/sheet.ts';
 
 // Reports (CLAUDE.md §5 item 9, docs/PARITY_PLAN.md §6): a one-page summary, then sales by day,
@@ -39,6 +39,7 @@ export const Route = createFileRoute('/reports')({
     if (!(await isSignedIn(db))) throw redirect({ to: '/login' });
     await requireBackOffice();
   },
+  validateSearch: z.object({ r: z.enum(REPORT_KEYS).optional().catch(undefined) }),
   component: ReportsPage,
 });
 
@@ -88,6 +89,8 @@ function columnsFor<T>() {
 type Columns<T> = ReturnType<typeof columnsFor<T>>;
 
 function ReportsPage() {
+  const { r: reportKey } = Route.useSearch();
+  const navigate = useNavigate();
   const outlets = useQuery({
     queryKey: ['managed-outlets'],
     queryFn: () => listManagedOutlets(db),
@@ -109,7 +112,7 @@ function ReportsPage() {
     to: range.to,
     ...(outletId ? { outletId } : {}),
   };
-  const ready = Boolean(first?.orgId) && range.from <= range.to;
+  const ready = Boolean(first?.orgId) && range.from <= range.to && reportKey !== undefined;
 
   const report = useQuery({
     queryKey: ['sales-report', first?.orgId, range.from, range.to, outletId],
@@ -151,78 +154,112 @@ function ReportsPage() {
           <Icon icon={ArrowLeft} size={18} />
           My outlets
         </Link>
-        <span className="ml-2 font-display text-lg font-semibold">Reports</span>
+        {reportKey ? (
+          <nav aria-label="Breadcrumb" className="ml-2 flex min-w-0 items-center gap-1">
+            <Link
+              to="/reports"
+              className="flex h-11 items-center rounded-md px-1 font-display text-lg font-semibold text-canvas/70 active:bg-canvas/10"
+            >
+              Reports
+            </Link>
+            <Icon icon={ChevronRight} size={16} className="shrink-0 text-canvas/50" />
+            <span className="truncate font-display text-lg font-semibold">
+              {reportTitle(reportKey)}
+            </span>
+          </nav>
+        ) : (
+          <span className="ml-2 font-display text-lg font-semibold">Reports</span>
+        )}
       </header>
 
-      <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-5">
-        <div className="flex flex-col gap-3">
-          <div className="grid gap-3 md:grid-cols-[16rem_1fr]">
-            <Select
-              label="Outlet"
-              hideLabel
-              value={outletId}
-              options={[
-                { value: '', label: 'All outlets' },
-                ...(outlets.data ?? []).map((o) => ({ value: o.id, label: o.name })),
-              ]}
-              onChange={(e) => {
-                setOutletId(e.target.value);
-              }}
-            />
-            <div className="overflow-x-auto">
-              <Segmented
-                label="Dates"
-                value={rangeKey}
-                options={RANGES}
-                onChange={(key) => {
-                  if (key === 'custom') setCustom(range);
-                  setRangeKey(key);
+      {!reportKey ? (
+        <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-5">
+          <ReportsHub />
+        </main>
+      ) : (
+        <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-5">
+          <div className="flex flex-col gap-3">
+            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-[16rem_16rem_1fr]">
+              <Select
+                label="Report"
+                hideLabel
+                value={reportKey}
+                options={ALL_REPORTS.filter((x) => x.key).map((x) => ({
+                  value: x.key ?? '',
+                  label: x.title,
+                }))}
+                onChange={(e) => {
+                  void navigate({ to: '/reports', search: { r: e.target.value as ReportKey } });
                 }}
-                className="min-w-[36rem]"
               />
+              <Select
+                label="Outlet"
+                hideLabel
+                value={outletId}
+                options={[
+                  { value: '', label: 'All outlets' },
+                  ...(outlets.data ?? []).map((o) => ({ value: o.id, label: o.name })),
+                ]}
+                onChange={(e) => {
+                  setOutletId(e.target.value);
+                }}
+              />
+              <div className="overflow-x-auto md:col-span-2 xl:col-span-1">
+                <Segmented
+                  label="Dates"
+                  value={rangeKey}
+                  options={RANGES}
+                  onChange={(key) => {
+                    if (key === 'custom') setCustom(range);
+                    setRangeKey(key);
+                  }}
+                  className="min-w-[36rem]"
+                />
+              </div>
             </div>
+            {rangeKey === 'custom' ? (
+              <div className="grid max-w-md grid-cols-2 gap-3">
+                <Input
+                  label="From"
+                  type="date"
+                  value={custom.from}
+                  max={today}
+                  onChange={(e) => {
+                    if (e.target.value) setCustom({ ...custom, from: e.target.value });
+                  }}
+                />
+                <Input
+                  label="To"
+                  type="date"
+                  value={custom.to}
+                  max={today}
+                  {...(custom.from > custom.to ? { error: 'Ends before it starts' } : {})}
+                  onChange={(e) => {
+                    if (e.target.value) setCustom({ ...custom, to: e.target.value });
+                  }}
+                />
+              </div>
+            ) : null}
+            <p className="text-ink-2">{heading[1]}</p>
           </div>
-          {rangeKey === 'custom' ? (
-            <div className="grid max-w-md grid-cols-2 gap-3">
-              <Input
-                label="From"
-                type="date"
-                value={custom.from}
-                max={today}
-                onChange={(e) => {
-                  if (e.target.value) setCustom({ ...custom, from: e.target.value });
-                }}
-              />
-              <Input
-                label="To"
-                type="date"
-                value={custom.to}
-                max={today}
-                {...(custom.from > custom.to ? { error: 'Ends before it starts' } : {})}
-                onChange={(e) => {
-                  if (e.target.value) setCustom({ ...custom, to: e.target.value });
-                }}
-              />
-            </div>
-          ) : null}
-          <p className="text-ink-2">{heading[1]}</p>
-        </div>
 
-        {report.isPending && ready ? <p className="text-ink-2">Adding it up…</p> : null}
-        {report.isError || extras.isError ? (
-          <p className="text-danger">Couldn&rsquo;t load the report. Check your connection.</p>
-        ) : null}
-        {report.data ? (
-          <Report
-            r={report.data}
-            x={extras.data}
-            heading={heading}
-            range={`${range.from}-to-${range.to}`}
-            printPage={printPage}
-            multiOutlet={!outletId}
-          />
-        ) : null}
-      </main>
+          {report.isPending && ready ? <p className="text-ink-2">Adding it up…</p> : null}
+          {report.isError || extras.isError ? (
+            <p className="text-danger">Couldn&rsquo;t load the report. Check your connection.</p>
+          ) : null}
+          {report.data ? (
+            <Report
+              r={report.data}
+              x={extras.data}
+              heading={heading}
+              range={`${range.from}-to-${range.to}`}
+              printPage={printPage}
+              multiOutlet={!outletId}
+              only={reportKey}
+            />
+          ) : null}
+        </main>
+      )}
       {portal}
     </div>
   );
@@ -243,7 +280,9 @@ function Report({
   range,
   printPage,
   multiOutlet,
+  only,
 }: {
+  only: ReportKey;
   r: SalesReport;
   x: ReportExtras | undefined;
   heading: string[];
@@ -570,22 +609,9 @@ function Report({
           Whole report in Excel
         </Button>
       </div>
-      <Tabs defaultValue="summary" className="flex flex-col gap-4">
-        <div className="overflow-x-auto">
-          <TabsList>
-            {tabs.map((t) => (
-              <TabsTrigger key={t.key} value={t.key}>
-                {t.label}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </div>
-        {tabs.map((t) => (
-          <TabsContent key={t.key} value={t.key}>
-            {t.node}
-          </TabsContent>
-        ))}
-      </Tabs>
+      {tabs.find((t) => t.key === only)?.node ?? (
+        <p className="text-ink-2">Pick All outlets above to compare outlets with each other.</p>
+      )}
     </>
   );
 }

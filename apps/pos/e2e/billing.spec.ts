@@ -104,8 +104,12 @@ test('the X on an item card takes every one of that item off the bill', async ({
   await page.screenshot({ path: shot('billing-remove-all-before', project) });
 
   await page.getByRole('button', { name: 'Remove all Veg Puff from the bill' }).click();
-  await expect(page.getByRole('button', { name: 'Remove all Veg Puff from the bill' })).toBeHidden();
-  await expect(page.getByRole('button', { name: 'Remove all Masala Chai from the bill' })).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Remove all Veg Puff from the bill' }),
+  ).toBeHidden();
+  await expect(
+    page.getByRole('button', { name: 'Remove all Masala Chai from the bill' }),
+  ).toBeVisible();
 
   if (isPhone(project)) await page.getByRole('button', { name: /View bill/ }).click();
   const bill = page.getByRole('complementary', { name: 'Bill' }).last();
@@ -125,7 +129,10 @@ test('with no change to hand back, Bill paid closes by itself; a tap on it keeps
   if (isPhone(project)) await page.getByRole('button', { name: /View bill/ }).click();
   const bill = page.getByRole('complementary', { name: 'Bill' }).last();
   await bill.getByRole('button', { name: 'Pay ₹49' }).click();
-  await page.getByRole('dialog', { name: 'Take payment' }).getByRole('button', { name: 'Bill paid' }).click();
+  await page
+    .getByRole('dialog', { name: 'Take payment' })
+    .getByRole('button', { name: 'Bill paid' })
+    .click();
   const paid = page.getByRole('dialog', { name: 'Bill paid' });
   await expect(paid.getByRole('button', { name: 'New bill' })).toContainText(/\(\d\)/);
   await expect(paid.getByRole('switch', { name: 'Print every bill when paid' })).toBeVisible();
@@ -135,7 +142,10 @@ test('with no change to hand back, Bill paid closes by itself; a tap on it keeps
   await add(page, project, 'Masala Chai');
   if (isPhone(project)) await page.getByRole('button', { name: /View bill/ }).click();
   await bill.getByRole('button', { name: 'Pay ₹49' }).click();
-  await page.getByRole('dialog', { name: 'Take payment' }).getByRole('button', { name: 'Bill paid' }).click();
+  await page
+    .getByRole('dialog', { name: 'Take payment' })
+    .getByRole('button', { name: 'Bill paid' })
+    .click();
   await paid.getByRole('radio', { name: '58 mm' }).click();
   await page.waitForTimeout(7_500);
   await expect(paid).toBeVisible();

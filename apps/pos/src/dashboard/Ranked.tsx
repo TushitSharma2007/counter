@@ -5,15 +5,18 @@ export function Ranked({
   title,
   rows,
   empty,
+  hideTitle,
 }: {
   title: string;
+  /** The section is still named for screen readers; the heading is drawn by the caller. */
+  hideTitle?: boolean;
   rows: { key: string; label: ReactNode; detail?: ReactNode; value: string; weight: number }[];
   empty: string;
 }) {
   const max = Math.max(1, ...rows.map((r) => r.weight));
   return (
     <section aria-label={title} className="flex flex-col">
-      <h2 className="mb-1 font-semibold">{title}</h2>
+      {hideTitle ? null : <h2 className="mb-1 font-semibold">{title}</h2>}
       {rows.length === 0 ? <p className="py-3 text-sm text-ink-2">{empty}</p> : null}
       <ol>
         {rows.map((r) => (

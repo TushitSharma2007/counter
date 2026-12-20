@@ -1,6 +1,6 @@
 // Today's numbers, kept live: the database adds them up, and a Realtime listener asks again a
 // moment after a bill is saved or voided anywhere in the business.
-import { fetchSalesSummary, fetchSalesTargets, watchBills } from '@repo/db';
+import { fetchDashboardRange, fetchSalesSummary, fetchSalesTargets, watchBills } from '@repo/db';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { db } from '../lib/db.ts';
@@ -43,5 +43,20 @@ export function useTargets(orgId: string | undefined, day: string) {
     enabled: Boolean(orgId),
     queryFn: () => fetchSalesTargets(db, orgId ?? '', day),
     refetchInterval: 60_000,
+  });
+}
+
+/**
+ * The dashboard over a run of days. Under the 'sales-summary' key, so the bill listener that
+ * `useLiveSummary` keeps open refreshes it too.
+ */
+export function useRange(orgId: string | undefined, from: string, to: string, outletId?: string) {
+  return useQuery({
+    queryKey: ['sales-summary', orgId, 'range', from, to, outletId ?? 'all'],
+    enabled: Boolean(orgId),
+    queryFn: () =>
+      fetchDashboardRange(db, { orgId: orgId ?? '', from, to, ...(outletId ? { outletId } : {}) }),
+    refetchInterval: 60_000,
+    placeholderData: (previous) => previous,
   });
 }

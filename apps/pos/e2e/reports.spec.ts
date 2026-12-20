@@ -11,6 +11,17 @@ test('the owner reads reports by day, item and GST, and downloads a CSV', async 
   await ownerSignIn(page);
   await page.getByRole('link', { name: /^Reports/ }).click();
   await expect(page).toHaveURL(/\/reports$/);
+  // The hub: every report in groups; a star keeps one at the top.
+  await page.getByRole('button', { name: 'Star GST' }).click();
+  await expect(
+    page.getByRole('region', { name: 'Favourites' }).getByRole('link', { name: /^GST/ }),
+  ).toBeVisible();
+  await page.screenshot({ path: shot('reports-hub', info.project.name), fullPage: true });
+  await page.getByRole('button', { name: 'Unstar GST' }).first().click();
+  await page
+    .getByRole('region', { name: 'Sales' })
+    .getByRole('link', { name: /^Summary/ })
+    .click();
 
   await page.getByRole('radio', { name: 'Today' }).click();
   const figures = page.getByRole('main');
@@ -19,24 +30,26 @@ test('the owner reads reports by day, item and GST, and downloads a CSV', async 
 
   // The one-page summary opens first.
   const summary = page.getByRole('region', { name: 'Summary' });
-  await expect(summary.getByRole('region', { name: 'Sales', exact: true })).toContainText('Average bill');
+  await expect(summary.getByRole('region', { name: 'Sales', exact: true })).toContainText(
+    'Average bill',
+  );
   await expect(summary.getByRole('region', { name: 'How bills were paid' })).toContainText('Cash');
   await expect(summary.getByRole('region', { name: 'Expenses' })).toBeVisible();
   await page.screenshot({ path: shot('reports-summary', info.project.name), fullPage: true });
 
-  await page.getByRole('tab', { name: 'By day' }).click();
+  await page.getByLabel('Report', { exact: true }).selectOption({ label: 'Sales by day' });
   const days = page.getByRole('table', { name: 'Sales by day' });
   await expect(days).toBeVisible();
   await expect(days).toContainText('Total');
   await page.screenshot({ path: shot('reports', info.project.name), fullPage: true });
 
-  await page.getByRole('tab', { name: 'Items' }).click();
+  await page.getByLabel('Report', { exact: true }).selectOption({ label: 'Items' });
   await expect(page.getByRole('table', { name: 'Sales by item' })).toContainText('Net sales');
 
-  await page.getByRole('tab', { name: 'GST' }).click();
+  await page.getByLabel('Report', { exact: true }).selectOption({ label: 'GST' });
   await expect(page.getByRole('table', { name: 'GST by rate' })).toContainText('%');
 
-  await page.getByRole('tab', { name: 'Items' }).click();
+  await page.getByLabel('Report', { exact: true }).selectOption({ label: 'Items' });
   const [download] = await Promise.all([
     page.waitForEvent('download'),
     page
@@ -56,14 +69,15 @@ test('reports download as Excel: one table, or the whole report', async ({ page 
   test.skip(info.project.name !== 'desktop', 'downloads: one run on a laptop');
   await ownerSignIn(page);
   await page.getByRole('link', { name: /^Reports/ }).click();
+  await page.getByRole('link', { name: /^Summary/ }).click();
   await page.getByRole('radio', { name: 'Today' }).click();
 
-  await page.getByRole('tab', { name: 'Counters' }).click();
+  await page.getByLabel('Report', { exact: true }).selectOption({ label: 'Counters' });
   await expect(page.getByRole('table', { name: 'Sales by counter' })).toContainText('Arera Colony');
-  await page.getByRole('tab', { name: 'Order types' }).click();
+  await page.getByLabel('Report', { exact: true }).selectOption({ label: 'Order types' });
   await expect(page.getByRole('table', { name: 'Sales by order type' })).toBeVisible();
 
-  await page.getByRole('tab', { name: 'Items' }).click();
+  await page.getByLabel('Report', { exact: true }).selectOption({ label: 'Items' });
   const [one] = await Promise.all([
     page.waitForEvent('download'),
     page

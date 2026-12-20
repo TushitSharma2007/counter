@@ -1865,6 +1865,9 @@ isOneToOne: false
 "daily_summary":
 { Args: { "p_day": string,"p_org": string }; Returns: Json
                            },
+"dashboard_range":
+{ Args: { "p_from": string,"p_org": string,"p_outlet"?: string,"p_to": string }; Returns: Json
+                           },
 "device_last_bill_seq":
 { Args: { "p_device_id": string,"p_financial_year": string,"p_secret"?: string }; Returns: number
                            },

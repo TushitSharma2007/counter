@@ -35,7 +35,10 @@ test('one login on two computers never shares bill numbers, and a refused ticket
   const other = await (await browser.newContext({ viewport: page.viewportSize() })).newPage();
   for (const p of [page, other]) {
     await ownerSignIn(p);
-    await p.getByRole('link', { name: /Arera Colony/ }).click();
+    await p
+      .getByRole('list', { name: 'Outlets' })
+      .getByRole('link', { name: /Arera Colony/ })
+      .click();
     await noDrawer(p);
   }
   const [mine, theirs] = [await code(page), await code(other)];

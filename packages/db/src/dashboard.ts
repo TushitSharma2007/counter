@@ -38,6 +38,43 @@ export async function fetchSalesSummary(
   return data as unknown as SalesSummary;
 }
 
+export interface DashboardRange {
+  from: string;
+  to: string;
+  salesPaise: number;
+  bills: number;
+  taxPaise: number;
+  discountPaise: number;
+  voids: number;
+  voidPaise: number;
+  /** The run of days of the same length just before `from`. */
+  prevSalesPaise: number;
+  prevBills: number;
+  payments: { cash: number; upi: number; card: number; online: number; due: number; advance: number };
+  /** Order type, or `zomato` / `swiggy` for their orders. */
+  byType: { type: string; bills: number; salesPaise: number }[];
+  /** Every day from `from` (or 13 days before `to`, if that is earlier) to `to`. */
+  byDay: { day: string; salesPaise: number; bills: number }[];
+  topItems: { name: string; qty: number; salesPaise: number }[];
+  lowItems: { name: string; qty: number; salesPaise: number }[];
+  expensesPaise: number;
+  outlets: SalesSummary['outlets'];
+}
+
+export async function fetchDashboardRange(
+  db: Db,
+  { orgId, from, to, outletId }: { orgId: string; from: string; to: string; outletId?: string },
+): Promise<DashboardRange> {
+  const { data, error } = await db.rpc('dashboard_range', {
+    p_org: orgId,
+    p_from: from,
+    p_to: to,
+    ...(outletId ? { p_outlet: outletId } : {}),
+  });
+  if (error) throw error;
+  return data as unknown as DashboardRange;
+}
+
 /**
  * Calls `onChange` when a bill at this business is saved or voided (for outlets the reader can
  * see). One channel per open dashboard; returns the function that closes it.

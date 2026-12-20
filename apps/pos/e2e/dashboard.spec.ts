@@ -20,9 +20,9 @@ test('the owner watches a bill land on the dashboard without refreshing', async 
   await ownerSignIn(phone);
   await phone.getByRole('link', { name: /^All outlets/ }).click();
   await expect(phone).toHaveURL(/\/dashboard$/);
-  const sales = phone.getByRole('region', { name: 'Sales', exact: true });
-  await expect(sales).toContainText(/Sales today/);
-  const before = rupees(await sales.locator('p').nth(1).textContent());
+  const sales = phone.getByRole('group', { name: 'Gross sales' });
+  await expect(sales).toBeVisible();
+  const before = rupees(await sales.locator('span').nth(1).textContent());
 
   // The week's target: ₹70,000 at Arera Colony, so ₹10,000 a day.
   const target = phone.getByRole('region', { name: 'Sales target' });
@@ -73,9 +73,11 @@ test('the owner watches a bill land on the dashboard without refreshing', async 
 
   // The phone ticks up by ₹49 on its own: Realtime, no reload.
   await expect
-    .poll(async () => rupees(await sales.locator('p').nth(1).textContent()), { timeout: 30_000 })
+    .poll(async () => rupees(await sales.locator('span').nth(1).textContent()), { timeout: 30_000 })
     .toBe(before + 49);
-  await expect(phone.getByRole('region', { name: 'Top items' })).toContainText('Masala Chai');
+  await expect(phone.getByRole('region', { name: 'Best selling items' })).toContainText(
+    'Masala Chai',
+  );
   await expect(phone.getByRole('region', { name: 'Outlets' })).toContainText('Arera Colony');
   await phone.screenshot({ path: shot('dashboard', 'phone'), fullPage: true });
 

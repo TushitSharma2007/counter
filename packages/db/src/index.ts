@@ -142,8 +142,10 @@ export {
 export type { Subscription, SubscriptionState } from './contracts/hq.ts';
 export {
   fetchDailySnapshot,
+  fetchDashboardRange,
   fetchSalesSummary,
   watchBills,
+  type DashboardRange,
   type SalesSummary,
   type SnapshotDay,
   type SnapshotOutlet,
