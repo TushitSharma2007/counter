@@ -384,7 +384,13 @@ export async function listMovements(
 
 export async function listPurchases(
   db: Db,
-  { orgId, outletId, limit = 100 }: { orgId: string; outletId?: string; limit?: number },
+  {
+    orgId,
+    outletId,
+    from,
+    to,
+    limit = 100,
+  }: { orgId: string; outletId?: string; from?: string; to?: string; limit?: number },
 ): Promise<Purchase[]> {
   let query = db
     .from('purchases')
@@ -394,6 +400,8 @@ export async function listPurchases(
     .order('created_at', { ascending: false })
     .limit(limit);
   if (outletId) query = query.eq('outlet_id', outletId);
+  if (from) query = query.gte('purchased_on', from);
+  if (to) query = query.lte('purchased_on', to);
   const { data, error } = await query;
   if (error) throw error;
   return data.map((p) => ({
@@ -507,4 +515,18 @@ export async function fetchStockReport(
   });
   if (error) throw error;
   return z.array(StockReportRowSchema).parse(data);
+}
+
+/** The business days in [from, to] (up to 62) on which stock was counted at an outlet. */
+export async function fetchCountDays(
+  db: Db,
+  { outletId, from, to }: { outletId: string; from: string; to: string },
+): Promise<string[]> {
+  const { data, error } = await db.rpc('stock_count_days', {
+    p_outlet: outletId,
+    p_from: from,
+    p_to: to,
+  });
+  if (error) throw error;
+  return z.array(z.string()).parse(data);
 }

@@ -2137,6 +2137,9 @@ isOneToOne: false
               "accounts_spreadsheet_id": string,"customer_code": string,"folder_id": string,"org_id": string,"org_name": string,"outlet_code": string,"outlet_id": string,"outlet_name": string,"owner_emails": (string)[],"shared_with": (string)[],"spreadsheet_id": string
             }[]
                            },
+"stock_count_days":
+{ Args: { "p_from": string,"p_outlet": string,"p_to": string }; Returns: (string)[]
+                           },
 "stock_needs":
 { Args: { "p_outlet": string }; Returns: Json
                            },

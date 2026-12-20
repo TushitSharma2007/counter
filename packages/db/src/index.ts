@@ -173,6 +173,7 @@ export {
   fetchItemProfit,
   fetchStock,
   fetchStockReport,
+  fetchCountDays,
   listMaterials,
   listMovements,
   listPurchases,

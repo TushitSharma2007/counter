@@ -6,6 +6,7 @@ import {
   formatINR,
   Icon,
   Input,
+  Segmented,
   Select,
   StatusPill,
   Table,
@@ -21,7 +22,7 @@ import {
   toast,
 } from '@repo/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { createFileRoute, Link, redirect, useSearch } from '@tanstack/react-router';
+import { createFileRoute, Link, redirect, useNavigate, useSearch } from '@tanstack/react-router';
 import {
   ArrowLeft,
   Lock,
@@ -37,6 +38,7 @@ import { useState } from 'react';
 import { CostingTable } from '../inventory/CostingTable.tsx';
 import { OrderDialog } from '../inventory/OrderDialog.tsx';
 import { OrdersTab } from '../inventory/OrdersTab.tsx';
+import { OverviewTab } from '../inventory/OverviewTab.tsx';
 import { PreparationTab } from '../inventory/PreparationTab.tsx';
 import { ProductionDialog } from '../inventory/ProductionDialog.tsx';
 import { ProfitTab } from '../inventory/ProfitTab.tsx';
@@ -47,16 +49,20 @@ import { StockReportTab } from '../inventory/StockReportTab.tsx';
 import { downloadCsv } from '../lib/csv.ts';
 import { db } from '../lib/db.ts';
 import { loadDevice } from '../lib/device.ts';
+import { presetRange } from '../lib/range.ts';
 import { requireBackOffice } from '../lib/subscription.ts';
 import { ago } from '../lib/time.ts';
-import { costLabel, formatQty, toBig } from '../lib/units.ts';
+import { costLabel, formatQty, fromBig, toBig } from '../lib/units.ts';
 
 // Inventory (CLAUDE.md §5 item 7). PC first. Owners set up materials and recipes; owners and
 // managers buy, count, waste and move stock at their outlets.
 export const Route = createFileRoute('/inventory')({
   // ?outlet= opens on that outlet or the store (Home's Central store row).
-  validateSearch: (search: Record<string, unknown>): { outlet?: string } =>
-    typeof search.outlet === 'string' ? { outlet: search.outlet } : {},
+  // ?tab= keeps the open tab through a reload.
+  validateSearch: (search: Record<string, unknown>): { outlet?: string; tab?: string } => ({
+    ...(typeof search.outlet === 'string' ? { outlet: search.outlet } : {}),
+    ...(typeof search.tab === 'string' ? { tab: search.tab } : {}),
+  }),
   beforeLoad: async () => {
     if (loadDevice()) throw redirect({ to: '/' });
     if (!(await isSignedIn(db))) throw redirect({ to: '/login' });
@@ -128,7 +134,8 @@ export function InventoryPage({
   const first = storeTablet || central ? store : outlets.data?.[0];
   const orgId = first?.orgId ?? '';
   const isOwner = me.data?.role === 'owner';
-  const search: { outlet?: string } = useSearch({ strict: false });
+  const search: { outlet?: string; tab?: string } = useSearch({ strict: false });
+  const navigate = useNavigate();
   const [outletId, setOutletId] = useState(search.outlet ?? '');
   const outlet = outletId !== '' ? outletId : (first?.id ?? '');
   const context = useQuery({
@@ -173,10 +180,17 @@ export function InventoryPage({
     enabled: orgId !== '' && outlet !== '',
     queryFn: () => listMovements(db, { orgId, outletId: outlet }),
   });
+  const [buyRange, setBuyRange] = useState<'week' | 'month' | 'lastMonth' | 'latest'>('month');
+  const buyDays = buyRange === 'latest' ? undefined : presetRange(buyRange, today);
   const purchases = useQuery({
-    queryKey: ['purchases', orgId, outlet],
+    queryKey: ['purchases', orgId, outlet, buyDays?.from, buyDays?.to],
     enabled: orgId !== '' && outlet !== '',
-    queryFn: () => listPurchases(db, { orgId, outletId: outlet }),
+    queryFn: () =>
+      listPurchases(db, {
+        orgId,
+        outletId: outlet,
+        ...(buyDays ? { from: buyDays.from, to: buyDays.to, limit: 500 } : {}),
+      }),
   });
   const orders = useQuery({
     queryKey: ['stock-orders', orgId, outlet],
@@ -214,6 +228,26 @@ export function InventoryPage({
   const [find, setFind] = useState('');
   const [category, setCategory] = useState('');
   const atStore = places.find((o) => o.id === outlet)?.isStore === true;
+  const [tab, setTabState] = useState(
+    search.tab ?? (central || storeTablet ? 'prep' : 'overview'),
+  );
+  const setTab = (next: string) => {
+    setTabState(next);
+    // Only the Inventory page itself keeps the tab in its address.
+    if (!central && !storeTablet && !recipesOnly)
+      void navigate({ to: '/inventory', search: (prev) => ({ ...prev, tab: next }), replace: true });
+  };
+  // Preparation is only at the store; another outlet opens on the overview instead.
+  const shownTab = tab === 'prep' && !atStore ? 'overview' : tab;
+  const [stockFind, setStockFind] = useState('');
+  const [stockShow, setStockShow] = useState<'all' | 'low' | 'out'>('all');
+  const [buyVendor, setBuyVendor] = useState('');
+  const [buyFind, setBuyFind] = useState('');
+  const bought = (purchases.data ?? []).filter(
+    (p) =>
+      (buyVendor === '' || p.vendorName === buyVendor) &&
+      (p.invoiceRef ?? '').toLowerCase().includes(buyFind.trim().toLowerCase()),
+  );
 
   const here = (stock.data ?? []).filter((s) => s.outletId === outlet);
   const low = here.filter((s) => s.isLow && s.lowStockAt > 0);
@@ -414,14 +448,11 @@ export function InventoryPage({
             </div>
           </div>
 
-          <Tabs
-            key={central || storeTablet ? 'store' : 'outlet'}
-            defaultValue={central || storeTablet ? 'prep' : 'stock'}
-            className="flex flex-col gap-4"
-          >
+          <Tabs value={shownTab} onValueChange={setTab} className="flex flex-col gap-4">
             <div className="overflow-x-auto">
               <TabsList>
                 {atStore ? <TabsTrigger value="prep">Preparation</TabsTrigger> : null}
+                <TabsTrigger value="overview">Overview</TabsTrigger>
                 <TabsTrigger value="stock">
                   Stock{low.length > 0 ? ` (${String(low.length)} low)` : ''}
                 </TabsTrigger>
@@ -467,8 +498,68 @@ export function InventoryPage({
                 />
               </TabsContent>
             ) : null}
+            <TabsContent value="overview">
+              <OverviewTab
+                outletId={outlet}
+                outletName={outletName(outlet)}
+                today={today}
+                stock={here}
+                openOrders={openOrders}
+                onCount={() => {
+                  setStockMode('count');
+                }}
+                onOpen={setTab}
+              />
+            </TabsContent>
+
             <TabsContent value="stock">
               <div className="flex flex-col gap-3">
+                <div className="flex flex-wrap items-center gap-3">
+                  <Input
+                    label="Find a material"
+                    hideLabel
+                    placeholder="Find a material"
+                    value={stockFind}
+                    onChange={(e) => {
+                      setStockFind(e.target.value);
+                    }}
+                    className="w-64"
+                  />
+                  <Segmented
+                    label="Show"
+                    value={stockShow}
+                    options={[
+                      { value: 'all', label: 'All' },
+                      { value: 'low', label: 'Running low' },
+                      { value: 'out', label: 'Run out' },
+                    ]}
+                    onChange={(v) => {
+                      setStockShow(v);
+                    }}
+                  />
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    className="ml-auto"
+                    disabled={here.length === 0}
+                    onClick={() => {
+                      downloadCsv(
+                        `stock-${outletName(outlet)}-${today}.csv`,
+                        ['Material', 'In stock', 'Unit', 'Warn at', 'Cost per unit (Rs)', 'Value (Rs)'],
+                        here.map((s) => [
+                          s.name,
+                          toBig(s.qty, s.unit),
+                          s.unit === 'g' ? 'kg' : s.unit === 'ml' ? 'L' : 'pcs',
+                          toBig(s.lowStockAt, s.unit),
+                          (fromBig(s.costPaisePerUnit, s.unit) / 100).toFixed(2),
+                          (Math.max(0, s.valuePaise) / 100).toFixed(2),
+                        ]),
+                      );
+                    }}
+                  >
+                    CSV
+                  </Button>
+                </div>
                 <p className="num text-ink-2">
                   {outletName(outlet)} · stock worth{' '}
                   <span className="font-semibold text-ink">{formatINR(value)}</span> at cost
@@ -494,7 +585,14 @@ export function InventoryPage({
                       </Tr>
                     </THead>
                     <TBody>
-                      {[...here]
+                      {here
+                        .filter(
+                          (s) =>
+                            s.name.toLowerCase().includes(stockFind.trim().toLowerCase()) &&
+                            (stockShow === 'all' ||
+                              (stockShow === 'low' && s.isLow && s.lowStockAt > 0 && s.qty > 0) ||
+                              (stockShow === 'out' && s.qty <= 0)),
+                        )
                         .sort(
                           (a, b) =>
                             Number(b.isLow && b.lowStockAt > 0) -
@@ -671,31 +769,113 @@ export function InventoryPage({
             </TabsContent>
 
             <TabsContent value="purchases">
-              <div className="grid gap-8 lg:grid-cols-[1fr_18rem]">
-                <section aria-label="Purchases" className="flex flex-col gap-2">
-                  <h2 className="font-semibold">Purchases at {outletName(outlet)}</h2>
-                  {purchases.data?.length === 0 ? (
+              <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+                <section aria-label="Purchases" className="flex flex-col gap-3">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <Segmented
+                      label="When"
+                      value={buyRange}
+                      options={[
+                        { value: 'week', label: 'Last 7 days' },
+                        { value: 'month', label: 'This month' },
+                        { value: 'lastMonth', label: 'Last month' },
+                        { value: 'latest', label: 'Latest 100' },
+                      ]}
+                      onChange={(v) => {
+                        setBuyRange(v);
+                      }}
+                    />
+                    <Select
+                      label="Vendor"
+                      hideLabel
+                      value={buyVendor}
+                      options={[
+                        { value: '', label: 'Every vendor' },
+                        ...(vendors.data ?? []).map((v) => ({ value: v.name, label: v.name })),
+                      ]}
+                      onChange={(e) => {
+                        setBuyVendor(e.target.value);
+                      }}
+                      className="w-48"
+                    />
+                    <Input
+                      label="Bill number"
+                      hideLabel
+                      placeholder="Bill number"
+                      value={buyFind}
+                      onChange={(e) => {
+                        setBuyFind(e.target.value);
+                      }}
+                      className="w-40"
+                    />
+                  </div>
+                  <div className="flex items-center justify-between gap-3">
+                  <p className="num text-ink-2">
+                    {bought.length === 1 ? '1 purchase' : `${String(bought.length)} purchases`} at{' '}
+                    {outletName(outlet)} ·{' '}
+                    <span className="font-semibold text-ink">
+                      {formatINR(bought.reduce((t, p) => t + p.totalPaise, 0))}
+                    </span>
+                  </p>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                                            disabled={bought.length === 0}
+                      onClick={() => {
+                        downloadCsv(
+                          `purchases-${outletName(outlet)}-${today}.csv`,
+                          ['Date', 'Vendor', 'Bill number', 'Total (Rs)', 'Note'],
+                          bought.map((p) => [
+                            p.purchasedOn,
+                            p.vendorName ?? '',
+                            p.invoiceRef ?? '',
+                            (p.totalPaise / 100).toFixed(2),
+                            p.note ?? '',
+                          ]),
+                        );
+                      }}
+                    >
+                      CSV
+                    </Button>
+                  </div>
+                  {purchases.data && bought.length === 0 ? (
                     <p className="py-4 text-ink-2">
-                      No purchases yet. Record one with Purchase above.
+                      {purchases.data.length === 0
+                        ? 'No purchases in these days. Record one with Purchase above.'
+                        : 'No purchases match.'}
                     </p>
                   ) : null}
-                  <ul>
-                    {(purchases.data ?? []).map((p) => (
-                      <li
-                        key={p.id}
-                        className="flex justify-between gap-3 border-b border-line py-2.5 last:border-0"
-                      >
-                        <span>
-                          <span className="font-medium">{p.vendorName ?? 'No vendor'}</span>
-                          <span className="block text-sm text-ink-2">
-                            {dayFmt.format(new Date(`${p.purchasedOn}T00:00:00Z`))}
-                            {p.invoiceRef ? ` · bill ${p.invoiceRef}` : ''}
-                          </span>
-                        </span>
-                        <span className="num font-medium">{formatINR(p.totalPaise)}</span>
-                      </li>
-                    ))}
-                  </ul>
+                  {bought.length > 0 ? (
+                    <Table aria-label="Purchase bills">
+                      <THead>
+                        <Tr>
+                          <Th>Date</Th>
+                          <Th>Vendor</Th>
+                          <Th>Bill number</Th>
+                          <Th numeric>Total</Th>
+                        </Tr>
+                      </THead>
+                      <TBody>
+                        {bought.map((p) => (
+                          <Tr key={p.id}>
+                            <Td className="whitespace-nowrap">
+                              {dayFmt.format(new Date(`${p.purchasedOn}T00:00:00Z`))}
+                            </Td>
+                            <Td>
+                              <span className="font-medium">{p.vendorName ?? 'No vendor'}</span>
+                              {p.note ? (
+                                <span className="block text-sm text-ink-2">{p.note}</span>
+                              ) : null}
+                            </Td>
+                            <Td className="text-ink-2">{p.invoiceRef ?? '—'}</Td>
+                            <Td numeric className="font-medium">
+                              {formatINR(p.totalPaise)}
+                            </Td>
+                          </Tr>
+                        ))}
+                      </TBody>
+                    </Table>
+                  ) : null}
                 </section>
                 <section aria-label="Vendors" className="flex flex-col gap-2">
                   <div className="flex items-center justify-between">
@@ -711,23 +891,41 @@ export function InventoryPage({
                       Add
                     </Button>
                   </div>
+                  {vendors.data?.length === 0 ? (
+                    <p className="py-2 text-sm text-ink-2">
+                      No vendors yet. Add who you buy from to see what each one supplies.
+                    </p>
+                  ) : null}
                   <ul>
-                    {(vendors.data ?? []).map((v) => (
-                      <li key={v.id} className="border-b border-line last:border-0">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setEditVendor(v);
-                          }}
-                          className="w-full py-2.5 text-left active:bg-sunken"
-                        >
-                          <span className="font-medium">{v.name}</span>
-                          {v.phone ? (
-                            <span className="block text-sm text-ink-2">{v.phone}</span>
-                          ) : null}
-                        </button>
-                      </li>
-                    ))}
+                    {(vendors.data ?? []).map((v) => {
+                      const theirs = (purchases.data ?? []).filter((p) => p.vendorName === v.name);
+                      return (
+                        <li key={v.id} className="border-b border-line last:border-0">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditVendor(v);
+                            }}
+                            className="flex min-h-12 w-full items-center justify-between gap-3 py-2 text-left active:bg-sunken"
+                          >
+                            <span className="min-w-0">
+                              <span className="font-medium">{v.name}</span>
+                              {v.phone ? (
+                                <span className="block text-sm text-ink-2">{v.phone}</span>
+                              ) : null}
+                            </span>
+                            {theirs.length > 0 ? (
+                              <span className="num shrink-0 text-right text-sm">
+                                {formatINR(theirs.reduce((t, p) => t + p.totalPaise, 0))}
+                                <span className="block text-ink-2">
+                                  {theirs.length === 1 ? '1 bill' : `${String(theirs.length)} bills`}
+                                </span>
+                              </span>
+                            ) : null}
+                          </button>
+                        </li>
+                      );
+                    })}
                   </ul>
                 </section>
               </div>
