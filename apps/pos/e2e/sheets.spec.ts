@@ -7,7 +7,7 @@ import { ownerSignIn, shot } from './helpers.ts';
 test('the owner opens Google Sheets', async ({ page }, info) => {
   test.skip(info.project.name === 'tablet', 'The owner looks at this from a phone or a laptop');
   await ownerSignIn(page);
-  await page.getByRole('button', { name: /^Google Sheets/ }).click();
+  await page.getByRole('link', { name: /^Google Sheets/ }).click();
   const sheet = page.getByRole('dialog', { name: 'Google Sheets' });
   await expect(
     sheet.getByText('Google Sheets isn’t switched on yet.', { exact: false }),

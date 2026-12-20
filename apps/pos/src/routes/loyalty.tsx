@@ -40,7 +40,7 @@ function LoyaltyPage() {
         <Link
           to="/home"
           aria-label="My outlets"
-          className="flex h-11 shrink-0 items-center gap-1.5 rounded-md px-2 text-sm font-medium active:bg-canvas/10"
+          className="flex h-11 lg:hidden shrink-0 items-center gap-1.5 rounded-md px-2 text-sm font-medium active:bg-canvas/10"
         >
           <Icon icon={ArrowLeft} size={18} />
           <span className="hidden sm:inline">My outlets</span>

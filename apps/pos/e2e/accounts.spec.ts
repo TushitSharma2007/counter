@@ -9,7 +9,7 @@ test('the owner types the month’s bank balance and a fixed asset for the CA', 
   const project = info.project.name;
   const asset = `Grinder ${String(Date.now()).slice(-5)}`;
   await ownerSignIn(page);
-  await page.getByRole('button', { name: /^Accounts for the CA/ }).click();
+  await page.getByRole('link', { name: /^Accounts for the CA/ }).click();
   const sheet = page.getByRole('dialog', { name: 'Accounts for the CA' });
   await sheet.getByLabel('Outlet', { exact: true }).selectOption({ label: 'Arera Colony' });
 

@@ -41,7 +41,7 @@ test('the owner adds an item, prices it per outlet and marks it sold out', async
   );
 
   // Billing at Arera Colony: found by code, at the outlet's own price.
-  await page.getByRole('link', { name: 'My outlets' }).click();
+  await page.getByRole('link', { name: /^(My outlets|Home)$/ }).click();
   await page.getByRole('link', { name: /Arera Colony/ }).click();
   await noDrawer(page);
   await expect(page.getByRole('region', { name: 'All items' })).toBeVisible(); // menu loaded

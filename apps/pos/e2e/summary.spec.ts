@@ -11,7 +11,7 @@ test('the owner sets up the daily summary: the hour, an email, a preview and a t
   const address = `owner.${info.project.name}.${String(Date.now()).slice(-6)}@example.com`;
 
   await ownerSignIn(page);
-  await page.getByRole('button', { name: /^Daily summary/ }).click();
+  await page.getByRole('link', { name: /^Daily summary/ }).click();
   const sheet = page.getByRole('dialog', { name: 'Daily summary' });
   await expect(sheet.getByLabel('Send it at')).toBeVisible();
 

@@ -230,7 +230,7 @@ test('how to make: the owner writes it with the recipe, the kitchen reads it', a
   await expect(recipe).toBeHidden();
 
   // The live kitchen lists it.
-  await page.getByRole('link', { name: 'My outlets' }).click();
+  await page.getByRole('link', { name: /^(My outlets|Home)$/ }).click();
   await page
     .getByRole('link', { name: /^Kitchen live view/ })
     .first()

@@ -158,7 +158,7 @@ test('an outlet orders from the central store and from a vendor, and the stock a
 
   // The store never shows up as somewhere to bill (its row opens its stock), and only a manager
   // or store staff can be put there.
-  await page.getByRole('link', { name: 'My outlets' }).click();
+  await page.getByRole('link', { name: /^(My outlets|Home)$/ }).click();
   await expect(page.getByRole('link', { name: /Arera Colony.*Bill here/s })).toBeVisible();
   await expect(page.getByRole('link', { name: /Central store.*Bill here/s })).toHaveCount(0);
   await expect(

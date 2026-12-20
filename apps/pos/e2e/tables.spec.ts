@@ -18,7 +18,7 @@ test('the owner sets up tables and a discount; the counter seats, moves, joins a
   const ownerContext = await browser.newContext({ viewport: page.viewportSize() });
   const owner = await ownerContext.newPage();
   await ownerSignIn(owner);
-  await owner.getByRole('button', { name: /^Tables/ }).click();
+  await owner.getByRole('link', { name: /^Tables/ }).click();
   const setup = owner.getByRole('dialog', { name: 'Tables' });
   await setup.getByLabel('Outlet').selectOption({ label: 'Arera Colony' });
   await setup.getByLabel('Tables to add').fill(`${a}, ${b}, ${c}`);
@@ -106,7 +106,7 @@ test('the owner sets up tables and a discount; the counter seats, moves, joins a
 
   // Tidy up, so the next run starts with a clean map.
   await owner.goto('/home');
-  await owner.getByRole('button', { name: /^Tables/ }).click();
+  await owner.getByRole('link', { name: /^Tables/ }).click();
   await setup.getByLabel('Outlet').selectOption({ label: 'Arera Colony' });
   for (const name of [a, b, c]) {
     await setup.getByRole('button', { name: `Remove table ${name}` }).click();

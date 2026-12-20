@@ -262,7 +262,7 @@ export function InventoryPage({
           <>
             <Link
               to="/home"
-              className="flex h-11 items-center gap-1.5 rounded-md px-2 text-sm font-medium active:bg-canvas/10"
+              className="flex h-11 lg:hidden items-center gap-1.5 rounded-md px-2 text-sm font-medium active:bg-canvas/10"
             >
               <Icon icon={ArrowLeft} size={18} />
               My outlets
