@@ -6,8 +6,7 @@ import {
   liveFrom,
   planDayTable,
   readDay,
-  type DayTable,
-} from './keep.ts';
+  type DayTable, lateCloses } from './keep.ts';
 
 const table = (days: string[]): DayTable => ({
   title: 'Daily sales',
@@ -68,6 +67,37 @@ describe('kept tables', () => {
     ]);
     // Formulas are written for the row each day ends up on.
     expect(plan.writes[2]?.values[0]?.[2]).toBe('=B4*100');
+  });
+
+  it('rewrites an older day once more when its drawer closed late', () => {
+    // 18 Dec was left open and closed on 22 Dec: its row is written again, 17 Dec's is not.
+    const plan = planDayTable(
+      table(['2026-12-22', '2026-12-21', '2026-12-18', '2026-12-17']),
+      ['2026-12-22', '2026-12-21', '2026-12-18', '2026-12-17'],
+      '2026-12-21',
+      new Set(['2026-12-18']),
+    );
+    expect(plan.writes.slice(1).map((w) => w.values[0]?.[0])).toEqual([
+      '2026-12-22',
+      '2026-12-21',
+      '2026-12-18',
+    ]);
+  });
+
+  it('finds the older days whose drawer closed in the last two days', () => {
+    const now = new Date('2026-12-22T12:00:00Z');
+    expect([
+      ...lateCloses(
+        [
+          { day: '2026-12-22', closedAt: '2026-12-22T10:00:00Z' },
+          { day: '2026-12-18', closedAt: '2026-12-22T05:00:00Z' },
+          { day: '2026-12-17', closedAt: '2026-12-17T18:00:00Z' },
+          { day: '2026-12-16', closedAt: null },
+        ],
+        '2026-12-21',
+        now,
+      ),
+    ]).toEqual(['2026-12-18']);
   });
 
   it('keeps rows the café added under a day, and their own notes', () => {

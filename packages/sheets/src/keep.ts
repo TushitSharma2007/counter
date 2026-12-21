@@ -14,6 +14,30 @@ export function liveFrom(today: string): string {
   return d.toISOString().slice(0, 10);
 }
 
+/** How long after a late close its day is rewritten again: a couple of hourly runs and more. */
+export const LATE_CLOSE_MS = 48 * 60 * 60 * 1000;
+
+/**
+ * Older days whose drawers closed lately (a day closed after it was left open): Counter rewrites
+ * them once more, so their closing reaches the day-by-day tabs.
+ */
+export function lateCloses(
+  timings: readonly { day: string; closedAt: string | null }[],
+  from: string,
+  now: Date,
+): Set<string> {
+  return new Set(
+    timings
+      .filter(
+        (t) =>
+          t.day < from &&
+          t.closedAt !== null &&
+          now.getTime() - Date.parse(t.closedAt) < LATE_CLOSE_MS,
+      )
+      .map((t) => t.day),
+  );
+}
+
 /** A1 column letters for a 0-based column: 0 -> A, 25 -> Z, 26 -> AA. */
 export function colName(index: number): string {
   let n = index + 1;
@@ -132,7 +156,13 @@ interface Run {
  * Counter; days before it keep their rows, and a day the sheet has no rows for is added where it
  * belongs.
  */
-export function planDayTable(t: DayTable, days: (string | null)[], from: string): Patch {
+export function planDayTable(
+  t: DayTable,
+  days: (string | null)[],
+  from: string,
+  /** Older days to rewrite anyway: their drawer closed late. */
+  also: ReadonlySet<string> = new Set(),
+): Patch {
   const width = t.header.length;
   // Rows of the same day next to each other; a blank row goes with the day above it.
   const runs: Run[] = [];
@@ -153,7 +183,7 @@ export function planDayTable(t: DayTable, days: (string | null)[], from: string)
   const changes: { at: number; remove: number; rows: DayRow[]; day: string }[] = [];
   const done = new Set<string>();
   for (const run of runs) {
-    if (run.day === null || run.day < from) continue;
+    if (run.day === null || (run.day < from && !also.has(run.day))) continue;
     changes.push({
       at: run.start,
       remove: run.count,
@@ -163,7 +193,7 @@ export function planDayTable(t: DayTable, days: (string | null)[], from: string)
     done.add(run.day);
   }
   for (const [day, rows] of fresh) {
-    if (done.has(day) || (day < from && have.has(day))) continue;
+    if (done.has(day) || (day < from && have.has(day) && !also.has(day))) continue;
     // Before the first run of an older day; at the bottom when every run is newer.
     const older = runs.find((r) => r.day !== null && r.day < day);
     changes.push({ at: older ? older.start : days.length, remove: 0, rows, day });

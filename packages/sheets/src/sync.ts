@@ -6,7 +6,7 @@ import { type AccountsExport, accountsSheet } from './accounts.ts';
 import { dashboardTabs, type DashboardOutlet } from './dashboard.ts';
 import { attendanceTab, type HazriDay, type ShopTimes } from './hazri.ts';
 import { staffTab } from './staff.ts';
-import { isKeptLayout, liveFrom, type Patch, planDayTable, readDay } from './keep.ts';
+import { isKeptLayout, lateCloses, liveFrom, type Patch, planDayTable, readDay } from './keep.ts';
 import { type OutletExport, outletSheet, planCash, type SheetPart, wholeTab } from './layout.ts';
 import { GoogleError } from './oauth.ts';
 
@@ -81,6 +81,8 @@ export async function writeParts(
   parts: SheetPart[],
   fresh: boolean,
   from: string,
+  /** Older days to rewrite anyway, in the day-by-day tabs: their drawer closed late. */
+  also: ReadonlySet<string> = new Set(),
 ): Promise<void> {
   const info = await ensureTabs(google, id, parts.map(wholeTab), fresh);
   const whole: Tab[] = [];
@@ -102,7 +104,7 @@ export async function writeParts(
     } else if (part.kind === 'kept') {
       const column = (columns[kept.indexOf(part)] ?? []).map((row) => row[0]);
       if (isKeptLayout(part.table, column)) {
-        patches.push(planDayTable(part.table, column.slice(2).map(readDay), from));
+        patches.push(planDayTable(part.table, column.slice(2).map(readDay), from, also));
       } else {
         whole.push(wholeTab(part));
       }
@@ -183,7 +185,15 @@ export async function syncOutlet(
         table: attendanceTab(attendance.days, shop),
       });
     }
-    await writeParts(google, result.spreadsheetId, parts, fresh, liveFrom(data.to));
+    const from = liveFrom(data.to);
+    await writeParts(
+      google,
+      result.spreadsheetId,
+      parts,
+      fresh,
+      from,
+      lateCloses(data.timings, from, now),
+    );
 
     if (accounts) {
       stage = result.accountsSpreadsheetId ? 'accounts' : 'folder';
