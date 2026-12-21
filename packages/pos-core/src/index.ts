@@ -43,6 +43,8 @@ export {
   buildOrder,
   draftBill,
   businessDate,
+  billingDay,
+  daysBetween,
   cartFromBill,
   financialYear,
   formatBillNumber,

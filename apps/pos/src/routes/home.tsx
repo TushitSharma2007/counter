@@ -359,6 +359,13 @@ function OutletLine({ now }: { now: OutletNow | undefined }) {
 }
 
 /** What wants the owner's attention now, each a tap from where to sort it. */
+const shortDay = new Intl.DateTimeFormat('en-IN', {
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+  timeZone: 'Asia/Kolkata',
+});
+
 function NeedsALook({ status }: { status: OutletStatus | undefined }) {
   if (!status) return null;
   const items: { key: string; text: string; tab: 'status' | 'soldout' | 'approvals' }[] = [];
@@ -370,6 +377,18 @@ function NeedsALook({ status }: { status: OutletStatus | undefined }) {
     });
   for (const o of status.outlets) {
     if (o.lockedAt) items.push({ key: `lock-${o.id}`, text: `${o.name} is locked`, tab: 'status' });
+    for (const d of o.oldDrawers)
+      items.push({
+        key: `old-${o.id}-${d.code}-${d.day}`,
+        text: `${o.name} ${d.code} never closed ${shortDay.format(new Date(`${d.day}T12:00:00+05:30`))}: close it on that counter`,
+        tab: 'status',
+      });
+    if (o.syncFailed > 0)
+      items.push({
+        key: `sync-${o.id}`,
+        text: `${o.name}: ${String(o.syncFailed)} ${o.syncFailed === 1 ? 'entry' : 'entries'} the server refused, see Bills on that counter`,
+        tab: 'status',
+      });
     if (o.soldOut > 0)
       items.push({
         key: `so-${o.id}`,

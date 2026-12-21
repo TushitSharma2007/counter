@@ -41,6 +41,28 @@ export function businessDate(iso: string, dayCloseHour = 4): string {
   return d.toISOString().slice(0, 10);
 }
 
+/**
+ * The day a bill, KOT or receipt goes on. An open drawer keeps its own day through the next one,
+ * so a late night stays on the day it started; a drawer older than that was forgotten, and the
+ * bill goes on today instead of piling onto a day long gone (CLAUDE.md §13, 21 Dec 2026).
+ */
+export function billingDay(
+  drawerDay: string | undefined,
+  nowIso: string,
+  dayCloseHour = 4,
+): string | undefined {
+  if (drawerDay === undefined) return undefined;
+  const today = businessDate(nowIso, dayCloseHour);
+  return daysBetween(drawerDay, today) <= 1 ? drawerDay : undefined;
+}
+
+/** Whole days from one YYYY-MM-DD to another. */
+export function daysBetween(from: string, to: string): number {
+  return Math.round(
+    (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000,
+  );
+}
+
 /** ARC-T1/2627/000012: outlet, device, financial year, running number on that device. */
 export function formatBillNumber(
   outletCode: string,

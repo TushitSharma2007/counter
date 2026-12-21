@@ -10,12 +10,20 @@ const time = new Intl.DateTimeFormat('en-IN', {
   timeZone: 'Asia/Kolkata',
 });
 const at = (iso: string) => time.format(new Date(iso));
+const day = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' });
 
 export function OutletState({ o }: { o: OutletNow }) {
   if (o.lockedAt)
     return (
       <StatusPill tone="danger" className="!h-7">
         Locked
+      </StatusPill>
+    );
+  const old = o.oldDrawers[0];
+  if (old && o.openDrawers === 0)
+    return (
+      <StatusPill tone="danger" className="!h-7">
+        {old.day ? `Not closed since ${day.format(new Date(`${old.day}T12:00:00+05:30`))}` : 'Not closed'}
       </StatusPill>
     );
   if (o.openDrawers > 0 && o.openedAt) {

@@ -72,6 +72,7 @@ export {
   kotsOnServer,
   type SyncProblem,
   serverOpenShift,
+  reportDeviceSync,
   syncOutbox,
   type PaymentChange,
   type StoredBill,

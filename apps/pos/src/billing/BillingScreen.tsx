@@ -1,12 +1,24 @@
-import { Button, formatINR, Icon, Sheet, SheetContent, toast } from '@repo/ui';
+import {
+  Button,
+  Dialog,
+  cx,
+  DialogContent,
+  formatINR,
+  Icon,
+  Sheet,
+  SheetContent,
+  toast,
+} from '@repo/ui';
 import { Lock } from 'lucide-react';
 import { ago } from '../lib/time.ts';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { TopBar, type TopBarProps } from '../components/TopBar.tsx';
 import type { Menu, MenuItem } from '@repo/db';
 import {
+  billingDay,
   businessDate,
   buildOrder,
+  daysBetween,
   draftBill,
   EMPTY_CART,
   cartFromBill,
@@ -207,14 +219,23 @@ function Billing({
     by: billedBy,
     ...(context ? { dayCloseHour: context.org.dayCloseHour } : {}),
   });
-  /** The open drawer's day: bills, KOTs and receipts stay on it until Close the day. */
-  const openBusinessDay = drawer.status === 'open' ? drawer.shift.open.businessDate : undefined;
+  const drawerDay = drawer.status === 'open' ? drawer.shift.open.businessDate : undefined;
+  const clockDay = businessDate(new Date().toISOString(), context?.org.dayCloseHour ?? 4);
+  /**
+   * The open drawer's day: bills, KOTs and receipts stay on it until Close the day, through the
+   * next day at most. A drawer older than that was forgotten, and bills go on today.
+   */
+  const openBusinessDay = billingDay(
+    drawerDay,
+    new Date().toISOString(),
+    context?.org.dayCloseHour ?? 4,
+  );
   /** Past the clock's business day with the drawer still open: remind staff to close it. */
-  const staleDay =
-    openBusinessDay &&
-    openBusinessDay < businessDate(new Date().toISOString(), context?.org.dayCloseHour ?? 4)
-      ? openBusinessDay
-      : undefined;
+  const staleDay = drawerDay !== undefined && drawerDay < clockDay ? drawerDay : undefined;
+  /** Forgotten: bills have moved on to today, but the drawer still waits to be counted. */
+  const forgotten = staleDay !== undefined && daysBetween(staleDay, clockDay) > 1;
+  /** Asked once each time billing opens with an old day still open. */
+  const [askedStale, setAskedStale] = useState(false);
   const kotContext: KotContext = {
     device: { id: device.id, code: device.code },
     outletId: context?.outlet.id ?? '',
@@ -1123,11 +1144,15 @@ function Billing({
       {staleDay ? (
         <div
           role="status"
-          className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-line bg-warning-soft px-3 py-1.5 text-sm text-ink"
+          className={cx(
+            'flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-line px-3 py-1.5 text-sm text-ink',
+            forgotten ? 'bg-danger-soft' : 'bg-warning-soft',
+          )}
         >
           <span className="min-w-0 flex-1">
-            Still on {dayName.format(new Date(`${staleDay}T12:00:00+05:30`))}. Bills go on that day
-            until you close it.
+            {forgotten
+              ? `${dayName.format(new Date(`${staleDay}T12:00:00+05:30`))} was never closed. New bills go on today; close that day to count the cash.`
+              : `Still on ${dayName.format(new Date(`${staleDay}T12:00:00+05:30`))}. Bills go on that day until you close it.`}
           </span>
           <button
             type="button"
@@ -1448,6 +1473,45 @@ function Billing({
           }}
         />
       ) : null}
+      <Dialog
+        open={staleDay !== undefined && !askedStale && !drawerOpen}
+        onOpenChange={(next) => {
+          if (!next) setAskedStale(true);
+        }}
+      >
+        <DialogContent
+          title={`${staleDay ? dayName.format(new Date(`${staleDay}T12:00:00+05:30`)) : ''} is still open`}
+          description={
+            forgotten
+              ? 'This counter never closed that day. New bills go on today, but its cash still needs counting.'
+              : 'This counter hasn’t closed that day yet. Bills go on it until you close it.'
+          }
+          footer={
+            <>
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  setAskedStale(true);
+                }}
+              >
+                Later
+              </Button>
+              <Button
+                variant="primary"
+                size="lg"
+                onClick={() => {
+                  setAskedStale(true);
+                  if (drawer.status === 'open') drawer.refresh();
+                  setDrawerView('close');
+                  setDrawerOpen(true);
+                }}
+              >
+                Close that day now
+              </Button>
+            </>
+          }
+        />
+      </Dialog>
       {portal}
       {context ? (
         <>

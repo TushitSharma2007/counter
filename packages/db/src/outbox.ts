@@ -834,3 +834,31 @@ export async function serverOpenShift(
   const { movements, ...open } = data as unknown as ShiftOpen & { movements: CashMovement[] };
   return { open, movements };
 }
+
+/**
+ * Tells the server what this device holds: entries waiting, entries refused (with the first few
+ * reasons) and the open drawer's day, so a stuck counter shows on the owner's Home.
+ */
+export async function reportDeviceSync(
+  db: Db,
+  outbox: Outbox,
+  deviceId: string,
+  secret?: string,
+): Promise<void> {
+  const [{ queued, failed }, shift, problems] = await Promise.all([
+    outbox.pending(deviceId),
+    outbox.openShift(deviceId),
+    outbox.problems([deviceId]),
+  ]);
+  const { error } = await db.rpc('report_device_sync', {
+    p_device_id: deviceId,
+    p: {
+      queued,
+      failed,
+      openDay: shift?.open.businessDate ?? null,
+      problems: problems.slice(0, 5).map((p) => p.error.slice(0, 200)),
+    },
+    ...(secret ? { p_secret: secret } : {}),
+  });
+  if (error) throw error;
+}

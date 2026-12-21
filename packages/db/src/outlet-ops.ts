@@ -22,6 +22,10 @@ const OutletNow = z.object({
   lockedAt: z.string().nullable(),
   lockedBy: z.string().nullable(),
   lockNote: z.string().nullable(),
+  /** Drawers still open from before the outlet's day: never closed. */
+  oldDrawers: z.array(z.object({ code: z.string(), day: z.string() })).default([]),
+  /** What its counters last said the server refused. */
+  syncFailed: z.coerce.number().default(0),
 });
 const OutletStatus = z.object({ outlets: z.array(OutletNow), awaitingApproval: z.number() });
 export type OutletNow = z.infer<typeof OutletNow>;

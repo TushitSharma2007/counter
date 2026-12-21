@@ -277,14 +277,14 @@ isOneToOne: false
                   ]
                 },"devices": {
                   Row: {
-                    "code": string,"created_at": string,"created_by": string | null,"id": string,"install_id": string | null,"kind": string,"label": string,"last_seen_at": string | null,"org_id": string,"outlet_id": string,"revoked_at": string | null,"secret_hash": string | null,"user_id": string | null
+                    "code": string,"created_at": string,"created_by": string | null,"id": string,"install_id": string | null,"kind": string,"label": string,"last_seen_at": string | null,"org_id": string,"outlet_id": string,"revoked_at": string | null,"secret_hash": string | null,"sync_report": Json | null,"sync_reported_at": string | null,"user_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "code": string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"install_id"?: string | null,"kind"?: string,"label": string,"last_seen_at"?: string | null,"org_id": string,"outlet_id": string,"revoked_at"?: string | null,"secret_hash"?: string | null,"user_id"?: string | null
+                    "code": string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"install_id"?: string | null,"kind"?: string,"label": string,"last_seen_at"?: string | null,"org_id": string,"outlet_id": string,"revoked_at"?: string | null,"secret_hash"?: string | null,"sync_report"?: Json | null,"sync_reported_at"?: string | null,"user_id"?: string | null
                   }
                   Update: {
-                    "code"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"install_id"?: string | null,"kind"?: string,"label"?: string,"last_seen_at"?: string | null,"org_id"?: string,"outlet_id"?: string,"revoked_at"?: string | null,"secret_hash"?: string | null,"user_id"?: string | null
+                    "code"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"install_id"?: string | null,"kind"?: string,"label"?: string,"last_seen_at"?: string | null,"org_id"?: string,"outlet_id"?: string,"revoked_at"?: string | null,"secret_hash"?: string | null,"sync_report"?: Json | null,"sync_reported_at"?: string | null,"user_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -2089,6 +2089,9 @@ isOneToOne: false
                            },
 "register_device":
 { Args: { "p_label": string,"p_outlet_id": string }; Returns: Json
+                           },
+"report_device_sync":
+{ Args: { "p": Json,"p_device_id": string,"p_secret"?: string }; Returns: undefined
                            },
 "report_extras":
 { Args: { "p_from": string,"p_org": string,"p_outlet"?: string,"p_to": string }; Returns: Json

@@ -2,6 +2,7 @@
 import {
   myPersonalDevices,
   Outbox,
+  reportDeviceSync,
   serverLastBillSeq,
   serverLastKotSeq,
   syncOutbox,
@@ -16,6 +17,8 @@ import { useOnline } from '../lib/online.ts';
 export const outbox = new Outbox();
 
 const EVERY_MS = 20_000;
+/** How often a device tells the server what it holds when nothing has changed. */
+const REPORT_MS = 5 * 60_000;
 
 export interface SyncTarget {
   deviceId: string;
@@ -66,6 +69,8 @@ export function useSync({ deviceId, secret, dayCloseHour = 4 }: SyncTarget): Syn
   const running = useRef(false);
   /** Something changed while a sync was running: go again as soon as it ends. */
   const again = useRef(false);
+  /** The last report sent: what it said, and when. */
+  const reported = useRef({ key: '', at: 0 });
 
   const refresh = useCallback(async () => {
     setCounts(await countHere({ deviceId, ...(secret ? { secret } : {}) }));
@@ -95,6 +100,18 @@ export function useSync({ deviceId, secret, dayCloseHour = 4 }: SyncTarget): Syn
       running.current = false;
       setSyncing(false);
       await refresh();
+      // Tell the server what this device holds, when it changed or every few minutes.
+      const now = await outbox.pending(deviceId);
+      const shift = await outbox.openShift(deviceId);
+      const key = `${String(now.queued)}/${String(now.failed)}/${shift?.open.businessDate ?? ''}`;
+      if (key !== reported.current.key || Date.now() - reported.current.at > REPORT_MS) {
+        await reportDeviceSync(db, outbox, deviceId, secret).then(
+          () => {
+            reported.current = { key, at: Date.now() };
+          },
+          () => undefined,
+        );
+      }
     }
   }, [deviceId, secret, refresh]);
 
