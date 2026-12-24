@@ -17,6 +17,8 @@ import { useOnline } from '../lib/online.ts';
 export const outbox = new Outbox();
 
 const EVERY_MS = 20_000;
+/** A sync running longer than this is taken as stuck (requests time out after 30 seconds). */
+const STUCK_MS = 2 * 60 * 1000;
 /** How often a device tells the server what it holds when nothing has changed. */
 const REPORT_MS = 5 * 60_000;
 
@@ -66,7 +68,8 @@ export function useSync({ deviceId, secret, dayCloseHour = 4 }: SyncTarget): Syn
   const online = useOnline();
   const [counts, setCounts] = useState({ queued: 0, failed: 0 });
   const [syncing, setSyncing] = useState(false);
-  const running = useRef(false);
+  /** When the sync now running started, or 0 when none is. */
+  const running = useRef(0);
   /** Something changed while a sync was running: go again as soon as it ends. */
   const again = useRef(false);
   /** The last report sent: what it said, and when. */
@@ -78,11 +81,14 @@ export function useSync({ deviceId, secret, dayCloseHour = 4 }: SyncTarget): Syn
 
   const run = useCallback(async () => {
     if (!navigator.onLine) return;
-    if (running.current) {
+    // A run going for longer than any request may take is stuck: start afresh beside it (every
+    // send is idempotent), or that one stuck request holds every bill and day close back.
+    if (running.current !== 0 && Date.now() - running.current < STUCK_MS) {
       again.current = true;
       return;
     }
-    running.current = true;
+    const started = Date.now();
+    running.current = started;
     setSyncing(true);
     // A change that arrived mid-sync goes out now, not in 20 seconds.
     const goAgain = () => again.current && navigator.onLine;
@@ -97,7 +103,7 @@ export function useSync({ deviceId, secret, dayCloseHour = 4 }: SyncTarget): Syn
         }
       } while (goAgain());
     } finally {
-      running.current = false;
+      if (running.current === started) running.current = 0;
       setSyncing(false);
       await refresh();
       // Tell the server what this device holds, when it changed or every few minutes.

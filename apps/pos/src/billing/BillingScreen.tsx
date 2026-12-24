@@ -109,6 +109,7 @@ import { RunningSheet } from './RunningSheet.tsx';
 import { TableMapDialog } from './TableMap.tsx';
 import { Receipt } from './Receipt.tsx';
 import { runningLabel } from '../kitchen/labels.ts';
+import { markBusy } from '../lib/updates.ts';
 
 export interface BillingScreenProps {
   outletId: string;
@@ -264,6 +265,14 @@ function Billing({
   const [change, setChange] = useState<KitchenChange>();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [drawerView, setDrawerView] = useState<'summary' | 'close'>('summary');
+  // A new version of Counter never loads over a bill being made or the drawer being counted.
+  const making = cart.lines.length > 0 || drawerOpen;
+  useEffect(() => {
+    markBusy(making);
+    return () => {
+      markBusy(false);
+    };
+  }, [making]);
   const [closedDay, setClosedDay] = useState<{ shift: StoredShift; summary: ShiftSummary }>();
   const { print, portal, busy: printerBusy } = usePrint();
   const [paidBill, setPaidBill] = useState<StoredBill>();
