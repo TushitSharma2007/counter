@@ -34,7 +34,7 @@ function Section({ title, hint, children }: { title: string; hint?: string; chil
 export function NewCafe() {
   const queryClient = useQueryClient();
   const [name, setName] = useState('');
-  const [gstScheme, setGstScheme] = useState<'regular' | 'composition'>('regular');
+  const [gstScheme, setGstScheme] = useState<'regular' | 'composition' | 'unregistered'>('regular');
   const [gstin, setGstin] = useState('');
   const [ownerName, setOwnerName] = useState('');
   const [ownerEmail, setOwnerEmail] = useState('');
@@ -135,6 +135,7 @@ export function NewCafe() {
             options={[
               { value: 'regular', label: 'Regular (tax invoice)' },
               { value: 'composition', label: 'Composition' },
+              { value: 'unregistered', label: 'Not registered' },
             ]}
             onChange={setGstScheme}
           />

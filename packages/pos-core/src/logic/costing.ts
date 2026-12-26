@@ -2,6 +2,8 @@
 // come from recipes (materials × their latest purchase price); earnings are the price without
 // GST, because GST collected isn't the café's money.
 
+import type { OrgGstScheme } from './bill.ts';
+
 export interface CostLine {
   materialId: string;
   qty: number;
@@ -61,16 +63,17 @@ export function recipeCost(
 }
 
 export interface TaxSetting {
-  gstScheme: 'regular' | 'composition';
+  gstScheme: OrgGstScheme;
   pricesIncludeTax: boolean;
 }
 
 /**
  * What the café keeps of a price, before costs: GST taken out when menu prices include it. On
- * composition the café pays its tax on turnover separately, so the whole price is counted.
+ * composition the café pays its tax on turnover separately, and with no registration it charges
+ * none, so the whole price is counted.
  */
 export function priceWithoutGst(pricePaise: number, taxRateBp: number, tax: TaxSetting): number {
-  if (tax.gstScheme === 'composition' || !tax.pricesIncludeTax || taxRateBp <= 0) {
+  if (tax.gstScheme !== 'regular' || !tax.pricesIncludeTax || taxRateBp <= 0) {
     return pricePaise;
   }
   return Math.round((pricePaise * 10_000) / (10_000 + taxRateBp));

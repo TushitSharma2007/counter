@@ -5,6 +5,8 @@ import type { Db } from './client.ts';
 import { ItemInput, ModifierGroupInput } from './contracts/menu.ts';
 import { listDiscountPresets, listTables, type DiscountPreset } from './floor.ts';
 import { listPlatformPrices } from './platforms.ts';
+import { orgGstScheme } from './gst.ts';
+import type { OrgGstScheme } from '@repo/pos-core';
 
 export type FoodType = 'veg' | 'nonveg' | 'egg';
 
@@ -71,7 +73,7 @@ export interface BillingContext {
   org: {
     name: string;
     gstin: string | null;
-    gstScheme: 'regular' | 'composition';
+    gstScheme: OrgGstScheme;
     pricesIncludeTax: boolean;
     dayCloseHour: number;
   };
@@ -398,7 +400,7 @@ async function fetchBillingContextWithOrg(
     org: {
       name: data.orgs.name,
       gstin: data.orgs.gstin,
-      gstScheme: data.orgs.gst_scheme === 'composition' ? 'composition' : 'regular',
+      gstScheme: orgGstScheme(data.orgs.gst_scheme),
       pricesIncludeTax: data.orgs.prices_include_tax,
       dayCloseHour: data.orgs.day_close_hour,
     },

@@ -40,7 +40,10 @@ function Row({ label, value, strong }: { label: string; value: string; strong?: 
   );
 }
 
-/** The bill as printed: tax invoice (regular GST) or bill of supply (composition scheme). */
+/**
+ * The bill as printed: tax invoice (regular GST), bill of supply (composition scheme), or a plain
+ * bill (no GST registration, or Zomato and Swiggy, who pay the GST).
+ */
 export function Receipt({
   bill,
   context,
@@ -93,7 +96,9 @@ export function Receipt({
               ? 'Bill of supply'
               : taxed
                 ? 'Tax invoice'
-                : 'Order bill'}
+                : platform
+                  ? 'Order bill'
+                  : 'Bill'}
         </p>
         {voided ? (
           <p className="mt-1 border-2 border-receipt-ink py-0.5 text-[1.2em] font-bold">VOID</p>

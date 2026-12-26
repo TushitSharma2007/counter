@@ -1,5 +1,7 @@
 // Outlet and business details the owner keeps up to date (receipts, UPI QR, GST).
 import type { Db } from './client.ts';
+import { orgGstScheme } from './gst.ts';
+import type { OrgGstScheme } from '@repo/pos-core';
 
 /** A typed-in value, or null when left blank. */
 function blank(value: string | null | undefined): string | null {
@@ -29,7 +31,7 @@ export interface BusinessDetails {
   id: string;
   name: string;
   gstin: string | null;
-  gstScheme: 'regular' | 'composition';
+  gstScheme: OrgGstScheme;
   pricesIncludeTax: boolean;
 }
 
@@ -81,7 +83,7 @@ export async function fetchBusinessDetails(db: Db, orgId: string): Promise<Busin
     id: data.id,
     name: data.name,
     gstin: data.gstin,
-    gstScheme: data.gst_scheme === 'composition' ? 'composition' : 'regular',
+    gstScheme: orgGstScheme(data.gst_scheme),
     pricesIncludeTax: data.prices_include_tax,
   };
 }

@@ -66,6 +66,9 @@ describe('what a drink earns', () => {
       14_900,
     );
     expect(priceWithoutGst(14_900, 0, regular)).toBe(14_900);
+    expect(
+      priceWithoutGst(14_900, 500, { gstScheme: 'unregistered', pricesIncludeTax: true }),
+    ).toBe(14_900);
   });
 
   it('works out profit and food cost, and flags a costly one', () => {

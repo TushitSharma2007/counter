@@ -1,11 +1,19 @@
 // Bill totals and GST (CLAUDE.md §7, §11). Integer paise in, integer paise out.
 
+/**
+ * A business's GST setting. 'regular': tax invoice with CGST/SGST. 'composition': bill of supply,
+ * no tax charged. 'unregistered': no GST registration, a plain bill with no tax and no GST wording.
+ */
+export type OrgGstScheme = 'regular' | 'composition' | 'unregistered';
+
+export const ORG_GST_SCHEMES: readonly OrgGstScheme[] = ['regular', 'composition', 'unregistered'];
+
 export interface TaxSettings {
   /**
-   * 'regular': tax invoice with CGST/SGST. 'composition': bill of supply, no tax charged.
-   * 'platform': sold through Zomato or Swiggy, who pay the GST (see channel.ts).
+   * The business's setting, or 'platform': sold through Zomato or Swiggy, who pay the GST (see
+   * channel.ts). Tax is charged only on 'regular'.
    */
-  gstScheme: 'regular' | 'composition' | 'platform';
+  gstScheme: OrgGstScheme | 'platform';
   /** Menu prices already include GST (the default for cafés). */
   pricesIncludeTax: boolean;
   /** Work out tax on each line and add up, or on each rate's total once. */

@@ -428,6 +428,7 @@ function Details({ cafe, onSaved }: { cafe: CafeDetail; onSaved: () => void }) {
           options={[
             { value: 'regular', label: 'Regular' },
             { value: 'composition', label: 'Composition' },
+            { value: 'unregistered', label: 'Not registered' },
           ]}
           onChange={setGstScheme}
         />

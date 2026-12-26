@@ -109,7 +109,7 @@ export function CostingTable({
     <div className="flex flex-col gap-4">
       <p className="text-ink-2">
         What each item uses and costs to make. Prices are shown without GST
-        {tax.gstScheme === 'composition' ? ' (on composition, the whole price)' : ''}, since GST
+        {tax.gstScheme !== 'regular' ? ' (with no GST charged, the whole price)' : ''}, since GST
         isn&rsquo;t the café&rsquo;s money. Cafés aim for a food cost of 25–35%.
         {isOwner ? ' Tap an item to change its recipe.' : ' Only the owner can change recipes.'}
       </p>

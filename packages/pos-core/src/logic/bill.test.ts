@@ -63,6 +63,13 @@ describe('computeBill, other settings', () => {
     expect(bill.totalPaise).toBe(14_900);
   });
 
+  it('charges no tax with no GST registration', () => {
+    const bill = computeBill([coldCoffee], { ...DEFAULT_TAX, gstScheme: 'unregistered' });
+    expect(bill.taxGroups).toEqual([]);
+    expect(bill.cgstPaise + bill.sgstPaise).toBe(0);
+    expect(bill.totalPaise).toBe(14_900);
+  });
+
   it('balances whether tax is rounded per line or per bill', () => {
     const lines = Array.from({ length: 3 }, () => ({ unitPaise: 4_900, qty: 1, taxRateBp: 500 }));
     const perLine = computeBill(lines, { ...DEFAULT_TAX, rounding: 'line' });

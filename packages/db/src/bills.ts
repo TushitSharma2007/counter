@@ -3,6 +3,7 @@
 import type { Discount, OrderPayload } from '@repo/pos-core';
 import type { Db } from './client.ts';
 import { ensurePersonalDevice } from './staff-auth.ts';
+import { orgGstScheme } from './gst.ts';
 
 export interface ServerBill {
   id: string;
@@ -57,8 +58,7 @@ export async function fetchBills(
         : {}),
       billedBy: { membershipId: o.billed_by, name: o.billed_by_name },
       tax: {
-        gstScheme:
-          o.gst_scheme === 'composition' || o.gst_scheme === 'platform' ? o.gst_scheme : 'regular',
+        gstScheme: o.gst_scheme === 'platform' ? 'platform' : orgGstScheme(o.gst_scheme),
         pricesIncludeTax: o.prices_include_tax,
         rounding: o.tax_rounding === 'line' ? 'line' : 'bill',
       },

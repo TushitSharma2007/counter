@@ -289,6 +289,7 @@ function BusinessForm({ initial, onClose }: { initial: BusinessDetails; onClose:
             options={[
               { value: 'regular', label: 'Regular' },
               { value: 'composition', label: 'Composition' },
+              { value: 'unregistered', label: 'Not registered' },
             ]}
             onChange={(gstScheme) => {
               setB({ ...b, gstScheme });
@@ -297,7 +298,9 @@ function BusinessForm({ initial, onClose }: { initial: BusinessDetails; onClose:
           <p className="text-sm text-ink-2">
             {b.gstScheme === 'regular'
               ? 'Bills are tax invoices, with CGST and SGST shown.'
-              : 'Bills are bills of supply, with no tax shown. Ask your CA if unsure.'}
+              : b.gstScheme === 'composition'
+                ? 'Bills are bills of supply, with no tax shown. Ask your CA if unsure.'
+                : 'No GST registration: bills show no GST at all. Switch once you register.'}
           </p>
         </fieldset>
         <Switch

@@ -12,6 +12,10 @@ const optionalText = (max: number) =>
     .transform((v) => (v === '' ? undefined : v))
     .optional();
 
+/** 'unregistered': the café has no GST registration; its bills carry no GST. */
+export const GST_SCHEMES = ['regular', 'composition', 'unregistered'] as const;
+export type GstScheme = (typeof GST_SCHEMES)[number];
+
 export const PAYMENT_METHODS = ['upi', 'bank', 'cash', 'card', 'cheque', 'other'] as const;
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
 
@@ -61,7 +65,7 @@ export const CreateCafe = z
       .regex(/^[6-9]\d{9}$/, 'Use a 10-digit mobile number')
       .optional()
       .or(z.literal('').transform(() => undefined)),
-    gstScheme: z.enum(['regular', 'composition']),
+    gstScheme: z.enum(GST_SCHEMES),
     gstin: z
       .string()
       .trim()
@@ -84,7 +88,7 @@ export type CreateCafe = z.input<typeof CreateCafe>;
 
 export const UpdateCafe = z.object({
   name: z.string().trim().min(1, 'Name the business').max(120),
-  gstScheme: z.enum(['regular', 'composition']),
+  gstScheme: z.enum(GST_SCHEMES),
   gstin: z
     .string()
     .trim()
@@ -140,7 +144,7 @@ export interface CafeDetail {
   slug: string;
   createdAt: string;
   modules: string[];
-  gstScheme: 'regular' | 'composition';
+  gstScheme: GstScheme;
   gstin: string | null;
   graceDays: number;
   subscription: Subscription;
