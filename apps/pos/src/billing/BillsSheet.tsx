@@ -76,6 +76,8 @@ export function BillsSheet({
   const [selected, setSelected] = useState<StoredBill>();
   const [voiding, setVoiding] = useState<StoredBill>();
   const [changing, setChanging] = useState<StoredBill>();
+  /** Put on due opens the payment change on On due. */
+  const [toDue, setToDue] = useState(false);
   const { print, portal } = usePrint();
 
   const show = useCallback((list: StoredBill[]) => {
@@ -176,14 +178,28 @@ export function BillsSheet({
                 {selected.payload.payments.some(
                   (p) => p.mode === 'advance' || p.mode === 'online',
                 ) ? null : (
-                  <Button
-                    size="lg"
-                    onClick={() => {
-                      setChanging(selected);
-                    }}
-                  >
-                    Change payment
-                  </Button>
+                  <>
+                    <Button
+                      size="lg"
+                      onClick={() => {
+                        setToDue(false);
+                        setChanging(selected);
+                      }}
+                    >
+                      Change payment
+                    </Button>
+                    {effectivePayments(selected).every((p) => p.mode === 'due') ? null : (
+                      <Button
+                        size="lg"
+                        onClick={() => {
+                          setToDue(true);
+                          setChanging(selected);
+                        }}
+                      >
+                        Put on due
+                      </Button>
+                    )}
+                  </>
                 )}
                 <Button
                   variant="danger"
@@ -282,6 +298,7 @@ export function BillsSheet({
         bill={changing}
         approvers={approvers}
         {...(self ? { self } : {})}
+        {...(toDue ? { initialMode: 'due' as const } : {})}
         onClose={() => {
           setChanging(undefined);
         }}
@@ -293,7 +310,9 @@ export function BillsSheet({
             .changePayments(bill.id, { ...change, at: new Date().toISOString() })
             .then(async () => {
               toast({
-                title: 'Payment changed',
+                title: change.payments.every((p) => p.mode === 'due')
+                  ? 'Put on due'
+                  : 'Payment changed',
                 description: bill.payload.billNumber,
                 tone: 'success',
               });

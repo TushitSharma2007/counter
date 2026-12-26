@@ -100,3 +100,62 @@ test('an advance order, a bill on due, the due paid back, and a payment correcte
   await expect(page.getByText('Payment changed', { exact: true })).toBeVisible();
   await expect(page.getByText('Paid by UPI')).toBeVisible();
 });
+
+test('a paid bill with no number is put on due, like a credit', async ({ page }, info) => {
+  const project = info.project.name;
+  test.skip(project !== 'tablet', 'one run, on the counter tablet');
+  test.setTimeout(90_000);
+  const phone = `97${String(Date.now()).slice(-8)}`;
+  const bill = page.getByRole('complementary', { name: 'Bill' });
+
+  await registerTablet(page);
+  await pinIn(page, 'Priya Sharma', '1357');
+  await startDay(page);
+
+  // Billed in cash with no customer number.
+  await page.getByRole('button', { name: /^Veg Puff,/ }).click();
+  await bill.getByRole('button', { name: 'Pay ₹39' }).click();
+  await page
+    .getByRole('dialog', { name: 'Take payment' })
+    .getByRole('button', { name: 'Bill paid' })
+    .click();
+  const paid = page.getByRole('dialog', { name: 'Bill paid' });
+  await paid.getByRole('button', { name: 'New bill' }).click();
+
+  // The customer will pay later: Put on due, with their name and number.
+  await page.getByRole('button', { name: /Bills/ }).click();
+  const bills = page.getByRole('dialog', { name: 'Bills on this device' });
+  await bills
+    .getByRole('button', { name: /1 × Veg Puff/ })
+    .first()
+    .click();
+  await page.getByRole('button', { name: 'Put on due' }).click();
+  const change = page.getByRole('dialog', { name: /Change payment on/ });
+  await expect(change.getByRole('radio', { name: 'On due' })).toBeChecked();
+  await expect(change.getByRole('button', { name: /Rohan Mehta/ })).toBeHidden();
+  await change.getByLabel('Customer name').fill('Asha Verma');
+  await change.getByLabel('Mobile number').fill(phone);
+  await page.screenshot({ path: shot('put-on-due', project) });
+  await change.getByRole('button', { name: /Rohan Mehta/ }).click();
+  await page.keyboard.type('2580');
+  await expect(page.getByText('Put on due', { exact: true })).toBeVisible();
+  await expect(page.getByText('Not paid yet: on due')).toBeVisible();
+  // Back to billing.
+  await page
+    .getByRole('dialog', { name: /^ARC-/ })
+    .getByRole('button', { name: 'Close', exact: true })
+    .click();
+  await page.waitForTimeout(400);
+  if ((await page.getByRole('dialog').count()) > 0) await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  // It shows under Customer dues once it has synced.
+  await page.getByRole('button', { name: 'Customer dues' }).click();
+  const dues = page.getByRole('dialog', { name: 'Customer dues' });
+  await expect(async () => {
+    await dues.getByLabel('Customer phone').fill('');
+    await dues.getByLabel('Customer phone').fill(phone);
+    await expect(dues.getByText('Still owes')).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 30_000 });
+  await expect(dues).toContainText('Asha Verma');
+});

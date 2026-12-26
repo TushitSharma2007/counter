@@ -31,6 +31,8 @@ export interface VoidRequest {
 /** A paid bill's payments corrected (approved by a manager). The bill itself is never changed. */
 export interface PaymentChange {
   payments: OrderPayload['payments'];
+  /** Put on due a bill that had no customer number: who it is on. */
+  customer?: { phone: string; name: string };
   reason: string;
   approvedBy: string;
   approvedByName: string;
@@ -330,7 +332,21 @@ export class Outbox {
   }
 
   async changePayments(billId: string, change: Omit<PaymentChange, 'status'>): Promise<void> {
-    await this.store.bills.update(billId, { paymentChange: { ...change, status: 'queued' } });
+    const bill = await this.store.bills.get(billId);
+    const customer = change.customer && !bill?.payload.customerPhone ? change.customer : undefined;
+    await this.store.bills.update(billId, {
+      paymentChange: { ...change, status: 'queued' },
+      // The bill carries the customer from now on, here as on the server.
+      ...(bill && customer
+        ? {
+            payload: {
+              ...bill.payload,
+              customerPhone: customer.phone,
+              customerName: customer.name,
+            },
+          }
+        : {}),
+    });
   }
 
   async get(billId: string): Promise<StoredBill | undefined> {
@@ -734,6 +750,7 @@ export async function syncOutbox(
         orderId: bill.id,
         deviceId,
         payments: change.payments,
+        ...(change.customer ? { customer: change.customer } : {}),
         reason: change.reason,
         approvedBy: change.approvedBy,
         at: change.at,
