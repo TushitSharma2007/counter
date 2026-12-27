@@ -189,13 +189,23 @@ test('a due cleared from its bill in cash and UPI, and a bill changed to cash an
   await pay.getByRole('button', { name: 'Bill on due' }).click();
   await paid.getByRole('button', { name: 'New bill' }).click();
 
-  // The due bill has Clear due: Dues opens on its number and amount.
+  // Typing their number on a new bill shows what they owe, once the bill has synced.
+  await expect(async () => {
+    await bill.getByPlaceholder('Loyalty / customer number').fill('');
+    await bill.getByPlaceholder('Loyalty / customer number').fill(phone);
+    await expect(bill.getByText('from bills on due')).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 30_000 });
+  await expect(bill).toContainText('Owes ₹39');
+  await page.screenshot({ path: shot('bill-owes', project) });
+  await bill.getByPlaceholder('Loyalty / customer number').fill('');
+
+  // Bills lists how each bill was paid; On due shows the ones to clear, each with Clear due.
   await page.getByRole('button', { name: /Bills/ }).click();
-  await bills
-    .getByRole('button', { name: /1 × Veg Puff/ })
-    .first()
-    .click();
-  await page.getByRole('button', { name: 'Clear due' }).click();
+  await bills.getByRole('radio', { name: 'On due (1)' }).click();
+  await expect(bills.getByRole('button', { name: /1 × Veg Puff/ })).toHaveCount(1);
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: shot('bills-on-due', project) });
+  await bills.getByRole('button', { name: 'Clear due' }).click();
   const dues = page.getByRole('dialog', { name: 'Customer dues' });
   await expect(dues.getByLabel('Customer phone')).toHaveValue(phone);
   await dues.getByRole('radio', { name: 'Cash + UPI' }).click();
@@ -208,8 +218,10 @@ test('a due cleared from its bill in cash and UPI, and a bill changed to cash an
   await dues.getByRole('button', { name: 'Close', exact: true }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
-  // The cash bill was really part cash, part UPI.
+  // The cash bill was really part cash, part UPI. The due bill now says it's cleared.
   await page.getByRole('button', { name: /Bills/ }).click();
+  await expect(bills.getByText('Due cleared')).toBeVisible({ timeout: 15_000 });
+  await expect(bills.getByRole('radio', { name: /On due/ })).toBeHidden();
   await bills
     .getByRole('button', { name: /1 × Veg Puff/ })
     .nth(1)

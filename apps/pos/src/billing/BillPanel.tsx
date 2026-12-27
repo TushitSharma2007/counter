@@ -44,6 +44,8 @@ export interface BillPanelProps {
   onDiscount?: () => void;
   /** Who the typed number is, when they've been before (online only). */
   customer?: CustomerGlance | null;
+  /** The customer on the bill owes from bills on due: shown with Clear due. */
+  owes?: { paise: number; onClear: () => void } | undefined;
   /** Off inside the phone sheet, which already has a title. */
   showTitle?: boolean;
   /** "New bill", or the running order on screen ("Table 4 · KOT 3"). */
@@ -90,6 +92,7 @@ export function BillPanel({
   onLineOptions,
   onDiscount,
   customer,
+  owes,
   showTitle = true,
   title = 'New bill',
   kitchen,
@@ -214,6 +217,17 @@ export function BillPanel({
           </p>
         ) : cart.customerPhone.length === 10 && customer ? (
           <p className="-mt-1 text-sm text-ink-2">New customer</p>
+        ) : null}
+        {owes && owes.paise > 0 ? (
+          <div className="flex items-center justify-between gap-3 rounded-md bg-danger-soft px-3 py-1.5">
+            <span className="text-sm">
+              Owes <span className="num font-semibold text-danger">{formatINR(owes.paise)}</span>{' '}
+              from bills on due
+            </span>
+            <Button variant="secondary" onClick={owes.onClear}>
+              Clear due
+            </Button>
+          </div>
         ) : null}
         {cart.orderType === 'dine_in' ? (
           <div className="flex gap-2">

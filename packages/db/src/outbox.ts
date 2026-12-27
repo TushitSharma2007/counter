@@ -327,6 +327,12 @@ export class Outbox {
     return rows.map((r) => r.receipt).filter((r) => r.kind !== 'due');
   }
 
+  /** Dues paid back on these devices, synced or still waiting. */
+  async dueReceipts(deviceIds: string[]): Promise<StoredReceipt[]> {
+    const rows = await this.store.receipts.where('deviceId').anyOf(deviceIds).toArray();
+    return rows.filter((r) => r.receipt.kind === 'due');
+  }
+
   async requestVoid(billId: string, request: Omit<VoidRequest, 'status'>): Promise<void> {
     await this.store.bills.update(billId, { void: { ...request, status: 'queued' } });
   }

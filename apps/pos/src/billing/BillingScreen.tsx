@@ -39,6 +39,7 @@ import {
   type ShiftSummary,
 } from '@repo/pos-core';
 import {
+  fetchCustomerDue,
   lookupCustomer,
   unredeemReward,
   type Redeemed,
@@ -305,6 +306,12 @@ function Billing({
     queryKey: ['customer-glance', menu.orgId, cart.customerPhone],
     enabled: cart.customerPhone.length === 10 && navigator.onLine,
     queryFn: () => lookupCustomer(db, menu.orgId, cart.customerPhone),
+  });
+  /** What the customer on the bill still owes, shown on the bill with Clear due. */
+  const customerDue = useQuery({
+    queryKey: ['customer-due', menu.orgId, cart.customerPhone],
+    enabled: takesPayments && cart.customerPhone.length === 10 && navigator.onLine,
+    queryFn: () => fetchCustomerDue(db, menu.orgId, cart.customerPhone),
   });
   // An offer on Zomato or Swiggy is agreed with them, not given away here.
   const needsApproval =
@@ -874,6 +881,17 @@ function Billing({
       count={count}
       {...(takesPayments ? { onPay: startPay } : {})}
       customer={customer.data}
+      {...(customerDue.data && customerDue.data.balancePaise > 0
+        ? {
+            owes: {
+              paise: customerDue.data.balancePaise,
+              onClear: () => {
+                setDuesStart(undefined);
+                setDuesOpen(true);
+              },
+            },
+          }
+        : {})}
       onLineOptions={setLineKeyOpen}
       {...(takesPayments
         ? {
@@ -1446,6 +1464,7 @@ function Billing({
           />
           <BillsSheet
             open={billsOpen}
+            orgId={menu.orgId}
             device={device}
             syncKey={`${String(sync.queued)}:${String(sync.failed)}`}
             context={context}

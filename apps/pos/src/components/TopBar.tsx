@@ -59,11 +59,11 @@ export interface TopBarProps {
 
 /**
  * The bar's buttons: a small label under the icon, so a new cashier can tell Held from Dues from
- * Close day at a glance; on a wide PC the label sits beside the icon. Phones show only the icon.
+ * Close day at a glance; on a very wide screen (1800px up) the label sits beside the icon. Phones show only the icon.
  */
 const barButton =
-  'relative flex h-12 min-w-11 shrink-0 flex-col items-center justify-center gap-1 rounded-md px-1.5 text-canvas/90 active:bg-canvas/10 2xl:h-11 2xl:flex-row 2xl:gap-2 2xl:px-2.5';
-const barLabel = 'text-[11px] leading-none font-medium whitespace-nowrap max-sm:hidden 2xl:text-sm';
+  'relative flex h-12 min-w-11 shrink-0 flex-col items-center justify-center gap-1 rounded-md px-1.5 text-canvas/90 active:bg-canvas/10 min-[1800px]:h-11 min-[1800px]:flex-row min-[1800px]:gap-2 min-[1800px]:px-2.5';
+const barLabel = 'text-[11px] leading-none font-medium whitespace-nowrap max-sm:hidden min-[1800px]:text-sm';
 
 /** The dark bar across the top of every POS screen: where am I, find an item, who is signed in. */
 export function TopBar({
@@ -97,7 +97,7 @@ export function TopBar({
     <header className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 bg-ink px-3 py-2 text-canvas xl:h-16 xl:flex-nowrap xl:py-0">
       <div className="flex min-w-0 shrink-0 items-baseline gap-2 pr-1">
         <span className="shrink-0 font-display text-lg font-semibold">{brand.pos.name}</span>
-        <span className="max-w-[11rem] truncate text-sm text-canvas/70 2xl:max-w-[16rem]">
+        <span className="max-w-[11rem] truncate text-sm text-canvas/70 min-[1800px]:max-w-[16rem]">
           {outletName} · {deviceCode}
         </span>
       </div>
@@ -163,12 +163,12 @@ export function TopBar({
             {sync.failed > 0 ? (
               <span
                 aria-label={`${sync.failed} need attention`}
-                className="num absolute -top-1 right-0 grid h-5 min-w-5 place-items-center rounded-full 2xl:static bg-danger px-1 text-xs font-semibold text-canvas"
+                className="num absolute -top-1 right-0 grid h-5 min-w-5 place-items-center rounded-full min-[1800px]:static bg-danger px-1 text-xs font-semibold text-canvas"
               >
                 {sync.failed}
               </span>
             ) : sync.queued > 0 ? (
-              <span className="num absolute -top-1 right-0 grid h-5 min-w-5 place-items-center rounded-full 2xl:static bg-warning px-1 text-xs font-semibold text-ink sm:hidden">
+              <span className="num absolute -top-1 right-0 grid h-5 min-w-5 place-items-center rounded-full min-[1800px]:static bg-warning px-1 text-xs font-semibold text-ink sm:hidden">
                 {sync.queued}
               </span>
             ) : null}
@@ -210,11 +210,11 @@ export function TopBar({
             <Icon icon={Truck} size={18} />
             <span className={barLabel}>Stock in</span>
             {stockInCount > 0 ? (
-              <span className="num absolute -top-1 right-0 grid h-5 min-w-5 place-items-center rounded-full 2xl:static bg-canvas px-1 text-xs font-semibold text-ink">
+              <span className="num absolute -top-1 right-0 grid h-5 min-w-5 place-items-center rounded-full min-[1800px]:static bg-canvas px-1 text-xs font-semibold text-ink">
                 {stockInCount}
               </span>
             ) : stockRunningLow ? (
-              <span aria-hidden className="absolute top-1 right-1 size-2.5 rounded-full bg-warning 2xl:static" />
+              <span aria-hidden className="absolute top-1 right-1 size-2.5 rounded-full bg-warning min-[1800px]:static" />
             ) : null}
           </button>
         ) : null}
@@ -228,7 +228,7 @@ export function TopBar({
             <Icon icon={ChefHat} size={18} />
             <span className={barLabel}>Kitchen</span>
             {runningCount > 0 ? (
-              <span className="num absolute -top-1 right-0 grid h-5 min-w-5 place-items-center rounded-full 2xl:static bg-canvas px-1 text-xs font-semibold text-ink">
+              <span className="num absolute -top-1 right-0 grid h-5 min-w-5 place-items-center rounded-full min-[1800px]:static bg-canvas px-1 text-xs font-semibold text-ink">
                 {runningCount}
               </span>
             ) : null}
@@ -243,7 +243,7 @@ export function TopBar({
           <Icon icon={PauseCircle} size={18} />
           <span className={barLabel}>Held</span>
           {heldCount > 0 ? (
-            <span className="num absolute -top-1 right-0 grid h-5 min-w-5 place-items-center rounded-full 2xl:static bg-canvas px-1 text-xs font-semibold text-ink">
+            <span className="num absolute -top-1 right-0 grid h-5 min-w-5 place-items-center rounded-full min-[1800px]:static bg-canvas px-1 text-xs font-semibold text-ink">
               {heldCount}
             </span>
           ) : null}
@@ -266,7 +266,7 @@ export function TopBar({
             <Icon icon={Stamp} size={18} />
             <span className={barLabel}>Stamps</span>
             {stampsWaiting > 0 ? (
-              <span className="num absolute -top-1 right-0 grid h-5 min-w-5 place-items-center rounded-full 2xl:static bg-accent px-1 text-xs font-semibold text-on-accent">
+              <span className="num absolute -top-1 right-0 grid h-5 min-w-5 place-items-center rounded-full min-[1800px]:static bg-accent px-1 text-xs font-semibold text-on-accent">
                 {stampsWaiting}
               </span>
             ) : null}
