@@ -31,7 +31,7 @@ test('the owner adds expenses and profit and loss takes them off', async ({ page
   await add.getByLabel('Amount').fill('1250');
   await add.getByLabel('For').selectOption({ label: 'Arera Colony' });
   await add.getByRole('button', { name: 'Milk & dairy' }).click();
-  await add.getByRole('radio', { name: 'UPI' }).click();
+  await add.getByRole('radio', { name: 'UPI', exact: true }).click();
   await add.getByLabel('Paid to (optional)').fill(vendor);
   await page.screenshot({ path: shot('expense-add', info.project.name) });
   await add.getByRole('button', { name: 'Add expense' }).click();

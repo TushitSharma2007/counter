@@ -45,10 +45,10 @@ test('the customer follows their bill on a second screen, then rates the visit',
   // The UPI QR covers the bill, and goes when the customer pays cash instead.
   await bill.getByRole('button', { name: 'Pay ₹137' }).click();
   const pay = page.getByRole('dialog');
-  await pay.getByRole('radio', { name: 'UPI' }).click();
+  await pay.getByRole('radio', { name: 'UPI', exact: true }).click();
   await expect(customer.getByRole('img', { name: 'UPI QR for ₹137' })).toBeVisible();
   await customer.screenshot({ path: shot('customer-upi', project) });
-  await pay.getByRole('radio', { name: 'Cash' }).click();
+  await pay.getByRole('radio', { name: 'Cash', exact: true }).click();
   await expect(customer.getByRole('img', { name: /UPI QR/ })).toHaveCount(0);
   await pay.getByRole('button', { name: 'Bill paid' }).click();
 

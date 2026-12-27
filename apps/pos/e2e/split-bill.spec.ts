@@ -45,7 +45,7 @@ test('a table is split by person: a bill each, one kitchen ticket', async ({ pag
   await expect(pay.getByRole('listitem', { name: 'Person 1' })).toContainText('₹88');
   await expect(pay.getByRole('listitem', { name: 'Person 2' })).toContainText('₹79');
   await expect(pay.getByRole('listitem', { name: 'Person 3' })).toContainText('₹49');
-  await pay.getByRole('listitem', { name: 'Person 2' }).getByRole('radio', { name: 'UPI' }).click();
+  await pay.getByRole('listitem', { name: 'Person 2' }).getByRole('radio', { name: 'UPI', exact: true }).click();
   await expect(pay.getByRole('img', { name: /UPI QR for ₹79/ })).toBeVisible();
   await page.screenshot({ path: shot('split-pay', project) });
   await pay.getByRole('button', { name: 'All 3 paid' }).click();

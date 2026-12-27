@@ -11,7 +11,7 @@ async function addAndPay(page: Page, item: string, mode: 'Cash' | 'UPI') {
     .getByRole('button', { name: /^Pay / })
     .click();
   const pay = page.getByRole('dialog', { name: 'Take payment' });
-  await pay.getByRole('radio', { name: mode }).click();
+  await pay.getByRole('radio', { name: mode, exact: true }).click();
   if (mode === 'UPI') {
     await expect(pay.getByRole('img', { name: /UPI QR for/ })).toBeVisible();
     await page.screenshot({ path: shot('billing-upi', 'tablet') });

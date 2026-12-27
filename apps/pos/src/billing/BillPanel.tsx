@@ -24,6 +24,19 @@ import {
   ReceiptText,
 } from 'lucide-react';
 import { ORDER_TYPES, PAYMENT_MODES } from './options.ts';
+import type { ReactNode } from 'react';
+import type { PayChoice } from './PayDialog.tsx';
+
+/** The bill's payment row: every way a bill is usually paid, one tap each. */
+const PANEL_CHOICES: { value: PayChoice; label: ReactNode }[] = [
+  ...PAYMENT_MODES,
+  {
+    value: 'cashupi',
+    // A narrow bill panel wraps it onto two lines rather than cutting it off.
+    label: <span className="text-sm leading-tight whitespace-normal">Cash + UPI</span>,
+  },
+  { value: 'due', label: <span className="text-sm leading-tight whitespace-normal">On due</span> },
+];
 
 const visitDay = new Intl.DateTimeFormat('en-IN', {
   day: 'numeric',
@@ -46,6 +59,9 @@ export interface BillPanelProps {
   customer?: CustomerGlance | null;
   /** The customer on the bill owes from bills on due: shown with Clear due. */
   owes?: { paise: number; onClear: () => void } | undefined;
+  /** The payment row's choice, when it is more than the cart's own mode (Cash + UPI, On due). */
+  payChoice?: PayChoice;
+  onPayChoice?: (choice: PayChoice) => void;
   /** Off inside the phone sheet, which already has a title. */
   showTitle?: boolean;
   /** "New bill", or the running order on screen ("Table 4 · KOT 3"). */
@@ -93,6 +109,8 @@ export function BillPanel({
   onDiscount,
   customer,
   owes,
+  payChoice,
+  onPayChoice,
   showTitle = true,
   title = 'New bill',
   kitchen,
@@ -399,10 +417,12 @@ export function BillPanel({
           <Segmented
             label="Payment mode"
             className="mt-3"
-            value={cart.paymentMode === 'split' ? 'cash' : cart.paymentMode}
-            options={PAYMENT_MODES}
+            value={payChoice ?? (cart.paymentMode === 'split' ? 'cash' : cart.paymentMode)}
+            options={onPayChoice ? PANEL_CHOICES : PAYMENT_MODES}
             onChange={(value) => {
-              dispatch({ type: 'paymentMode', value });
+              if (onPayChoice) onPayChoice(value);
+              else if (value !== 'cashupi' && value !== 'due' && value !== 'split')
+                dispatch({ type: 'paymentMode', value });
             }}
           />
         ) : null}

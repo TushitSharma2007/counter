@@ -237,3 +237,37 @@ test('a due cleared from its bill in cash and UPI, and a bill changed to cash an
   await page.keyboard.type('2580');
   await expect(page.getByText('Payment changed', { exact: true })).toBeVisible();
 });
+
+test('a bill paid part cash, part UPI, picked on the bill itself', async ({ page }, info) => {
+  const project = info.project.name;
+  test.skip(project === 'phone', 'Counter screens are tablet/PC screens');
+  test.setTimeout(90_000);
+  const bill = page.getByRole('complementary', { name: 'Bill' });
+
+  await registerTablet(page);
+  await pinIn(page, 'Priya Sharma', '1357');
+  await startDay(page);
+
+  await page.getByRole('button', { name: /^Veg Puff,/ }).click();
+  await bill.getByRole('radio', { name: 'Cash + UPI' }).click();
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: shot('bill-cash-upi-row', project) });
+  await bill.getByRole('button', { name: 'Pay ₹39' }).click();
+  const pay = page.getByRole('dialog', { name: 'Take payment' });
+  await expect(pay.getByRole('radio', { name: 'Cash + UPI' })).toBeChecked();
+  await expect(pay.getByRole('button', { name: 'Bill paid' })).toBeDisabled();
+  await page.keyboard.type('20');
+  await expect(pay).toContainText('₹19');
+  await page.screenshot({ path: shot('pay-cash-upi', project) });
+  await pay.getByRole('button', { name: 'Bill paid' }).click();
+  const paid = page.getByRole('dialog', { name: 'Bill paid' });
+  await expect(paid).toBeVisible();
+  await paid.getByRole('button', { name: 'New bill' }).click();
+  // The next bill starts on cash again.
+  await expect(bill.getByRole('radio', { name: 'Cash', exact: true })).toBeChecked();
+
+  await page.getByRole('button', { name: /Bills/ }).click();
+  await expect(
+    page.getByRole('dialog', { name: 'Bills on this device' }).getByText('Cash + UPI'),
+  ).toBeVisible();
+});

@@ -22,7 +22,8 @@ import { useState } from 'react';
 import { PAYMENT_MODES } from './options.ts';
 import { UpiQr } from './UpiQr.tsx';
 
-type Choice = TakenBy | 'due' | 'split';
+export type PayChoice = TakenBy | 'cashupi' | 'due' | 'split';
+type Choice = PayChoice;
 
 const MODE_LABEL: Record<PaidBy, string> = {
   cash: 'Cash',
@@ -35,6 +36,7 @@ const MODE_LABEL: Record<PaidBy, string> = {
 
 const CHOICES: { value: Choice; label: string }[] = [
   ...PAYMENT_MODES,
+  { value: 'cashupi', label: 'Cash + UPI' },
   { value: 'due', label: 'On due' },
   { value: 'split', label: 'Split' },
 ];
@@ -144,6 +146,12 @@ function PayBody({
   const change = cashChange(toPay, receivedPaise);
   const [giveBackMode, setGiveBackMode] = useState<TakenBy>('cash');
 
+  // Cash + UPI: the cash handed over; the rest is paid by UPI.
+  const [cashPart, setCashPart] = useState('');
+  const cashPartPaise = Number(cashPart || '0') * 100;
+  const upiPartPaise = toPay - cashPartPaise;
+  const cashUpiOk = cashPartPaise > 0 && upiPartPaise > 0;
+
   // The customer, for a due: from the bill, or typed here.
   const [phone, setPhone] = useState(customer.phone);
   const [name, setName] = useState(customer.name);
@@ -165,11 +173,13 @@ function PayBody({
       ? true
       : choice === 'split'
         ? remaining === 0 && parts.length > 0 && (!splitHasDue || customerOk)
-        : choice === 'cash'
-          ? change >= 0
-          : choice === 'due'
-            ? customerOk
-            : true;
+        : choice === 'cashupi'
+          ? cashUpiOk
+          : choice === 'cash'
+            ? change >= 0
+            : choice === 'due'
+              ? customerOk
+              : true;
 
   const confirm = () => {
     if (!canConfirm) return;
@@ -183,6 +193,15 @@ function PayBody({
     };
     if (toPay === 0) onPaid(advancePart, extras);
     else if (choice === 'split') onPaid([...advancePart, ...parts], extras);
+    else if (choice === 'cashupi')
+      onPaid(
+        [
+          ...advancePart,
+          { mode: 'cash', amountPaise: cashPartPaise },
+          { mode: 'upi', amountPaise: upiPartPaise },
+        ],
+        extras,
+      );
     else if (choice === 'cash')
       onPaid(
         [...advancePart, { mode: 'cash', amountPaise: toPay, tenderedPaise: receivedPaise }],
@@ -247,7 +266,7 @@ function PayBody({
           >
             {toPay > 0 && choice === 'due'
               ? 'Bill on due'
-              : toPay === 0 || choice === 'cash' || choice === 'split'
+              : toPay === 0 || choice === 'cash' || choice === 'split' || choice === 'cashupi'
                 ? 'Bill paid'
                 : 'Payment received'}
           </Button>
@@ -351,6 +370,50 @@ function PayBody({
               className="self-start"
               value={received}
               onChange={setReceived}
+              doubleZero
+              maxLength={6}
+              captureKeyboard
+              onEnter={confirm}
+            />
+          </div>
+        ) : null}
+
+        {toPay > 0 && choice === 'cashupi' ? (
+          <div className="grid gap-4 sm:grid-cols-[1fr_17rem]">
+            <div className="flex flex-col">
+              <div className="flex items-baseline justify-between border-b border-line py-3">
+                <span className="text-ink-2">Cash</span>
+                <PriceTag paise={cashPartPaise} size="lg" />
+              </div>
+              <div className="flex items-baseline justify-between py-3">
+                <span className="text-ink-2">UPI, the rest</span>
+                <PriceTag
+                  paise={Math.max(0, upiPartPaise)}
+                  size="lg"
+                  className={upiPartPaise < 0 ? 'text-danger' : ''}
+                />
+              </div>
+              {cashUpiOk && upi ? (
+                <UpiQr
+                  vpa={upi.vpa}
+                  payeeName={upi.payeeName}
+                  amountPaise={upiPartPaise}
+                  compact
+                  note={`${upi.payeeName} bill`}
+                />
+              ) : (
+                <p className="text-sm text-ink-2">
+                  {cashPartPaise >= toPay && cashPart
+                    ? 'That covers the whole bill: pick Cash instead.'
+                    : 'Type the cash taken; the rest is paid by UPI.'}
+                </p>
+              )}
+            </div>
+            <NumberPad
+              label="Cash taken"
+              className="self-start"
+              value={cashPart}
+              onChange={setCashPart}
               doubleZero
               maxLength={6}
               captureKeyboard

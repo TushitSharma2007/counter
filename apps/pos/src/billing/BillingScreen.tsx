@@ -260,6 +260,8 @@ function Billing({
   const heldAdvance = onScreen?.advancePaise ?? 0;
   const [advanceOpen, setAdvanceOpen] = useState(false);
   const [duesOpen, setDuesOpen] = useState(false);
+  /** Cash + UPI or On due picked on the bill's payment row (the cart keeps cash, UPI, card). */
+  const [payExtra, setPayExtra] = useState<'cashupi' | 'due'>();
   /** Clear due on a bill opens Dues on its number and amount. */
   const [duesStart, setDuesStart] = useState<{ phone: string; amountPaise: number }>();
   const [stampsOpen, setStampsOpen] = useState(false);
@@ -753,6 +755,7 @@ function Billing({
       running.refresh();
     }
     setPaying(false);
+    setPayExtra(undefined);
     setSavingOnline(false);
     setBillOpen(false);
     setScreenKots([]);
@@ -881,6 +884,14 @@ function Billing({
       count={count}
       {...(takesPayments ? { onPay: startPay } : {})}
       customer={customer.data}
+      {...(payExtra ? { payChoice: payExtra } : {})}
+      onPayChoice={(choice) => {
+        if (choice === 'cashupi' || choice === 'due') setPayExtra(choice);
+        else {
+          setPayExtra(undefined);
+          if (choice !== 'split') dispatch({ type: 'paymentMode', value: choice });
+        }
+      }}
       {...(customerDue.data && customerDue.data.balancePaise > 0
         ? {
             owes: {
@@ -1319,7 +1330,7 @@ function Billing({
       <PayDialog
         open={paying}
         totalPaise={totals.totalPaise}
-        initialMode={cart.paymentMode}
+        initialMode={payExtra ?? cart.paymentMode}
         upi={
           context?.outlet.upiVpa
             ? { vpa: context.outlet.upiVpa, payeeName: context.org.name }

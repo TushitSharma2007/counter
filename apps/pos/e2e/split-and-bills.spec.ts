@@ -32,7 +32,7 @@ test('split a bill between cash and UPI, then the owner voids it from their phon
     .getByRole('button', { name: '0', exact: true })
     .click();
   await pay.getByRole('button', { name: 'Add ₹50 by Cash' }).click();
-  await pay.getByRole('radio', { name: 'UPI' }).last().click();
+  await pay.getByRole('radio', { name: 'UPI', exact: true }).last().click();
   await expect(pay.getByRole('img', { name: /UPI QR for ₹38/ })).toBeVisible();
   await page.screenshot({ path: shot('billing-split', info.project.name) });
   await pay.getByRole('button', { name: 'Add ₹38 by UPI' }).click();
