@@ -48,6 +48,13 @@ test('the owner sets up tables and a discount; the counter seats, moves, joins a
   await map.getByRole('button', { name: `Table ${a}, free` }).click();
   await expect(bill.getByPlaceholder('e.g. 4')).toHaveValue(a);
   await add('Veg Puff');
+  // Shift from the bill before anything is sent: to C, and back to A.
+  await bill.getByRole('button', { name: 'Shift table' }).click();
+  await map.getByRole('button', { name: `Table ${c}, free` }).click();
+  await expect(bill.getByPlaceholder('e.g. 4')).toHaveValue(c);
+  await bill.getByRole('button', { name: 'Shift table' }).click();
+  await map.getByRole('button', { name: `Table ${a}, free` }).click();
+  await expect(bill.getByPlaceholder('e.g. 4')).toHaveValue(a);
   await bill.getByRole('button', { name: 'Send KOT' }).click();
   await expect(page.getByText('KOT 1 sent', { exact: true })).toBeVisible();
 
@@ -63,11 +70,11 @@ test('the owner sets up tables and a discount; the counter seats, moves, joins a
   await page.screenshot({ path: shot('tables-map', project) });
 
   // A moves to C, then joins B's bill.
-  await map.getByRole('button', { name: 'Move or join' }).click();
+  await map.getByRole('button', { name: 'Shift or join' }).click();
   await map.getByRole('button', { name: new RegExp(`^Table ${a}, ₹39`) }).click();
   await map.getByRole('button', { name: `Table ${c}, free` }).click();
   await expect(map.getByRole('button', { name: `Table ${a}, free` })).toBeVisible();
-  await map.getByRole('button', { name: 'Move or join' }).click();
+  await map.getByRole('button', { name: 'Shift or join' }).click();
   await map.getByRole('button', { name: new RegExp(`^Table ${c}, ₹39`) }).click();
   await map.getByRole('button', { name: new RegExp(`^Table ${b}, ₹98`) }).click();
   await page.screenshot({ path: shot('tables-join', project) });
@@ -96,12 +103,21 @@ test('the owner sets up tables and a discount; the counter seats, moves, joins a
   await page.screenshot({ path: shot('discount-presets', project) });
   await discount.getByRole('button', { name: 'Take ₹13.70 off' }).click();
   await expect(bill).toContainText(`Discount (${preset})`);
+  // The party shifts to table A, straight from the bill.
+  await bill.getByRole('button', { name: 'Shift table' }).click();
+  await expect(map).toContainText(`Shift Table ${b}`);
+  await page.screenshot({ path: shot('tables-shift', project) });
+  await map.getByRole('button', { name: `Table ${a}, free` }).click();
+  await expect(page.getByText(`Table ${b} moved to Table ${a}`, { exact: true })).toBeVisible();
+  await expect(map).toBeHidden();
+  await expect(bill.getByPlaceholder('e.g. 4')).toHaveValue(a);
   await bill.getByRole('button', { name: 'Pay ₹123' }).click();
   await page.getByRole('button', { name: 'Bill paid' }).click();
   const paid = page.getByRole('dialog', { name: 'Bill paid' });
-  await expect(paid).toContainText(`Table ${b}`);
+  await expect(paid).toContainText(`Table ${a}`);
   await paid.getByRole('button', { name: 'New bill' }).click();
   await openMap();
+  await expect(map.getByRole('button', { name: `Table ${a}, free` })).toBeVisible();
   await expect(map.getByRole('button', { name: `Table ${b}, free` })).toBeVisible();
 
   // Tidy up, so the next run starts with a clean map.

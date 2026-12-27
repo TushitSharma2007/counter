@@ -385,6 +385,8 @@ function Billing({
   const tables = context?.tables ?? [];
   // A captain starts at the tables.
   const [tablesOpen, setTablesOpen] = useState(!takesPayments && tables.length > 0);
+  /** The table map opened from Shift on the bill. */
+  const [shifting, setShifting] = useState(false);
   /** This outlet's dine-in table on the bill, or null. */
   const tableNow = cart.orderType === 'dine_in' ? cart.table.trim() || null : null;
   /** A bill with a table but nothing sent yet waits on its table, not under Held. */
@@ -972,6 +974,10 @@ function Billing({
             onPickTable: () => {
               setTablesOpen(true);
             },
+            onShiftTable: () => {
+              setShifting(true);
+              setTablesOpen(true);
+            },
           }
         : {})}
       {...(platforms && platforms.length > 0
@@ -1544,11 +1550,38 @@ function Billing({
             currentId={cart.orderId}
             onClose={() => {
               setTablesOpen(false);
+              setShifting(false);
             }}
             onFree={(table) => void startAtTable(table)}
             onResume={(entry) => void resumeRunning(entry)}
-            onMove={(entry, table) => void moveTable(entry, table)}
-            onJoin={(from, into) => void joinTables(from, into)}
+            onMove={(entry, table) => {
+              void moveTable(entry, table);
+              if (shifting) {
+                setShifting(false);
+                setTablesOpen(false);
+              }
+            }}
+            onJoin={(from, into) => {
+              void joinTables(from, into);
+              if (shifting) {
+                setShifting(false);
+                setTablesOpen(false);
+              }
+            }}
+            {...(shifting && onScreen ? { shiftFrom: onScreen } : {})}
+            {...(shifting && !onScreen && tableNow
+              ? {
+                  shiftScreen: {
+                    label: `Table ${tableNow}`,
+                    onPick: (table: string) => {
+                      dispatch({ type: 'table', value: table });
+                      toast({ title: `Moved to Table ${table}`, tone: 'success' });
+                      setShifting(false);
+                      setTablesOpen(false);
+                    },
+                  },
+                }
+              : {})}
           />
           <RunningSheet
             open={runningOpen}

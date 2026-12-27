@@ -15,6 +15,10 @@ export interface TableMapProps {
   onResume: (entry: RunningEntry) => void;
   onMove: (entry: RunningEntry, table: string) => void;
   onJoin: (from: RunningEntry, into: RunningEntry) => void;
+  /** Shift table from the bill: opens on "where to?" for this running order. */
+  shiftFrom?: RunningEntry | undefined;
+  /** Shift table for a bill not saved yet: a free table just changes its table. */
+  shiftScreen?: { label: string; onPick: (table: string) => void } | undefined;
 }
 
 /** Every table at the outlet: free, or what is on it. Tap to open; move or join from here too. */
@@ -45,6 +49,7 @@ export function TableMapDialog({
 type Step =
   | { kind: 'open' }
   | { kind: 'pick' }
+  | { kind: 'screen' }
   | { kind: 'where'; from: RunningEntry }
   | { kind: 'join'; from: RunningEntry; into: RunningEntry };
 
@@ -58,9 +63,17 @@ export function TableMap({
   onResume,
   onMove,
   onJoin,
+  shiftFrom,
+  shiftScreen,
 }: TableMapProps) {
   const now = useNow();
-  const [step, setStep] = useState<Step>({ kind: 'open' });
+  const [step, setStep] = useState<Step>(
+    shiftFrom
+      ? { kind: 'where', from: shiftFrom }
+      : shiftScreen
+        ? { kind: 'screen' }
+        : { kind: 'open' },
+  );
 
   const seated = entries.filter((e) => e.header.table !== null && !isLater(e));
   const unlisted = seated.filter((e) => !tables.some((t) => sameTable(t.name, e.header.table)));
@@ -72,10 +85,14 @@ export function TableMap({
     if (step.kind === 'where') {
       onMove(step.from, name);
       setStep({ kind: 'open' });
+    } else if (step.kind === 'screen' && shiftScreen) {
+      shiftScreen.onPick(name);
+      setStep({ kind: 'open' });
     } else onFree(name);
   };
   const tapBusy = (entry: RunningEntry) => {
     if (step.kind === 'open') onResume(entry);
+    else if (step.kind === 'screen') return;
     else if (step.kind === 'pick') setStep({ kind: 'where', from: entry });
     else if (step.from.id !== entry.id) setStep({ kind: 'join', from: step.from, into: entry });
   };
@@ -90,7 +107,7 @@ export function TableMap({
         type="button"
         aria-label={`${runningLabel(entry.header)}, ${formatINR(entry.totalPaise)}, ${status.text}, ${waited(mins)}`}
         aria-pressed={picked}
-        disabled={from?.id === entry.id}
+        disabled={from?.id === entry.id || step.kind === 'screen'}
         onClick={() => {
           tapBusy(entry);
         }}
@@ -124,14 +141,16 @@ export function TableMap({
           {step.kind === 'open'
             ? `${String(seated.length)} busy. Tap a free table to start, or a busy one to open it.`
             : step.kind === 'pick'
-              ? 'Which table is moving?'
-              : step.kind === 'where'
-                ? `${runningLabel(step.from.header)}: tap a free table to move there, or a busy one to join its bill.`
-                : `Put ${runningLabel(step.from.header)} on ${runningLabel(step.into.header)}’s bill? ${
-                    step.from.cart.billDiscount
-                      ? `${runningLabel(step.from.header)}’s discount comes off. `
-                      : ''
-                  }This can’t be undone.`}
+              ? 'Which table is shifting?'
+              : step.kind === 'screen'
+                ? `Shift ${shiftScreen?.label ?? 'this bill'}: tap a free table.`
+                : step.kind === 'where'
+                  ? `Shift ${runningLabel(step.from.header)}: tap a free table to move there, or a busy one to join its bill.`
+                  : `Put ${runningLabel(step.from.header)} on ${runningLabel(step.into.header)}’s bill? ${
+                      step.from.cart.billDiscount
+                        ? `${runningLabel(step.from.header)}’s discount comes off. `
+                        : ''
+                    }This can’t be undone.`}
         </p>
         <div className="flex gap-2">
           {step.kind === 'open' ? (
@@ -141,7 +160,7 @@ export function TableMap({
                 setStep({ kind: 'pick' });
               }}
             >
-              Move or join
+              Shift or join
             </Button>
           ) : (
             <Button

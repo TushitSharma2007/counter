@@ -67,6 +67,8 @@ export interface BillPanelProps {
   onAdvance?: () => void;
   /** Pick the table from the map, at outlets with tables set up. */
   onPickTable?: () => void;
+  /** A bill with a table: shift it to another table. */
+  onShiftTable?: () => void;
   /** Delivery platforms switched on at this outlet, and what to do when one is picked (or none). */
   platforms?: { on: Channel[]; onPick: (channel: Channel | null) => void };
   /** About the order on screen, e.g. "Collect Wed 9 Dec, 5:00 pm · ₹500 advance paid". */
@@ -95,6 +97,7 @@ export function BillPanel({
   onCancelOrder,
   onAdvance,
   onPickTable,
+  onShiftTable,
   platforms,
   orderNote,
   className,
@@ -227,7 +230,11 @@ export function BillPanel({
                 className="h-full min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-ink-3"
               />
             </label>
-            {onPickTable ? (
+            {onShiftTable && cart.table.trim() ? (
+              <Button onClick={onShiftTable} aria-label="Shift table">
+                Shift
+              </Button>
+            ) : onPickTable ? (
               <Button onClick={onPickTable} aria-label="Pick a table">
                 Pick
               </Button>
