@@ -93,7 +93,7 @@ test('an advance order, a bill on due, the due paid back, and a payment correcte
     .click();
   await page.getByRole('button', { name: 'Change payment' }).click();
   const change = page.getByRole('dialog', { name: /Change payment on/ });
-  await change.getByRole('radio', { name: 'UPI' }).click();
+  await change.getByRole('radio', { name: 'UPI', exact: true }).click();
   await change.getByRole('button', { name: 'Due paid now' }).click();
   await change.getByRole('button', { name: /Rohan Mehta/ }).click();
   await page.keyboard.type('2580');
@@ -158,4 +158,70 @@ test('a paid bill with no number is put on due, like a credit', async ({ page },
     await expect(dues.getByText('Still owes')).toBeVisible({ timeout: 2_000 });
   }).toPass({ timeout: 30_000 });
   await expect(dues).toContainText('Asha Verma');
+});
+
+test('a due cleared from its bill in cash and UPI, and a bill changed to cash and UPI', async ({
+  page,
+}, info) => {
+  const project = info.project.name;
+  test.skip(project !== 'tablet', 'one run, on the counter tablet');
+  test.setTimeout(90_000);
+  const phone = `96${String(Date.now()).slice(-8)}`;
+  const bill = page.getByRole('complementary', { name: 'Bill' });
+  const pay = page.getByRole('dialog', { name: 'Take payment' });
+  const paid = page.getByRole('dialog', { name: 'Bill paid' });
+  const bills = page.getByRole('dialog', { name: 'Bills on this device' });
+
+  await registerTablet(page);
+  await pinIn(page, 'Priya Sharma', '1357');
+  await startDay(page);
+
+  // A bill paid in cash, then one on due.
+  await page.getByRole('button', { name: /^Veg Puff,/ }).click();
+  await bill.getByRole('button', { name: 'Pay ₹39' }).click();
+  await pay.getByRole('button', { name: 'Bill paid' }).click();
+  await paid.getByRole('button', { name: 'New bill' }).click();
+  await page.getByRole('button', { name: /^Veg Puff,/ }).click();
+  await bill.getByRole('button', { name: 'Pay ₹39' }).click();
+  await pay.getByRole('radio', { name: 'On due' }).click();
+  await pay.getByLabel('Customer phone').fill(phone);
+  await pay.getByLabel('Name').fill('Meera Joshi');
+  await pay.getByRole('button', { name: 'Bill on due' }).click();
+  await paid.getByRole('button', { name: 'New bill' }).click();
+
+  // The due bill has Clear due: Dues opens on its number and amount.
+  await page.getByRole('button', { name: /Bills/ }).click();
+  await bills
+    .getByRole('button', { name: /1 × Veg Puff/ })
+    .first()
+    .click();
+  await page.getByRole('button', { name: 'Clear due' }).click();
+  const dues = page.getByRole('dialog', { name: 'Customer dues' });
+  await expect(dues.getByLabel('Customer phone')).toHaveValue(phone);
+  await dues.getByRole('radio', { name: 'Cash + UPI' }).click();
+  await expect(dues.getByRole('button', { name: 'Take ₹0' })).toBeDisabled();
+  await dues.getByLabel('Cash').fill('20');
+  await expect(dues).toContainText('₹19');
+  await page.screenshot({ path: shot('clear-due-split', project) });
+  await dues.getByRole('button', { name: 'Take ₹39' }).click();
+  await expect(page.getByText('₹39 due received', { exact: true })).toBeVisible();
+  await dues.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  // The cash bill was really part cash, part UPI.
+  await page.getByRole('button', { name: /Bills/ }).click();
+  await bills
+    .getByRole('button', { name: /1 × Veg Puff/ })
+    .nth(1)
+    .click();
+  await page.getByRole('button', { name: 'Change payment' }).click();
+  const change = page.getByRole('dialog', { name: /Change payment on/ });
+  await change.getByRole('radio', { name: 'Cash + UPI' }).click();
+  await change.getByLabel('Cash').fill('10');
+  await expect(change).toContainText('₹29');
+  await change.getByRole('button', { name: 'Paid part cash, part UPI' }).click();
+  await page.screenshot({ path: shot('change-payment-split', project) });
+  await change.getByRole('button', { name: /Rohan Mehta/ }).click();
+  await page.keyboard.type('2580');
+  await expect(page.getByText('Payment changed', { exact: true })).toBeVisible();
 });

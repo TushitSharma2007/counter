@@ -29,6 +29,7 @@ export function DuesSheet({
   open,
   orgId,
   startPhone,
+  startAmountPaise,
   device,
   shiftId,
   by,
@@ -41,6 +42,8 @@ export function DuesSheet({
   orgId: string;
   /** The number on the bill, if any. */
   startPhone: string;
+  /** Clear due on a bill: what that bill owes. */
+  startAmountPaise?: number | undefined;
   device: { id: string };
   shiftId: string | undefined;
   by: { membershipId: string | null; name: string };
@@ -68,6 +71,7 @@ export function DuesSheet({
           <DuesBody
             orgId={orgId}
             startPhone={startPhone}
+            startAmountPaise={startAmountPaise}
             device={device}
             shiftId={shiftId}
             by={by}
@@ -84,6 +88,7 @@ export function DuesSheet({
 function DuesBody({
   orgId,
   startPhone,
+  startAmountPaise,
   device,
   shiftId,
   by,
@@ -93,6 +98,8 @@ function DuesBody({
 }: {
   orgId: string;
   startPhone: string;
+  /** Clear due on a bill: what that bill owes. */
+  startAmountPaise?: number | undefined;
   device: { id: string };
   shiftId: string | undefined;
   by: { membershipId: string | null; name: string };
@@ -104,7 +111,9 @@ function DuesBody({
   const queryClient = useQueryClient();
   const [phone, setPhone] = useState(startPhone);
   const [amount, setAmount] = useState('');
-  const [mode, setMode] = useState<TakenBy>('cash');
+  const [mode, setMode] = useState<TakenBy | 'split'>('cash');
+  /** Cash + UPI: the cash part; the rest is UPI. */
+  const [cashPart, setCashPart] = useState('');
   const valid = PHONE.test(phone);
   const due = useQuery({
     queryKey: ['customer-due', orgId, phone],
@@ -112,27 +121,43 @@ function DuesBody({
     queryFn: () => fetchCustomerDue(db, orgId, phone),
   });
   const balance = due.data?.balancePaise;
-  const amountPaise = amount ? Math.round(Number(amount) * 100) : (balance ?? 0);
-  const canTake = valid && amountPaise > 0 && Number.isInteger(amountPaise);
+  const suggested =
+    startAmountPaise !== undefined && phone === startPhone ? startAmountPaise : (balance ?? 0);
+  const amountPaise = amount ? Math.round(Number(amount) * 100) : suggested;
+  const cashPaise = cashPart ? Math.round(Number(cashPart) * 100) : 0;
+  const splitOk = mode !== 'split' || (cashPaise > 0 && cashPaise < amountPaise);
+  const canTake = valid && amountPaise > 0 && Number.isInteger(amountPaise) && splitOk;
 
   const take = async () => {
     if (!canTake) return;
-    await outbox.addReceipt(
-      makeReceipt({
-        kind: 'due',
-        deviceId: device.id,
-        shiftId: shiftId ?? null,
-        customerPhone: phone,
-        mode,
-        amountPaise,
-        by,
-        now: new Date().toISOString(),
-        dayCloseHour,
-        ...(businessDay ? { businessDay } : {}),
-      }),
-    );
+    // Cash + UPI is two receipts, so each counts where it belongs (cash in the drawer).
+    const parts: { mode: TakenBy; amountPaise: number }[] =
+      mode === 'split'
+        ? [
+            { mode: 'cash', amountPaise: cashPaise },
+            { mode: 'upi', amountPaise: amountPaise - cashPaise },
+          ]
+        : [{ mode, amountPaise }];
+    const now = new Date().toISOString();
+    for (const part of parts) {
+      await outbox.addReceipt(
+        makeReceipt({
+          kind: 'due',
+          deviceId: device.id,
+          shiftId: shiftId ?? null,
+          customerPhone: phone,
+          mode: part.mode,
+          amountPaise: part.amountPaise,
+          by,
+          now,
+          dayCloseHour,
+          ...(businessDay ? { businessDay } : {}),
+        }),
+      );
+    }
     toast({ title: `${formatINR(amountPaise)} due received`, tone: 'success' });
     setAmount('');
+    setCashPart('');
     onReceived();
     // The balance changes once the payment reaches the server.
     window.setTimeout(() => {
@@ -212,13 +237,39 @@ function DuesBody({
             label="Amount received"
             numeric
             prefix="₹"
-            placeholder={balance && balance > 0 ? String(balance / 100) : '0'}
+            placeholder={suggested > 0 ? String(suggested / 100) : '0'}
             value={amount}
             onChange={(e) => {
               setAmount(e.target.value.replace(/[^\d]/g, '').slice(0, 7));
             }}
           />
-          <Segmented label="Received by" value={mode} options={PAYMENT_MODES} onChange={setMode} />
+          <Segmented
+            label="Received by"
+            value={mode}
+            options={[...PAYMENT_MODES, { value: 'split' as const, label: 'Cash + UPI' }]}
+            onChange={setMode}
+          />
+          {mode === 'split' ? (
+            <div className="flex items-end gap-3">
+              <Input
+                label="Cash"
+                numeric
+                prefix="₹"
+                value={cashPart}
+                onChange={(e) => {
+                  setCashPart(e.target.value.replace(/[^\d]/g, '').slice(0, 7));
+                }}
+                className="flex-1"
+                {...(cashPart && !splitOk ? { error: 'Less than the amount received' } : {})}
+              />
+              <p className="flex-1 pb-3">
+                <span className="block text-sm text-ink-2">UPI</span>
+                <span className="num font-semibold">
+                  {formatINR(Math.max(0, amountPaise - cashPaise))}
+                </span>
+              </p>
+            </div>
+          ) : null}
           <Button variant="accent" size="lg" disabled={!canTake} onClick={() => void take()}>
             Take {formatINR(canTake ? amountPaise : 0)}
           </Button>

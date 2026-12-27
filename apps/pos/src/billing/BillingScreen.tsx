@@ -259,6 +259,8 @@ function Billing({
   const heldAdvance = onScreen?.advancePaise ?? 0;
   const [advanceOpen, setAdvanceOpen] = useState(false);
   const [duesOpen, setDuesOpen] = useState(false);
+  /** Clear due on a bill opens Dues on its number and amount. */
+  const [duesStart, setDuesStart] = useState<{ phone: string; amountPaise: number }>();
   const [stampsOpen, setStampsOpen] = useState(false);
   const stamps = useStampQueue(menu.orgId, outletId);
   const [runningOpen, setRunningOpen] = useState(false);
@@ -1117,6 +1119,7 @@ function Billing({
         {...(context && takesPayments
           ? {
               onOpenDues: () => {
+                setDuesStart(undefined);
                 setDuesOpen(true);
               },
             }
@@ -1368,7 +1371,8 @@ function Billing({
         <DuesSheet
           open={duesOpen}
           orgId={menu.orgId}
-          startPhone={cart.customerPhone}
+          startPhone={duesStart?.phone ?? cart.customerPhone}
+          {...(duesStart ? { startAmountPaise: duesStart.amountPaise } : {})}
           device={device}
           shiftId={drawer.status === 'open' ? drawer.shift.id : undefined}
           by={billedBy}
@@ -1456,6 +1460,15 @@ function Billing({
               dispatch({ type: 'restore', cart: cartFromBill(bill) });
               setBillsOpen(false);
             }}
+            {...(takesPayments
+              ? {
+                  onClearDue: (phone: string, amountPaise: number) => {
+                    setBillsOpen(false);
+                    setDuesStart({ phone, amountPaise });
+                    setDuesOpen(true);
+                  },
+                }
+              : {})}
           />
         </>
       ) : null}

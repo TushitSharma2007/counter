@@ -48,6 +48,13 @@ function Status({ bill }: { bill: StoredBill }) {
   );
 }
 
+/** What a bill left on due, before anything was paid back. */
+function dueOn(bill: StoredBill): number {
+  return effectivePayments(bill)
+    .filter((p) => p.mode === 'due')
+    .reduce((sum, p) => sum + p.amountPaise, 0);
+}
+
 /** Bills made on this device: status, reprint, share, void. */
 export function BillsSheet({
   open,
@@ -59,6 +66,7 @@ export function BillsSheet({
   onClose,
   onChanged,
   onRebill,
+  onClearDue,
 }: {
   open: boolean;
   device: { id: string; code: string; secret?: string };
@@ -71,6 +79,8 @@ export function BillsSheet({
   onChanged: () => void;
   /** A voided bill comes back on the counter to be billed again with changes. */
   onRebill?: (bill: OrderPayload) => void;
+  /** A bill on due is paid back: opens Dues on the customer's number and what this bill owes. */
+  onClearDue?: (phone: string, amountPaise: number) => void;
 }) {
   const [bills, setBills] = useState<StoredBill[]>([]);
   const [selected, setSelected] = useState<StoredBill>();
@@ -188,6 +198,19 @@ export function BillsSheet({
                     >
                       Change payment
                     </Button>
+                    {onClearDue && selected.payload.customerPhone && dueOn(selected) > 0 ? (
+                      <Button
+                        variant="accent"
+                        size="lg"
+                        onClick={() => {
+                          onClearDue(selected.payload.customerPhone ?? '', dueOn(selected));
+                          // Bills opens on the list next time, not on this bill.
+                          setSelected(undefined);
+                        }}
+                      >
+                        Clear due
+                      </Button>
+                    ) : null}
                     {effectivePayments(selected).every((p) => p.mode === 'due') ? null : (
                       <Button
                         size="lg"

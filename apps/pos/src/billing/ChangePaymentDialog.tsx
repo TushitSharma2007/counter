@@ -5,12 +5,13 @@ import { useState } from 'react';
 import { ApproveBody } from './ApproveDiscountDialog.tsx';
 import type { Approver } from './VoidDialog.tsx';
 
-export type Mode = 'cash' | 'upi' | 'card' | 'due';
+export type Mode = 'cash' | 'upi' | 'card' | 'due' | 'split';
 const LABEL: Record<string, string> = {
   cash: 'Cash',
   upi: 'UPI',
   card: 'Card',
   due: 'On due',
+  split: 'Cash + UPI',
   advance: 'Advance',
   online: 'Online',
 };
@@ -18,6 +19,7 @@ const REASONS = [
   'Wrong mode tapped',
   'Paid by UPI, not cash',
   'Paid by cash, not UPI',
+  'Paid part cash, part UPI',
   'Due paid now',
   'Will pay later',
 ];
@@ -92,6 +94,7 @@ function ChangeBody({
     { value: 'upi', label: 'UPI' },
     { value: 'card', label: 'Card' },
     { value: 'due', label: 'On due' },
+    { value: 'split', label: 'Cash + UPI' },
   ];
   const single = now.length === 1 ? now[0]?.mode : undefined;
   const [mode, setMode] = useState<Mode>(initialMode ?? (single === 'cash' ? 'upi' : 'cash'));
@@ -101,14 +104,23 @@ function ChangeBody({
   const [phone, setPhone] = useState('');
   const [name, setName] = useState('');
   const customerOk = !askCustomer || (/^[6-9]\d{9}$/.test(phone) && name.trim().length > 0);
+  const [cash, setCash] = useState('');
+  const cashPaise = cash ? Math.round(Number(cash) * 100) : 0;
+  const splitOk = mode !== 'split' || (cashPaise > 0 && cashPaise < total);
   const reasonOk = reason.trim().length >= 3;
   const same = single === mode;
-  const ready = reasonOk && !same && customerOk;
+  const ready = reasonOk && !same && customerOk && splitOk;
 
   const done = (approver: { membershipId: string; name: string }) => {
     if (!ready) return;
     onChange({
-      payments: [{ id: uuidv7(), mode, amountPaise: total, tenderedPaise: null }],
+      payments:
+        mode === 'split'
+          ? [
+              { id: uuidv7(), mode: 'cash', amountPaise: cashPaise, tenderedPaise: null },
+              { id: uuidv7(), mode: 'upi', amountPaise: total - cashPaise, tenderedPaise: null },
+            ]
+          : [{ id: uuidv7(), mode, amountPaise: total, tenderedPaise: null }],
       ...(askCustomer ? { customer: { phone, name: name.trim() } } : {}),
       reason: reason.trim(),
       approvedBy: approver.membershipId,
@@ -148,6 +160,25 @@ function ChangeBody({
         options={modes}
         onChange={setMode}
       />
+      {mode === 'split' ? (
+        <div className="flex items-end gap-3">
+          <Input
+            label="Cash"
+            numeric
+            prefix="₹"
+            value={cash}
+            onChange={(e) => {
+              setCash(e.target.value.replace(/[^\d]/g, '').slice(0, 7));
+            }}
+            className="flex-1"
+            {...(cash && !splitOk ? { error: `Less than ${formatINR(total)}` } : {})}
+          />
+          <p className="flex-1 pb-3">
+            <span className="block text-sm text-ink-2">UPI</span>
+            <span className="num font-semibold">{formatINR(Math.max(0, total - cashPaise))}</span>
+          </p>
+        </div>
+      ) : null}
       {same ? <p className="text-sm text-ink-2">That&rsquo;s how it was paid already.</p> : null}
       {askCustomer ? (
         <fieldset className="flex flex-col gap-2">
@@ -220,7 +251,9 @@ function ChangeBody({
         <p className="text-sm text-ink-2">
           {askCustomer && !customerOk
             ? 'Give the customer’s name and number, a reason, then a manager types their PIN.'
-            : 'Pick or type a reason, then a manager types their PIN.'}
+            : mode === 'split' && !splitOk
+              ? 'Type how much was cash, pick a reason, then a manager types their PIN.'
+              : 'Pick or type a reason, then a manager types their PIN.'}
         </p>
       )}
     </DialogContent>
